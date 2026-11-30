@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'tools/official_survey_fixture.py'
+      - 'tools/survey_cinematic.py'
+      - 'engine/survey_surface.gd'
+      - 'engine/survey_study.gd'
       - '.github/workflows/official-survey.yml'
 permissions:
   contents: read

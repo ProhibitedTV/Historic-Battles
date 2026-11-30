@@ -82,7 +82,7 @@ def stage_project(folder,data,work,root=ROOT):
     # Rebuild disposable isolated staging; never modify the authored source project.
     if stage.exists(): shutil.rmtree(stage)
     stage.mkdir()
-    for name in ("project.godot","stage.gd","stage.tscn","cinematic.gd","cinematic.tscn","camera_track.gd","crowd.gd","atmosphere.gd","geo_context.gd","actor_track.gd","woodland.gd","soil.gdshader","survey_terrain.gd","survey_surface.gd","survey_study.gd"):
+    for name in ("project.godot","stage.gd","stage.tscn","cinematic.gd","cinematic.tscn","camera_track.gd","crowd.gd","atmosphere.gd","geo_context.gd","actor_track.gd","woodland.gd","soil.gdshader","survey_terrain.gd","survey_surface.gd","survey_study.gd","editorial_light.gd"):
         shutil.copy2(root/"engine"/name,stage/name)
     for key,(src,row) in entries.items():
         dest=stage.joinpath(*PurePosixPath(key).parts)
