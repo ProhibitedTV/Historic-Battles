@@ -32,3 +32,15 @@ Use --stride 4 for a coarse overview mesh and native stride 1 for close ground d
 For a historical hypothesis, provide a separately reviewed, georeferenced signed correction raster on the exact modern sample grid plus a JSON evidence record with status=reviewed, reviewer, source, method, uncertainty and correction_sha256. Zero correction is a declared assumption, not evidence. No correction has been created or approved here.
 
 The reusable engine/survey_terrain.gd component loads catalogued OBJ meshes with an explicit reviewed material. Generated terrain remains candidate-only until native import, orientation, seam, scale and visual checks plus historical review pass. Existing woodland-study.tscn is retained as technical fixture, not used as survey evidence. No actual DGM tiles have been downloaded or inspected yet.
+
+## Explicit catalog acquisition command
+
+The official service advertises GET /search and collection dgm1. The following initial rectangle is an editorial survey window around the modern Kalkriese locality, not a claimed battle boundary. Expand or subdivide after inspecting the returned coverage. List first; add --download only when ready. Individual source tile URLs, identifiers and hashes are saved locally.
+
+```powershell
+python tools/acquire_terrain.py 009-teutoburg-forest --bbox 8.10 52.39 8.15 52.43 --out D:\Survey
+# Explicit acquisition:
+python tools/acquire_terrain.py 009-teutoburg-forest --bbox 8.10 52.39 8.15 52.43 --out D:\Survey --download
+```
+
+Live catalog root verified; item search and actual downloads have not been executed successfully in this environment. The CLI validates TIFF metadata and checksums, but actual service asset shape still requires native testing. Choose a complete rectangular subset of the returned tiles for each mosaic, retaining one common coordinate frame for adjacent exports. The --year argument on terrain.py means year of data access, per provider attribution guidance; actual survey dates are preserved separately in the acquisition ledger.

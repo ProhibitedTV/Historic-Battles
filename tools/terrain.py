@@ -45,7 +45,7 @@ def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None):
     from contextlib import ExitStack
     if not inputs or len(set(map(Path,inputs)))!=len(inputs):raise ValueError("Distinct input tiles required")
     if not 1<=stride<=32 or not 32<=tile_cells<=512 or tile_cells%stride:raise ValueError("Tile cells must be divisible by stride")
-    if not 2019<=year<=2100:raise ValueError("Record actual acquisition year")
+    if not 2019<=year<=2100:raise ValueError("Record actual year of data access")
     if out.exists():raise ValueError("Output exists; preserve source versions")
     if correction is not None and (review is None or not review.is_file()):raise ValueError("Correction needs documented evidence")
     with ExitStack() as stack:
