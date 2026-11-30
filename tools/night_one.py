@@ -87,7 +87,7 @@ def run(args):
                     if studio.digest(survey/"overview"/row["file"])!=row["sha256"]:raise ValueError("Cached survey mesh mismatch")
                 for row in record["source_records"]:
                     if studio.digest(survey/"raw"/row["filename"])!=row["sha256"]:raise ValueError("Cached survey source mismatch")
-            stage("survey-cinematic","survey_cinematic.py",["--source",survey/"raw","--out",survey/"render","--godot",args.godot],True)
+            stage("survey-cinematic","survey_cinematic.py",["--source",survey/"raw","--out",survey/"render","--godot",args.godot,"--soil",out/"materials"/EPISODE/"soil"],True)
         stage("base-concepts","art.py",["concepts",EPISODE,"--out",out/"art","--revision",pin],True)
         stage("base-contact-sheets","art.py",["sheets",EPISODE,"--out",out/"art"])
         stage("pilot-concepts","art.py",["concepts",EPISODE,"--cast-orders","--pilot","--out",out/"art","--revision",pin],True)

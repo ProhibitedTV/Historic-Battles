@@ -10,7 +10,7 @@ def run(cmd,log):
         raise RuntimeError("Native survey study failed; inspect log")
     return result.stdout
 
-def main(source,out,godot):
+def main(source,out,godot,soil=None):
     path=source/"dgm1_32_438_5804_1_ni_2017.tif"
     if studio.digest(path)!=PIN:raise ValueError("Official tile changed; preserve accepted source")
     out.mkdir(parents=True,exist_ok=True)
@@ -52,6 +52,17 @@ current = true
 fov = 58.0
 far = 300.0
 '''
+        material_record=None
+        if soil is not None:
+            material_record=studio.read(soil/"material.json")
+            if material_record["status"]!="candidate":raise ValueError("Expected material candidate")
+            expected={"basecolor.png","normal.png","roughness.png","height.png"}
+            if set(material_record["files"])!=expected:raise ValueError("Incomplete PBR map set")
+            material_dir=project/"soil";material_dir.mkdir()
+            for name,h in material_record["files"].items():
+                if studio.digest(soil/name)!=h:raise ValueError("Changed material candidate: "+name)
+                shutil.copy2(soil/name,material_dir/name)
+            scene=scene.replace("load_steps=7","load_steps=10").replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Texture2D" path="res://soil/basecolor.png" id="6"]\n[ext_resource type="Texture2D" path="res://soil/normal.png" id="7"]\n[ext_resource type="Texture2D" path="res://soil/roughness.png" id="8"]\n[sub_resource type="StandardMaterial3D" id="Ground"]').replace("albedo_color = Color(0.29,0.25,0.17,1)\nroughness = 0.92","albedo_color = Color(1,1,1,1)\nalbedo_texture = ExtResource(\"6\")\nroughness = 1.0\nroughness_texture = ExtResource(\"8\")\nroughness_texture_channel = 0\nnormal_enabled = true\nnormal_texture = ExtResource(\"7\")")
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
         run([godot,"--headless","--path",project,"--editor","--import"],log)
@@ -66,8 +77,8 @@ far = 300.0
         shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
         run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-pix_fmt","yuv420p",out/"survey-study.mp4"],log)
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":12,"camera_clearance_m":8,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":12,"camera_clearance_m":8,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None)
