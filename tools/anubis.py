@@ -59,6 +59,8 @@ def main():
                 stage(ident,"materials",[studio.ROOT/"tools/material_candidates.py",ident,"--out",out/"materials"])
                 stage(ident,"sound-candidates",[studio.ROOT/"tools/sound_candidates.py",ident,"--out",out/"sounds"])
                 continue
+            if not a.smoke and (studio.episode_folder(ident)/"audio"/"score.json").exists():
+                stage(ident,"score-audit",[studio.ROOT/"tools/score.py","verify",ident])
             if a.profile=="cinematic":
                 stage(ident,"asset-audit",[studio.ROOT/"tools/produce.py","audit",ident,"--profile",a.profile])
             cmd=[studio.ROOT/"tools/produce.py","render",ident,"--out",out,"--godot",a.godot,"--profile",a.profile]

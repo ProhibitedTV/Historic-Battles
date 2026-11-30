@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "episode": "312-milvian-bridge",
+  "target_lufs": -32,
+  "period": "Late Roman Empire, 312 CE",
+  "culture": "Late imperial Roman",
+  "direction": "Restrained acoustic lyre and reed textures, no modern church choir or later medieval chant presented as contemporary.",
+  "uncertainty": "Specific musical repertoire and performance setting unverified.",
+  "sources": [
+    {
+      "title": "Metropolitan Museum of Art: The Syrian Tibia",
+      "url": "https://www.metmuseum.org/de/perspectives/syrian-tibia"
+    }
+  ],
+  "cues": [
+    {
+      "id": "late-rome-suite",
+      "seconds": 180,
+      "bpm": 60,
+      "key": "A minor",
+      "seed": 40903,
+      "direction": "Quiet late imperial inspired original instrumental, measured plucked and wind textures."
+    }
+  ]
+}

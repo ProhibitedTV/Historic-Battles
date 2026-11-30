@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "target_lufs": -32,
+  "period": "Early Roman Empire, 9 CE",
+  "culture": "Roman Mediterranean and early imperial Germania",
+  "direction": "Original instrumental documentary underscore, sparse plucked lyre/kithara-like strings, soft tibia-like double reed, restrained occasional hand percussion. Gentle, spacious acoustic sound, no vocals, modern synths, epic orchestra, or cinematic impacts. Avoid stereotyped Viking music.",
+  "uncertainty": "Roman instrument types are attested; Germanic musical practice and specific melodies are uncertain. Northern woodland atmosphere is an editorial mood, not a reconstructed Germanic repertoire.",
+  "sources": [
+    {
+      "title": "Metropolitan Museum of Art: Accompaniment to Daily Life: The Syrian Tibia",
+      "url": "https://www.metmuseum.org/de/perspectives/syrian-tibia"
+    },
+    {
+      "title": "Mary Angela, Musical Instruments in the Roman World, UCL thesis",
+      "url": "https://discovery.ucl.ac.uk/id/eprint/1317908/"
+    }
+  ],
+  "cues": [
+    {
+      "id": "frontier-suite",
+      "seconds": 180,
+      "bpm": 64,
+      "key": "D minor",
+      "seed": 40901,
+      "direction": "One coherent slow instrumental suite; sparse plucked strings with occasional soft double reed, very gentle pulse, increasingly somber middle then reflective ending. Minimal changes and generous gaps for speech. No modern harmony claims; key/tempo are modern production controls."
+    }
+  ]
+}

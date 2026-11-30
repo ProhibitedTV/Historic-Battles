@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "episode": "052-alesia",
+  "target_lufs": -32,
+  "period": "Late Roman Republic, 52 BCE",
+  "culture": "Roman and Gallic",
+  "direction": "Sparse acoustic plucked strings and restrained wind textures; avoid generic Celtic fantasy and modern orchestra.",
+  "uncertainty": "Gallic repertoire unknown; original editorial interpretation only.",
+  "sources": [
+    {
+      "title": "Metropolitan Museum of Art: The Syrian Tibia",
+      "url": "https://www.metmuseum.org/de/perspectives/syrian-tibia"
+    }
+  ],
+  "cues": [
+    {
+      "id": "republic-suite",
+      "seconds": 180,
+      "bpm": 66,
+      "key": "D minor",
+      "seed": 40902,
+      "direction": "Quiet reflective plucked strings and occasional reed textures, original instrumental."
+    }
+  ]
+}

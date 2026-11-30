@@ -54,3 +54,6 @@ See [dispatcher](docs/anubis.md), [mesh refinement](docs/mesh-production.md) and
 
 ## Woodland cinematography
 See [woodland candidate and character refinement](docs/woodland-production.md). Candidate rendering is isolated from approved cinematic production; native Forward+ and non-silent test evidence is retained separately.
+
+## Historical score
+Each episode may own an `audio/score.json` brief. Narrated renders with a brief require a reviewed full-length score; the final mix ducks the continuous instrumental beneath narration and fades at episode boundaries. See [score production](docs/score-production.md). The silent native baseline remains untouched.

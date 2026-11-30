@@ -1,0 +1,89 @@
+"""Episode-specific original score briefs, approved intake and continuous final mix."""
+import argparse, json, math, shutil, subprocess, tempfile
+from pathlib import Path
+import studio
+
+def command(args):
+    subprocess.run(list(map(str,args)),check=True)
+
+def read_brief(folder):
+    brief=studio.read(folder/"audio"/"score.json")
+    if brief["schema"]!=1 or brief["episode"]!=folder.name or not brief["sources"]:
+        raise ValueError("Invalid score brief")
+    if not -36<=brief["target_lufs"]<=-28:raise ValueError("Score must remain subtle")
+    for key in ("period","culture","direction","uncertainty"):
+        if not brief[key].strip():raise ValueError("Missing score context")
+    seen=set()
+    for cue in brief["cues"]:
+        ident=studio.slug(cue["id"])
+        if ident in seen or not cue["direction"].strip() or not 30<=cue["seconds"]<=600:
+            raise ValueError("Invalid cue")
+        seen.add(ident)
+    if not seen:raise ValueError("No cues")
+    return brief
+
+def inspect_audio(path,ffprobe="ffprobe",ffmpeg="ffmpeg"):
+    raw=subprocess.check_output([ffprobe,"-v","error","-select_streams","a","-show_streams","-of","json",str(path)],text=True)
+    streams=json.loads(raw)["streams"]
+    if len(streams)!=1:raise ValueError("One music stream required")
+    s=streams[0]
+    if s["codec_name"] not in ("pcm_s16le","pcm_s24le","pcm_f32le") or int(s["sample_rate"])!=48000 or s["channels"] not in (1,2):
+        raise ValueError("Music requires 48 kHz mono/stereo PCM WAV")
+    seconds=float(s["duration"])
+    if not math.isfinite(seconds) or seconds<10:raise ValueError("Music too short")
+    raw=subprocess.check_output([ffmpeg,"-v","error","-t","10","-i",str(path),"-f","s16le","-ac","1","-ar","8000","-"])
+    import array
+    samples=array.array("h");samples.frombytes(raw)
+    if not samples or math.sqrt(sum(x*x for x in samples)/len(samples))<20:raise ValueError("Silent music opening")
+    return seconds
+
+def selection(folder,ffprobe="ffprobe",ffmpeg="ffmpeg"):
+    brief=read_brief(folder)
+    record=studio.read(folder/"audio"/"score-selection.json")
+    if record["brief_sha256"]!=studio.digest(folder/"audio"/"score.json") or record["episode"]!=folder.name:
+        raise ValueError("Stale score selection")
+    if not all(record[k].strip() for k in ("reviewer","notes","rights","origin")) or record["approved"] is not True:
+        raise ValueError("Music review and rights required")
+    path=folder/"audio"/"generated"/"score.wav"
+    if studio.digest(path)!=record["sha256"]:raise ValueError("Score hash mismatch")
+    inspect_audio(path,ffprobe,ffmpeg)
+    return path,record,brief
+
+def approve(folder,source,reviewer,notes,rights,origin):
+    brief=read_brief(folder)
+    if not all(x.strip() for x in (reviewer,notes,rights,origin)):raise ValueError("Review and rights metadata required")
+    inspect_audio(source)
+    target=folder/"audio"/"generated"/"score.wav"
+    record=folder/"audio"/"score-selection.json"
+    if target.exists() or record.exists():raise ValueError("Preserve existing score; explicitly archive before replacing")
+    target.parent.mkdir(parents=True,exist_ok=True)
+    tmp=target.with_suffix(".tmp.wav");shutil.copy2(source,tmp)
+    tmp.replace(target)
+    result={"episode":folder.name,"brief_sha256":studio.digest(folder/"audio"/"score.json"),"sha256":studio.digest(target),"reviewer":reviewer,"notes":notes,"rights":rights,"origin":origin,"approved":True}
+    temp=record.with_suffix(".tmp");temp.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8");temp.replace(record)
+
+def mix(video,track,dest,seconds,target_lufs,ffmpeg="ffmpeg"):
+    if not -36<=target_lufs<=-28 or not math.isfinite(seconds) or seconds<1:raise ValueError("Invalid mix settings")
+    # Continuous score across cuts; soundtrack length must already cover the film.
+    # Normalize music before ducking, leave foreground intact; limiter for combined peaks.
+    fade=min(2.0,seconds/4)
+    filters=(
+      "[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[voice][side];"
+      f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I={target_lufs}:TP=-10:LRA=7,aresample=48000,"
+      f"atrim=duration={seconds},afade=t=in:d={fade},afade=t=out:st={seconds-fade}:d={fade}[music];"
+      "[music][side]sidechaincompress=threshold=0.045:ratio=3:attack=80:release=550[ducked];"
+      "[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false[out]"
+    )
+    command([ffmpeg,"-nostdin","-v","error","-y","-i",video,"-i",track,"-filter_complex",filters,
+             "-map","0:v:0","-map","[out]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-t",str(seconds),"-movflags","+faststart",dest])
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("action",choices=["plan","approve","verify"]);p.add_argument("episode")
+    p.add_argument("--file",type=Path);p.add_argument("--reviewer",default="");p.add_argument("--notes",default="");p.add_argument("--rights",default="");p.add_argument("--origin",default="")
+    a=p.parse_args();folder=studio.episode_folder(a.episode)
+    if a.action=="plan":print(json.dumps(read_brief(folder),indent=2))
+    elif a.action=="verify":print(selection(folder)[1])
+    else:
+        if a.file is None:p.error("--file required")
+        approve(folder,a.file,a.reviewer,a.notes,a.rights,a.origin)

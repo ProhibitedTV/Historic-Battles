@@ -170,6 +170,12 @@ def render(args,data,work):
             cmd+=["--revision",args.revision]
         gpu_gate(args)
         run(cmd)
+    music=None
+    if not args.smoke:
+        import score
+        folder=studio.episode_folder(data["id"])
+        if (folder/"audio"/"score.json").exists():
+            music=score.selection(folder,args.ffprobe,args.ffmpeg)
     asr_report=None
     if not args.smoke and args.asr_revision:
         run([sys.executable,ROOT/"tools/asr.py",data["id"],work,"--revision",args.asr_revision])
@@ -257,6 +263,15 @@ def render(args,data,work):
     tmp=work/"preview.tmp.mp4"
     run([args.ffmpeg,"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",listing,"-c","copy","-movflags","+faststart",tmp])
     check_video(args,tmp,round(elapsed*FPS),width,height)
+    if music:
+        track,score_record,brief=music
+        if score.inspect_audio(track,args.ffprobe,args.ffmpeg)<elapsed:
+            raise RuntimeError("Approved score must cover complete episode; no forced music loops")
+        mixed=work/"score-mix.tmp.mp4"
+        score.mix(tmp,track,mixed,elapsed,brief["target_lufs"],args.ffmpeg)
+        check_video(args,mixed,round(elapsed*FPS),width,height)
+        tmp.unlink()
+        mixed.replace(tmp)
     tmp.replace(work/"preview.mp4")
     thumb=work/"thumbnail.tmp.jpg"
     run([args.ffmpeg,"-nostdin","-v","error","-y","-ss",f"{elapsed*0.45:.3f}","-i",work/"preview.mp4",
@@ -269,10 +284,12 @@ def render(args,data,work):
         "thumbnail accuracy and synthetic-content disclosure.\n",encoding="utf-8")
     (work/"captions.srt").write_text("\n".join(subtitles),encoding="utf-8")
     (work/"description.txt").write_text(data["title"]+"\n\nIllustrative reconstruction / unreviewed prototype. Synthetic narration.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
+    if music:
+        (work/"description.txt").write_text((work/"description.txt").read_text(encoding="utf-8")+"\n\nOriginal period-inspired soundtrack; not a recovered historical composition.\nMusic origin: "+score_record["origin"]+"\n",encoding="utf-8")
     write_json(work/"provenance.json",{"episode":data,"settings":settings,"voice":json.loads((work/"voice.json").read_text()),
                "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"asr_sha256":sha(work/"asr.json") if asr_report else None,"audio_sha256":{shot["id"]:sha(work/"audio"/(shot["id"]+".wav")) for shot in data["shots"]},
                "delivery_sha256":{name:sha(work/name) for name in ("captions.srt","description.txt","review.txt","voice.json")},
-               "publication_approved":False})
+               "score":score_record if music else None,"publication_approved":False})
     if (work/"frames").exists() and not any((work/"frames").iterdir()): (work/"frames").rmdir()
     print("Prototype complete:",work/"preview.mp4")
 
