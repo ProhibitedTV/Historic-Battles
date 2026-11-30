@@ -1,0 +1,34 @@
+# Kalkriese landscape evidence and terrain workflow
+
+The 9 CE episode now prioritizes survey-based geography over the generic woodland study. The present-day terrain is not identical to the ancient surface. Kalkriese is an important Roman conflict site associated with the Varian disaster, but interpretation and attribution remain active research.
+
+## Evidence layers
+
+- Modern bare-earth reference: LGLN DGM1, 1 m sample spacing, float32 COG, EPSG:25832, vertical CRS EPSG:7837 per provider metadata. Native grid is preserved; 1 Godot unit = 1 metre.
+- Ancient landscape: use published geoarchaeological evidence, including the 2025 Oberesch study (DOI 10.1002/gea.22031). Later agricultural soils, erosion and sedimentation changed ground levels. Do not subtract a uniform guessed thickness across the region.
+- Ecology: mixed woodland, sandy ground, wetlands and cultivated areas. Do not automatically cover the entire model in trees. Historical vegetation boundaries are uncertain; use reviewed ecological layers, not modern satellite imagery as ancient vegetation.
+- Archaeological structures: disputed interpretations remain labeled; no speculative features baked into survey elevations.
+- No claim of exact ancient ground surface, exact battle extent or movements.
+
+## Acquisition
+
+Official DGM1 catalog: https://dgm.stac.lgln.niedersachsen.de/ (or QGIS STAC API Browser). Download the required modern bare-earth GeoTIFF tiles for the Kalkriese regional landscape, not DOM1 surface models. Preserve original file bytes and metadata including date of data access. CC BY 4.0, attribution LGLN (year of data access), note changes. Confirm actual data license and metadata when downloading.
+
+Sources:
+- https://onlinelibrary.wiley.com/doi/full/10.1002/gea.22031
+- https://www.academia.edu/91681316/The_Ancient_Conflict_Landscape_of_Kalkriese_Varian_Disaster_9_CE_New_Insights_into_the_Course_of_the_Battle_and_the_Post_Battle_Processes
+- https://dgm.stac.lgln.niedersachsen.de/
+- https://www.lgln.niedersachsen.de/AGNB/-97401.html
+
+## Local import
+
+Install rasterio and numpy in an isolated GIS Python environment; no GPU or AI model needed. Place official tiles outside Git. Example, replace paths and year:
+```powershell
+python -m pip install rasterio numpy
+python tools/terrain.py 009-teutoburg-forest --input D:\Survey\tile-a.tif D:\Survey\tile-b.tif --out D:\Historic-Battles\terrain-modern --year 2026
+```
+Use --stride 4 for a coarse overview mesh and native stride 1 for close ground detail, with separate versioned outputs. No invented elevation, resampling, smoothing or scale exaggeration. Missing cells and inconsistent overlaps are rejected. Shared tile edges preserve matching vertices/normals. Export records original grid extent, axis mapping, elevation origin, hashes, source and licensing; do not mix exports with different origins without converting coordinates. Maximum 25 million input cells per mosaic. Keep raw and corrected versions separate.
+
+For a historical hypothesis, provide a separately reviewed, georeferenced signed correction raster on the exact modern sample grid plus a JSON evidence record with status=reviewed, reviewer, source, method, uncertainty and correction_sha256. Zero correction is a declared assumption, not evidence. No correction has been created or approved here.
+
+The reusable engine/survey_terrain.gd component loads catalogued OBJ meshes with an explicit reviewed material. Generated terrain remains candidate-only until native import, orientation, seam, scale and visual checks plus historical review pass. Existing woodland-study.tscn is retained as technical fixture, not used as survey evidence. No actual DGM tiles have been downloaded or inspected yet.

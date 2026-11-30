@@ -57,3 +57,6 @@ See [woodland candidate and character refinement](docs/woodland-production.md). 
 
 ## Historical score
 Each episode may own an `audio/score.json` brief. Narrated renders with a brief require a reviewed full-length score; the final mix ducks the continuous instrumental beneath narration and fades at episode boundaries. See [score production](docs/score-production.md). The silent native baseline remains untouched.
+
+## Geographic terrain accuracy
+Teutoburg uses the [Kalkriese survey terrain workflow](battles/rome/009-teutoburg-forest/research/terrain.md). Official one-metre DGM1 data and separately reviewed ancient-surface hypotheses are kept distinct; no procedural substitute is claimed to be the real terrain.
