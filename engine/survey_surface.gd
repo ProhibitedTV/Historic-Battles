@@ -7,7 +7,7 @@ var cols: int
 var x0: float
 var z0: float
 var elevation_origin: float
-var heights := PackedFloat32Array.new()
+var heights := PackedFloat32Array()
 
 func load_surface() -> bool:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(metadata_path))
@@ -35,10 +35,10 @@ func elevation_at(x: float, z: float) -> float:
 	var r := mini(floori(v),rows-2)
 	var a := u-c
 	var b := v-r
-	var h00 := heights[r*cols+c]
-	var h10 := heights[r*cols+c+1]
-	var h01 := heights[(r+1)*cols+c]
-	var h11 := heights[(r+1)*cols+c+1]
+	var h00: float = heights[r*cols+c]
+	var h10: float = heights[r*cols+c+1]
+	var h01: float = heights[(r+1)*cols+c]
+	var h11: float = heights[(r+1)*cols+c+1]
 	if a+b <= 1.0:
 		return h00+(h10-h00)*a+(h01-h00)*b-elevation_origin
 	return h11+(h01-h11)*(1.0-a)+(h10-h11)*(1.0-b)-elevation_origin
