@@ -12,10 +12,12 @@ def main(out):
     out.mkdir(parents=True,exist_ok=True)
     (out/"discovery.json").write_text(json.dumps(rows,indent=2),encoding="utf-8")
     # Deterministically select one returned tile, not a claimed battlefield center.
-    selected=rows[:1]
+    selected=[row for row in rows if row["id"]=="dgm1_32_438_5804_1_ni_2017"]
+    if len(selected)!=1:raise ValueError("Previously accepted regional survey tile missing from catalog")
     source=out/"raw"
     records=acquire_terrain.download(selected,source)
     path=source/records[0]["filename"]
+    if studio.digest(path)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Pinned official survey bytes changed")
     with rasterio.open(path) as ds:
         data=ds.read(1,masked=True)
         if np.any(np.ma.getmaskarray(data)):raise ValueError("Selected tile has missing cells")
