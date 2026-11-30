@@ -38,9 +38,21 @@ def mesh_tile(path, grid, r0,c0,r1,c1, transform, origin, stride):
     return {"file":path.name,"sha256":studio.digest(path),"rows":[r0,r1],"cols":[c0,c1],
             "vertices":len(rows)*len(cols),"triangles":2*(len(rows)-1)*(len(cols)-1)}
 
-def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None,bounds=None,local_origin=None):
+def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None,bounds=None,local_origin=None,acquisition=None):
     import numpy as np
     import rasterio
+    source_records=None
+    if acquisition is not None:
+        ledger=studio.read(acquisition)
+        if ledger["source"]!="https://dgm.stac.lgln.niedersachsen.de/search" or ledger["license"]!="CC BY 4.0":
+            raise ValueError("Unexpected acquisition source")
+        records={row["filename"]:row for row in ledger["tiles"]}
+        source_records=[]
+        for path in inputs:
+            row=records.get(path.name)
+            if row is None or row["sha256"]!=studio.digest(path):raise ValueError("Survey acquisition hash mismatch")
+            source_records.append(row)
+
     from rasterio.merge import merge
     from contextlib import ExitStack
     if not inputs or len(set(map(Path,inputs)))!=len(inputs):raise ValueError("Distinct input tiles required")
@@ -108,8 +120,10 @@ def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None,bo
                 "crs":"EPSG:25832","vertical_crs":"EPSG:7837 (provider metadata)","origin_easting_northing_height":origin,
                 "axes":"x east; y up; z south; metres","bounds":[west,south,east,north],"sample_spacing_m":1,"mesh_stride_m":stride,
                 "survey_range_m":[original_min,original_max],"mesh_range_m":[float(grid.min()),float(grid.max())],
-                "source":"LGLN DGM1","license":"CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
-                "attribution":f"LGLN ({year}), CC BY 4.0, data modified for 3D rendering","inputs":[{"file":p.name,"sha256":studio.digest(p)} for p in inputs],
+                "source":"LGLN DGM1 (acquisition ledger bound)" if source_records else "Unverified input raster / technical fixture",
+                "license":"CC BY 4.0 https://creativecommons.org/licenses/by/4.0/" if source_records else "Unverified",
+                "attribution":f"LGLN ({year}), CC BY 4.0, data modified for 3D rendering" if source_records else None,
+                "acquisition_sha256":studio.digest(acquisition) if acquisition else None,"source_records":source_records,"inputs":[{"file":p.name,"sha256":studio.digest(p)} for p in inputs],
                 "correction":correction_record,"tiles":tiles,"code_sha256":studio.digest(Path(__file__))}
         (stage/"terrain.json").write_text(json.dumps(record,indent=2)+"\n",encoding="utf-8")
         stage.rename(out)
@@ -122,6 +136,7 @@ if __name__=="__main__":
     p.add_argument("--year",type=int,required=True);p.add_argument("--stride",type=int,default=1);p.add_argument("--tile-cells",type=int,default=128)
     p.add_argument("--correction",type=Path);p.add_argument("--correction-review",type=Path)
     p.add_argument("--bounds",type=float,nargs=4,metavar=("WEST","SOUTH","EAST","NORTH"))
+    p.add_argument("--acquisition",type=Path,help="Bind actual official input files to acquisition ledger")
     p.add_argument("--local-origin",type=float,nargs=3,metavar=("EASTING","NORTHING","HEIGHT"))
     a=p.parse_args();studio.episode_folder(a.episode)
-    build([p.resolve() for p in a.input],a.out.resolve()/a.episode,a.year,a.stride,a.tile_cells,a.correction,a.correction_review,a.bounds,a.local_origin)
+    build([p.resolve() for p in a.input],a.out.resolve()/a.episode,a.year,a.stride,a.tile_cells,a.correction,a.correction_review,a.bounds,a.local_origin,a.acquisition)

@@ -47,3 +47,5 @@ Live catalog root verified; item search and actual downloads have not been execu
 
 ## Native import and regional coordinates
 Use --bounds WEST SOUTH EAST NORTH in EPSG:25832 metres to crop without resampling; use --local-origin EASTING NORTHING HEIGHT consistently across multiple exports. Native CI imports two neighboring synthetic OBJ tiles and validates dimensions, vertical extent, shared edge and normals. Synthetic fixtures never establish Kalkriese geometry. Official collection extent and license verified at https://dgm.stac.lgln.niedersachsen.de/collections/dgm1.
+
+The separate Official survey acquisition workflow requests one official tile and retains original bytes, acquisition ledger, hillshade, elevation statistics and a coarse 8 m overview mesh. It is independent of deterministic offline fixture CI. The selected tile is a regional sample, not an asserted battle location. For actual terrain use --acquisition <acquisition.json> to bind source hashes and metadata; otherwise the importer labels input provenance unverified.
