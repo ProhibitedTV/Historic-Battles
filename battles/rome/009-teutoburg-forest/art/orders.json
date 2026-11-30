@@ -17,7 +17,8 @@
       "id": "woodland-oak",
       "seed": 303,
       "prompt": "Photorealistic mature temperate European deciduous oak tree isolated full silhouette, irregular branch structure, bark detail, natural leaf variation, diffuse neutral light, no landscape",
-      "evidence": "Regional woodland reference, not exact historical landscape."
+      "evidence": "Regional woodland reference, not exact historical landscape.",
+      "mesh_candidate": true
     },
     {
       "id": "forest-floor",
