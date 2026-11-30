@@ -1,3 +1,35 @@
 # Historic Battles
 
-A local-first historical documentary production studio. Episodes are independent, reproducible projects; shared tools generate narration, visual sequences and video deliverables. Initial series: Rome.
+Local-first historical documentaries, rendered on Anubis. **Prototype: schematic 3D animatic, not photorealistic or publication approved.**
+
+## Start on Anubis (Windows PowerShell)
+Install Python 3.11, FFmpeg/ffprobe, a CUDA-enabled PyTorch build compatible with your driver, and Godot 4.x console executable. Reuse an existing Qwen TTS environment if compatible. Use local SSD scratch; copy only finished delivery files to NAS. Do not run simultaneously with NightGrid GPU jobs.
+
+```powershell
+git clone https://github.com/ProhibitedTV/Historic-Battles.git
+cd Historic-Battles
+# In the existing CUDA-enabled Python environment:
+python -m pip install qwen-tts soundfile huggingface-hub
+python tools/produce.py validate
+python tools/produce.py render 009-teutoburg-forest --godot "C:\path\to\Godot_console.exe" --out "D:\Historic-Battles"
+```
+
+Replace the paths with actual writable local storage and your installed executable. First run needs the Qwen model in the local Hugging Face cache. To explicitly download it, use:
+```powershell
+python -c "from huggingface_hub import snapshot_download; print(snapshot_download('Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice'))"
+```
+Supply the resulting 40-character snapshot revision with --revision to pin future runs. Without it, the cached main revision is resolved offline and recorded. CPU fallback is explicit (--device cpu). For CI or a quick engine test, add --smoke (synthetic silence, short shots, never a publishable result).
+
+## Layout
+- battles/rome/<episode>/episode.json: sources, narration, performance direction, shot IDs.
+- engine/: Godot scene renderer; no interactive game systems.
+- tools/produce.py: validation, isolated TTS subprocess, fixed-FPS shot render, audio-duration synchronization, subtitles, concat and provenance.
+- tools/draft.py: optional local Ollama research-to-draft helper; never used as an authority or auto-published.
+- docs/production.md: acceptance gates and roadmap.
+
+Every episode receives its own output folder, audio/ and shots/ caches, preview.mp4, captions.srt, description.txt, provenance.json. Cache entries depend on inputs/model/tool versions and hashes; incomplete runs are rebuilt. Separate TTS and rendering processes prevent competing GPU allocations. Existing finished files are not uploaded automatically. One render process per output root; no concurrent writers. Render assets remain outside Git.
+
+## References
+- [Godot movie rendering](https://docs.godotengine.org/en/stable/tutorials/animation/creating_movies.html)
+- [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
+- [Afterhours voice studio](https://github.com/ProhibitedTV/NightGrid-Afterhours/blob/89cc7d4f28b42d19b74eeb785b2969b298009d73/tools/voice/studio.py)

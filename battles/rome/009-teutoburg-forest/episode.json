@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "009-teutoburg-forest",
+  "title": "Teutoburg Forest | Rome's shattered frontier",
+  "date": "9 CE",
+  "status": "draft",
+  "seed": 308,
+  "voice": {
+    "speaker": "Ryan",
+    "language": "English",
+    "direction": "Measured historical documentary narration. Clear diction, restrained gravity, natural pauses, no melodrama."
+  },
+  "sources": [
+    {
+      "id": "paterculus",
+      "title": "Velleius Paterculus, Roman History 2.117–120",
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/"
+    },
+    {
+      "id": "uchicago",
+      "title": "University of Chicago, Encyclopaedia Romana: The Battle of Teutoburg Forest",
+      "url": "https://penelope.uchicago.edu/encyclopaedia_romana/miscellanea/teutoburg/teutoburg.html"
+    }
+  ],
+  "shots": [
+    {
+      "id": "frontier",
+      "visual": "frontier",
+      "heading": "A frontier in Germania",
+      "direction": "Quiet curiosity, then growing gravity.",
+      "text": "In the year nine CE, the Roman Empire suffered a devastating defeat in Germania. Under Augustus, Roman power had extended beyond the Rhine, but the frontier was far from secure.",
+      "sources": [
+        "paterculus",
+        "uchicago"
+      ]
+    },
+    {
+      "id": "people",
+      "visual": "column",
+      "heading": "Varus and Arminius",
+      "direction": "Measured, thoughtful, with a brief pause between names.",
+      "text": "The Roman commander Publius Quinctilius Varus faced a coalition associated with Arminius, a Germanic leader familiar with Roman military service. The surviving Roman accounts tell this story from a distinctly Roman perspective.",
+      "sources": [
+        "paterculus",
+        "uchicago"
+      ]
+    },
+    {
+      "id": "defeat",
+      "visual": "forest",
+      "heading": "The Varian disaster",
+      "direction": "Sober and restrained, never triumphant.",
+      "text": "Three Roman legions were lost. The disaster became one of the defining setbacks of the Augustan age. The exact landscape, sequence of events, and experiences of individual soldiers are not fully recoverable.",
+      "sources": [
+        "paterculus",
+        "uchicago"
+      ]
+    },
+    {
+      "id": "evidence",
+      "visual": "evidence",
+      "heading": "What the evidence can tell us",
+      "direction": "Reflective and precise.",
+      "text": "Archaeological finds at Kalkriese are central to modern investigation of the battle. Ancient accounts and physical evidence do not give us a complete eyewitness film. This reconstruction is illustrative, not a literal record of what happened.",
+      "sources": [
+        "uchicago"
+      ]
+    },
+    {
+      "id": "legacy",
+      "visual": "frontier",
+      "heading": "The limits of Roman power",
+      "direction": "Thoughtful closing cadence.",
+      "text": "Rome did not disappear from Germania overnight. Later Roman campaigns continued, but the defeat remains a powerful reminder that imperial expansion was neither inevitable nor uncontested.",
+      "sources": [
+        "uchicago"
+      ]
+    }
+  ]
+}
