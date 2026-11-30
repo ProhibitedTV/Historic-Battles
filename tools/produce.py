@@ -46,13 +46,39 @@ def episodes():
                 raise ValueError(f"Invalid shot {shot}")
             if not shot["sources"] or not set(shot["sources"])<=sources:
                 raise ValueError("Missing source mapping")
-            if any(not shot[k].strip() for k in ("text","direction","heading")) or len(shot["text"])>700:
-                raise ValueError("Empty or excessively long line")
+            validate_audio_treatment(shot)
             seen.add(shot["id"])
         result[ident]=data
     if not result:
         raise ValueError("No episodes")
     return result
+
+def validate_audio_treatment(shot):
+    mode=shot.get("audio_mode","narrated")
+    if mode not in {"ambient","sparse","narrated"} or not shot["heading"].strip() or not shot["direction"].strip():
+        raise ValueError("Invalid shot audio treatment")
+    hold=shot.get("hold_seconds",0)
+    if isinstance(hold,bool) or not isinstance(hold,(int,float)) or not math.isfinite(hold) or not 0<=hold<=120:
+        raise ValueError("Invalid editorial hold")
+    if mode=="ambient":
+        if shot["text"].strip() or hold<1 or not shot.get("sound_bed"):
+            raise ValueError("Ambient shot needs empty narration, duration and reviewed sound bed")
+    elif not shot["text"].strip() or len(shot["text"])>700:
+        raise ValueError("Empty or excessively long line")
+
+def shot_frames(shot,narration_seconds,smoke=False):
+    if smoke:return math.ceil((narration_seconds+0.5)*FPS)
+    hold=shot.get("hold_seconds",0)
+    if shot.get("audio_mode")=="ambient":return math.ceil(hold*FPS)
+    return math.ceil(max(narration_seconds+0.5,hold)*FPS)
+
+def output_name(ident,profile,smoke,resolution="1080p"):
+    return ident+("-cinematic" if profile=="cinematic" else "")+("-smoke" if smoke else "")+("-4k" if resolution=="4k" else "")
+
+def write_silence(path,seconds):
+    with wave.open(str(path),"wb") as f:
+        f.setparams((1,2,48000,0,"NONE","not compressed"))
+        f.writeframes(b"\0"*int(seconds*96000))
 
 def valid(path,key):
     try:
@@ -88,7 +114,11 @@ def voice(args,data,work):
     model=None
     for shot in data["shots"]:
         dest=work/"audio"/(shot["id"]+".wav")
-        key=fingerprint([settings,data["voice"],data["seed"],shot["text"],shot["direction"]])
+        key=fingerprint([settings,data["voice"],data["seed"],shot["text"],shot["direction"],shot.get("audio_mode","narrated")])
+        if shot.get("audio_mode")=="ambient":
+            if not valid(dest,key):
+                tmp=dest.with_suffix(".tmp.wav");write_silence(tmp,1);tmp.replace(dest);seal(dest,key)
+            continue
         if valid(dest,key):
             duration(dest)
             continue
@@ -144,7 +174,7 @@ def gpu_gate(args):
     if int(raw.splitlines()[0].strip())<args.min_vram:raise RuntimeError("Insufficient VRAM at render stage")
 
 def render(args,data,work):
-    width,height=(640,360) if args.smoke else (1920,1080)
+    width,height=(640,360) if args.smoke else ((3840,2160) if args.resolution=="4k" else (1920,1080))
     for bin in (args.godot,args.ffmpeg,args.ffprobe):
         if not shutil.which(bin):
             raise RuntimeError(f"Executable missing: {bin}")
@@ -165,7 +195,7 @@ def render(args,data,work):
                 f.writeframes(b"\0"*96000)
         write_json(work/"voice.json",{"smoke":True})
     else:
-        cmd=[sys.executable,Path(__file__),"voice",data["id"],"--out",args.out,"--device",args.device,"--ffmpeg",args.ffmpeg,"--profile",args.profile]
+        cmd=[sys.executable,Path(__file__),"voice",data["id"],"--out",args.out,"--device",args.device,"--ffmpeg",args.ffmpeg,"--profile",args.profile,"--resolution",args.resolution]
         if args.revision:
             cmd+=["--revision",args.revision]
         gpu_gate(args)
@@ -188,7 +218,7 @@ def render(args,data,work):
     clips=[]
     for i,shot in enumerate(data["shots"],1):
         audio=work/"audio"/(shot["id"]+".wav")
-        frames=math.ceil((duration(audio)+0.5)*FPS)
+        frames=shot_frames(shot,duration(audio),args.smoke)
         sec=frames/FPS
         clip=work/"shots"/(shot["id"]+".mp4")
         bed=None
@@ -239,13 +269,13 @@ def render(args,data,work):
         check_video(args,clip,frames,width,height)
         clips.append(clip)
         aligned=[]
-        if asr_report:
+        if asr_report and shot.get("audio_mode")!="ambient":
             import asr
             aligned=asr.cues(shot,asr_report["shots"][shot["id"]],elapsed)
         if aligned:
             for start,end,line in aligned:
                 subtitles.append(f"{len(subtitles)+1}\n{timestamp(start)} --> {timestamp(end)}\n{line}\n")
-        elif not args.smoke:
+        elif not args.smoke and shot.get("audio_mode")!="ambient":
             # Wrap at word boundaries and split into short, approximate caption cues.
             import textwrap
             lines=textwrap.wrap(shot["text"],width=42)
@@ -307,9 +337,11 @@ def main():
     p.add_argument("--min-vram",type=int,default=0)
     p.add_argument("--smoke",action="store_true")
     p.add_argument("--profile",choices=["preview","cinematic"],default="preview")
+    p.add_argument("--resolution",choices=["1080p","4k"],default="1080p")
     p.add_argument("--era")
     p.add_argument("--title")
     a=p.parse_args()
+    if a.resolution=="4k" and (a.smoke or a.profile!="cinematic"):p.error("4K requires non-smoke cinematic profile")
     if a.action=="new":
         if not (a.episode and a.era and a.title): p.error("new requires episode ID, --era and --title")
         print(studio.scaffold(a.era,a.episode,a.title))
@@ -331,7 +363,7 @@ def main():
         return
     if a.episode not in data: p.error("Unknown or missing episode")
     a.out=a.out.resolve()
-    work=a.out/(a.episode+("-cinematic" if a.profile=="cinematic" else "")+("-smoke" if a.smoke else ""))
+    work=a.out/output_name(a.episode,a.profile,a.smoke,a.resolution)
     for name in ("audio","shots"): (work/name).mkdir(parents=True,exist_ok=True)
     if a.action=="voice":
         if a.smoke: p.error("Smoke is a render option")

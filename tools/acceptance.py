@@ -23,6 +23,7 @@ def accept(work,smoke=False,ffprobe="ffprobe",ffmpeg="ffmpeg"):
     meta=json.loads(subprocess.check_output([ffprobe,"-v","error","-show_streams","-of","json",str(work/"preview.mp4")],text=True))
     v=next(s for s in meta["streams"] if s["codec_type"]=="video")
     a=next(s for s in meta["streams"] if s["codec_type"]=="audio")
+    if [v["width"],v["height"]]!=data["settings"]["resolution"]:raise ValueError("Delivery resolution mismatch")
     expected=round(data["duration"]*30)
     if int(v["nb_frames"])!=expected or abs(float(v["duration"])-float(a["duration"]))>0.16:
         raise ValueError("Frame count or A/V duration mismatch")

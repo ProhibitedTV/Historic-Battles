@@ -15,12 +15,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("episodes",nargs="+");p.add_argument("--out",type=Path,required=True)
     p.add_argument("--godot",required=True);p.add_argument("--profile",choices=["preview","cinematic"],default="cinematic")
+    p.add_argument("--resolution",choices=["1080p","4k"],default="1080p")
     p.add_argument("--sdxl-revision");p.add_argument("--tts-revision");p.add_argument("--asr-revision")
     p.add_argument("--cast-art",action="store_true",help="Generate modular character concept candidates in the art-only lane")
     p.add_argument("--cast-limit",type=int,default=8)
     p.add_argument("--art-only",action="store_true");p.add_argument("--smoke",action="store_true")
     p.add_argument("--min-vram",type=int,default=6144);p.add_argument("--launch",action="store_true")
     a=p.parse_args()
+    if a.resolution=="4k" and (a.smoke or a.profile!="cinematic" or a.art_only):p.error("4K requires cinematic render")
     if a.cast_art and (not a.art_only or a.cast_limit<1):p.error("Cast art requires art-only and positive limit")
     if a.art_only and a.smoke:p.error("Choose art-only or smoke")
     if len(set(a.episodes))!=len(a.episodes):p.error("Duplicate episode")
@@ -71,11 +73,11 @@ def main():
                 stage(ident,"score-audit",[studio.ROOT/"tools/score.py","verify",ident])
             if a.profile=="cinematic":
                 stage(ident,"asset-audit",[studio.ROOT/"tools/produce.py","audit",ident,"--profile",a.profile])
-            cmd=[studio.ROOT/"tools/produce.py","render",ident,"--out",out,"--godot",a.godot,"--profile",a.profile]
+            cmd=[studio.ROOT/"tools/produce.py","render",ident,"--out",out,"--godot",a.godot,"--profile",a.profile,"--resolution",a.resolution]
             if a.smoke:cmd+=["--smoke"]
             else:cmd+=["--revision",a.tts_revision,"--asr-revision",a.asr_revision,"--min-vram",str(a.min_vram)]
             stage(ident,"render",cmd,not a.smoke)
-            name=ident+("-cinematic" if a.profile=="cinematic" else "")+("-smoke" if a.smoke else "")
+            name=produce.output_name(ident,a.profile,a.smoke,a.resolution)
             stage(ident,"accept",[studio.ROOT/"tools/acceptance.py",out/name]+(["--smoke"] if a.smoke else []))
             stage(ident,"visual-evidence",[studio.ROOT/"tools/visual_review.py","extract",out/name])
     finally:lock.unlink()

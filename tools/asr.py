@@ -19,6 +19,9 @@ def inspect(data,work,revision):
     report={"model":MODEL,"revision":revision,"package":version("faster-whisper"),"shots":{}}
     for shot in data["shots"]:
         wav=work/"audio"/(shot["id"]+".wav")
+        if shot.get("audio_mode")=="ambient":
+            report["shots"][shot["id"]]={"sha256":studio.digest(wav),"status":"intentional-ambient","text":"","similarity":1.0,"words":[],"review_required":True}
+            continue
         segments,_=model.transcribe(str(wav),language="en",word_timestamps=True,condition_on_previous_text=False,beam_size=5)
         segments=list(segments)
         text=" ".join(x.text.strip() for x in segments)
@@ -26,7 +29,7 @@ def inspect(data,work,revision):
         timing=[{"word":w.word.strip(),"start":w.start,"end":w.end} for s in segments for w in (s.words or []) if w.start is not None and w.end is not None]
         report["shots"][shot["id"]]={"sha256":studio.digest(wav),"text":text,"similarity":ratio,"words":timing,"review_required":True}
     produce.write_json(work/"asr.json",report)
-    if any(s["similarity"]<0.80 or not s["words"] for s in report["shots"].values()):
+    if any(s.get("status")!="intentional-ambient" and (s["similarity"]<0.80 or not s["words"]) for s in report["shots"].values()):
         raise RuntimeError("ASR mismatch; inspect asr.json and review narration before continuing")
     return report
 

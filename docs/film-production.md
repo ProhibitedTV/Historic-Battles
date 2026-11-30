@@ -1,0 +1,7 @@
+# Film production controls
+
+The separate immersive film storyboard is a flexible editorial plan, not the active five-shot episode manifest. `tools/storyboard.py --film` exports frame offsets and shot requirements. The renderer accepts explicit `--resolution 4k` for non-smoke cinematic renders, isolates the output folder with -4k, and checks actual encoded dimensions. Native 4K performance is not yet validated. The existing 1080p production and 640x360 smoke settings remain unchanged.
+
+Episode shots can specify `hold_seconds` (0–120) to leave time for visual storytelling after narration. Narration is never sped up to force the edit; a long line may extend the shot. An explicit `audio_mode: ambient` requires an empty text string, a positive hold and a catalog-approved sound bed. It generates intentional silence in the voice stem, not failed TTS; ASR and caption paths distinguish this from spoken shots. Score mixing remains continuous. No new film scenes are approved or wired into the active episode yet. The four candidate music cues total 1020 seconds before editing, and must be manually assembled and cleared as one master that covers the final duration.
+
+4K intermediate frames require significant scratch space: the existing conservative uncompressed budget gate is enforced per shot. Long-film A/V concat acceptance and native 4K render testing remain required before production. No automatic Anubis launch.
