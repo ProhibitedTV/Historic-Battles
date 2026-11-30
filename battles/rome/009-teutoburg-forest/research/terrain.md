@@ -44,3 +44,6 @@ python tools/acquire_terrain.py 009-teutoburg-forest --bbox 8.10 52.39 8.15 52.4
 ```
 
 Live catalog root verified; item search and actual downloads have not been executed successfully in this environment. The CLI validates TIFF metadata and checksums, but actual service asset shape still requires native testing. Choose a complete rectangular subset of the returned tiles for each mosaic, retaining one common coordinate frame for adjacent exports. The --year argument on terrain.py means year of data access, per provider attribution guidance; actual survey dates are preserved separately in the acquisition ledger.
+
+## Native import and regional coordinates
+Use --bounds WEST SOUTH EAST NORTH in EPSG:25832 metres to crop without resampling; use --local-origin EASTING NORTHING HEIGHT consistently across multiple exports. Native CI imports two neighboring synthetic OBJ tiles and validates dimensions, vertical extent, shared edge and normals. Synthetic fixtures never establish Kalkriese geometry. Official collection extent and license verified at https://dgm.stac.lgln.niedersachsen.de/collections/dgm1.

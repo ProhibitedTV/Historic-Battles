@@ -36,3 +36,12 @@ class TerrainTests(unittest.TestCase):
             review=root/"review.json";review.write_text(json.dumps({"status":"reviewed","reviewer":"synthetic test","source":"fixture only","method":"constant test","uncertainty":"not historical","correction_sha256":studio.digest(delta)}))
             result=terrain.build([src],root/"out",2024,correction=delta,review=review)
             self.assertEqual(result["mesh_range_m"],[79.5,79.5]);self.assertEqual(result["surface"],"reviewed-correction-hypothesis")
+    def test_crop_shared_origin(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);src=root/"test.tif"
+            y,x=np.indices((65,65));self.raster(src,80+x*0.1-y*0.2)
+            result=terrain.build([src],root/"out",2024,bounds=[400010,5799950,400050,5799990],local_origin=[400000,5800000,0])
+            self.assertEqual(result["bounds"],[400010,5799950,400050,5799990])
+            self.assertEqual(result["origin_easting_northing_height"],[400000,5800000,0])
+            first=next(s for s in (root/"out"/result["tiles"][0]["file"]).read_text().splitlines() if s.startswith("v "))
+            self.assertTrue(first.startswith("v 10.500000 "))

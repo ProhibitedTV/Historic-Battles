@@ -38,7 +38,7 @@ def mesh_tile(path, grid, r0,c0,r1,c1, transform, origin, stride):
     return {"file":path.name,"sha256":studio.digest(path),"rows":[r0,r1],"cols":[c0,c1],
             "vertices":len(rows)*len(cols),"triangles":2*(len(rows)-1)*(len(cols)-1)}
 
-def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None):
+def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None,bounds=None,local_origin=None):
     import numpy as np
     import rasterio
     from rasterio.merge import merge
@@ -58,21 +58,30 @@ def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None):
                 raise ValueError("Expected aligned north-up one-metre grid")
         west=min(s.bounds.left for s in sources);east=max(s.bounds.right for s in sources)
         south=min(s.bounds.bottom for s in sources);north=max(s.bounds.top for s in sources)
+        if bounds:
+            bw,bs,be,bn=bounds
+            if not all(math.isfinite(v) and v==round(v) for v in bounds) or not west<=bw<be<=east or not south<=bs<bn<=north:
+                raise ValueError("Crop must be aligned to metre grid and inside input extent")
+            west,south,east,north=bounds
         if (east-west)*(north-south)>25_000_000:raise ValueError("Split regional survey into <=25 million sample mosaics")
-        mosaic,t=merge(sources,nodata=-9999,method="first")
+        mosaic,t=merge(sources,bounds=(west,south,east,north),nodata=-9999,method="first")
         grid=mosaic[0]
         if min(grid.shape)<2 or np.any(~np.isfinite(grid)) or np.any(grid==-9999):
             raise ValueError("Missing survey cells; no interpolation or synthetic fill")
         # Reject any overlapping inconsistent samples instead of silently preferring one.
         for src in sources:
-            col=int(round(src.transform.c-t.c));row=int(round(t.f-src.transform.f))
-            data=src.read(1,masked=True)
+            from rasterio.windows import from_bounds
+            sw,ss,se,sn=max(west,src.bounds.left),max(south,src.bounds.bottom),min(east,src.bounds.right),min(north,src.bounds.top)
+            if sw>=se or ss>=sn:continue
+            col=int(round(sw-t.c));row=int(round(t.f-sn))
+            data=src.read(1,window=from_bounds(sw,ss,se,sn,src.transform),masked=True)
             valid=~np.ma.getmaskarray(data)
-            window=grid[row:row+src.height,col:col+src.width]
+            window=grid[row:row+data.shape[0],col:col+data.shape[1]]
             if np.any(valid & (np.abs(data.filled(-9999)-window)>0.001)):
                 raise ValueError("Overlapping survey tiles disagree")
     original_min=float(grid.min());original_max=float(grid.max())
-    origin=[float(t.c),float(t.f),math.floor(original_min)]
+    origin=list(local_origin) if local_origin is not None else [float(t.c),float(t.f),math.floor(original_min)]
+    if len(origin)!=3 or not all(math.isfinite(v) for v in origin):raise ValueError("Invalid shared local origin")
     correction_record=None
     if correction:
         evidence=studio.read(review)
@@ -112,5 +121,7 @@ if __name__=="__main__":
     p.add_argument("episode");p.add_argument("--input",type=Path,nargs="+",required=True);p.add_argument("--out",type=Path,required=True)
     p.add_argument("--year",type=int,required=True);p.add_argument("--stride",type=int,default=1);p.add_argument("--tile-cells",type=int,default=128)
     p.add_argument("--correction",type=Path);p.add_argument("--correction-review",type=Path)
+    p.add_argument("--bounds",type=float,nargs=4,metavar=("WEST","SOUTH","EAST","NORTH"))
+    p.add_argument("--local-origin",type=float,nargs=3,metavar=("EASTING","NORTHING","HEIGHT"))
     a=p.parse_args();studio.episode_folder(a.episode)
-    build([p.resolve() for p in a.input],a.out.resolve()/a.episode,a.year,a.stride,a.tile_cells,a.correction,a.correction_review)
+    build([p.resolve() for p in a.input],a.out.resolve()/a.episode,a.year,a.stride,a.tile_cells,a.correction,a.correction_review,a.bounds,a.local_origin)

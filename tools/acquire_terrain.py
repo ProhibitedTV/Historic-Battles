@@ -9,7 +9,7 @@ def get_json(url):
 
 def discover(bbox,fetch=get_json):
     west,south,east,north=bbox
-    if not (6.68<=west<east<=11.58 and 51.31<=south<north<=53.89):raise ValueError("Bounds outside Lower Saxony catalog extent")
+    if not (6.6115607<=west<east<=11.6103578 and 51.2869533<=south<north<=53.8960576):raise ValueError("Bounds outside Lower Saxony catalog extent")
     url=API+"?"+urllib.parse.urlencode({"collections":"dgm1","bbox":",".join(map(str,bbox)),"limit":100})
     seen=set();items={}
     while url:
