@@ -28,7 +28,7 @@ jobs:
         run: |
           ./godot --headless --path engine --editor --import > import.log 2>&1
           cat import.log
-          for script in stage cinematic camera_track crowd atmosphere geo_context actor_track; do
+          for script in stage cinematic camera_track crowd atmosphere geo_context actor_track woodland; do
             ./godot --headless --path engine --script "res://$script.gd" --check-only
           done
           if grep -E 'SCRIPT ERROR|Parse Error' import.log; then exit 1; fi
@@ -50,3 +50,25 @@ jobs:
             ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/provenance.json
             ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/thumbnail.jpg
             ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/acceptance.json
+  forward-woodland:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install fixed Godot and Vulkan software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth ffmpeg mesa-vulkan-drivers libvulkan1
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          mv Godot_v4.4.1-stable_linux.x86_64 godot
+      - name: Native Forward+ candidate with non-silent cue
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a python tools/forward_fixture.py --godot "$PWD/godot" --out "$RUNNER_TEMP/woodland"
+      - name: Retain candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forward-woodland-evidence
+          path: ${{ runner.temp }}/woodland/
