@@ -19,6 +19,15 @@ jobs:
       - run: python -m pip install numpy rasterio pillow
       - name: Retrieve and inspect one official DGM1 tile
         run: python tools/official_survey_fixture.py --out "$RUNNER_TEMP/official-survey"
+      - name: Install pinned Godot and native renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth ffmpeg mesa-vulkan-drivers libvulkan1
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          mv Godot_v4.4.1-stable_linux.x86_64 godot
+      - name: Render real survey crop in Forward+
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/render" --godot "$PWD/godot"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

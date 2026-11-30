@@ -116,7 +116,10 @@ def build(inputs,out,year,stride=1,tile_cells=128,correction=None,review=None,bo
             for c in range(0,grid.shape[1]-1,tile_cells):
                 name=f"tile-{r:05d}-{c:05d}.obj"
                 tiles.append(mesh_tile(stage/name,grid,r,c,min(r+tile_cells,grid.shape[0]-1),min(c+tile_cells,grid.shape[1]-1),tuple(t)[:6],origin,stride))
-        record={"schema":1,"status":"candidate","surface":"reviewed-correction-hypothesis" if correction else "modern-survey",
+        # Native-grid surface sampler; float32 little-endian elevations in metres, row-major.
+        grid_path=stage/"heights.f32"
+        grid.astype("<f4").tofile(grid_path)
+        record={"height_grid":{"file":grid_path.name,"sha256":studio.digest(grid_path),"rows":int(grid.shape[0]),"cols":int(grid.shape[1]),"encoding":"float32-le-row-major","sample_center_easting":west+0.5,"sample_center_northing":north-0.5},"schema":1,"status":"candidate","surface":"reviewed-correction-hypothesis" if correction else "modern-survey",
                 "crs":"EPSG:25832","vertical_crs":"EPSG:7837 (provider metadata)","origin_easting_northing_height":origin,
                 "axes":"x east; y up; z south; metres","bounds":[west,south,east,north],"sample_spacing_m":1,"mesh_stride_m":stride,
                 "survey_range_m":[original_min,original_max],"mesh_range_m":[float(grid.min()),float(grid.max())],
