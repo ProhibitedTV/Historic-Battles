@@ -20,6 +20,18 @@ python -c "from huggingface_hub import snapshot_download; print(snapshot_downloa
 ```
 Supply the resulting 40-character snapshot revision with --revision to pin future runs. Without it, the cached main revision is resolved offline and recorded. CPU fallback is explicit (--device cpu). For CI or a quick engine test, add --smoke (synthetic silence, short shots, never a publishable result).
 
+## Scale to an entire channel
+
+```powershell
+python tools/produce.py list
+python tools/produce.py new 1066-hastings --era medieval --title "The Battle of Hastings"
+python tools/produce.py audit 009-teutoburg-forest
+# After approved assets and authored scenes exist:
+python tools/produce.py render 009-teutoburg-forest --profile cinematic --godot "C:\path\to\Godot_console.exe"
+```
+
+New episodes get independent assets, scenes, research, audio and art directories, an empty review manifest and draft episode template. Promote the template to episode.json only after filling the source and shot lists. Optional shared packs live in library/ and are explicitly selected. See [episode contract](docs/episode-contract.md) and [channel plan](channel/README.md). Cinematic mode is intentionally blocked until reviewed assets and scenes exist; preview is not photorealistic. Output namespaces distinguish cinematic and smoke runs. PNG frame sequences replace AVI to avoid its size limit; use ample local scratch space.
+
 ## Layout
 - battles/rome/<episode>/episode.json: sources, narration, performance direction, shot IDs.
 - engine/: Godot scene renderer; no interactive game systems.

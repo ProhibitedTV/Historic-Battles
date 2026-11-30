@@ -1,6 +1,7 @@
-import importlib.util
+import importlib.util,sys
 from pathlib import Path
 import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 spec=importlib.util.spec_from_file_location("produce",Path(__file__).resolve().parents[1]/"tools"/"produce.py")
 produce=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(produce)

@@ -7,3 +7,10 @@ dist/
 *.wav
 *.mp4
 *.srt
+
+# Episode-specific generated heavy payloads; retain manifests and small source scenes.
+**/assets/generated/
+**/assets/cache/
+**/art/output/
+**/audio/generated/
+*.glb.import

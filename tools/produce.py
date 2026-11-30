@@ -2,6 +2,7 @@
 import argparse, hashlib, importlib.metadata, json, math, os, re, shutil, subprocess, sys, wave
 from pathlib import Path
 
+import studio
 ROOT=Path(__file__).resolve().parents[1]
 MODEL="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
 FPS=30
@@ -41,7 +42,7 @@ def episodes():
             raise ValueError("Missing or duplicate sources")
         seen=set()
         for shot in data["shots"]:
-            if not ID.fullmatch(shot["id"]) or shot["id"] in seen or shot["visual"] not in {"frontier","column","forest","evidence"}:
+            if not ID.fullmatch(shot["id"]) or shot["id"] in seen or (shot.get("visual") not in {"frontier","column","forest","evidence"} and not shot.get("scene")):
                 raise ValueError(f"Invalid shot {shot}")
             if not shot["sources"] or not set(shot["sources"])<=sources:
                 raise ValueError("Missing source mapping")
@@ -128,6 +129,13 @@ def render(args,data,work):
             raise RuntimeError(f"Executable missing: {bin}")
     if shutil.disk_usage(work).free<8*1024**3:
         raise RuntimeError("Require at least 8 GiB scratch space")
+    engine=ROOT/"engine"
+    asset_records={}
+    if args.profile=="cinematic":
+        engine,asset_records=studio.stage_project(studio.episode_folder(data["id"]),data,work)
+        run([args.godot,"--headless","--path",engine,"--editor","--import"])
+    elif any(s.get("visual") not in {"frontier","column","forest","evidence"} for s in data["shots"]):
+        raise ValueError("Episode requires cinematic profile; no placeholder fallback")
     if args.smoke:
         for shot in data["shots"]:
             dest=work/"audio"/(shot["id"]+".wav")
@@ -136,14 +144,13 @@ def render(args,data,work):
                 f.writeframes(b"\0"*96000)
         write_json(work/"voice.json",{"smoke":True})
     else:
-        cmd=[sys.executable,Path(__file__),"voice",data["id"],"--out",args.out,"--device",args.device,"--ffmpeg",args.ffmpeg]
+        cmd=[sys.executable,Path(__file__),"voice",data["id"],"--out",args.out,"--device",args.device,"--ffmpeg",args.ffmpeg,"--profile",args.profile]
         if args.revision:
             cmd+=["--revision",args.revision]
         run(cmd)
-    engine=ROOT/"engine"
     settings={"godot":capture([args.godot,"--version"]),"ffmpeg":capture([args.ffmpeg,"-version"]).splitlines()[0],
               "engine":{p.name:sha(p) for p in (engine/"stage.gd",engine/"stage.tscn",engine/"project.godot")},
-              "code":sha(Path(__file__)),"fps":FPS,"smoke":args.smoke}
+              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in (ROOT/"engine"/"cinematic.gd",ROOT/"engine"/"cinematic.tscn")},"fps":FPS,"smoke":args.smoke}
     elapsed=0.0
     subtitles=[]
     clips=[]
@@ -154,12 +161,24 @@ def render(args,data,work):
         clip=work/"shots"/(shot["id"]+".mp4")
         key=fingerprint([settings,shot,data["seed"],sha(audio),frames])
         if not valid(clip,key):
-            avi=clip.with_suffix(".avi")
-            if avi.exists(): avi.unlink()
-            run([args.godot,"--path",engine,"--write-movie",avi,"--fixed-fps",str(FPS),
-                 "--disable-vsync","--quit-after",str(frames),"--",shot["visual"],shot["heading"],str(sec),str(data["seed"])])
+            frames_dir=work/"frames"/shot["id"]
+            if frames_dir.exists(): shutil.rmtree(frames_dir)
+            frames_dir.mkdir(parents=True)
+            if shutil.disk_usage(work).free < max(2*1024**3,frames*1920*1080*4):
+                raise RuntimeError("Insufficient local scratch for uncompressed frame budget")
+            movie=frames_dir/"frame.png"
+            command=[args.godot,"--path",engine,"--resolution","1920x1080","--write-movie",movie,"--fixed-fps",str(FPS),
+                     "--disable-vsync","--quit-after",str(frames)]
+            if args.profile=="cinematic":
+                command+=["--","res://"+shot["scene"],str(sec),str(data["seed"])]
+            else:
+                command+=["--",shot["visual"],shot["heading"],str(sec),str(data["seed"])]
+            run(command)
+            expected=[frames_dir/f"frame{n:08d}.png" for n in range(frames)]
+            if not all(p.is_file() and p.stat().st_size>0 for p in expected) or len(list(frames_dir.glob("frame*.png")))!=frames:
+                raise RuntimeError("Godot frame count mismatch")
             tmp=clip.with_suffix(".tmp.mp4")
-            run([args.ffmpeg,"-nostdin","-v","error","-y","-i",avi,"-i",audio,"-map","0:v:0","-map","1:a:0",
+            run([args.ffmpeg,"-nostdin","-v","error","-y","-framerate",str(FPS),"-start_number","0","-i",frames_dir/"frame%08d.png","-i",audio,"-map","0:v:0","-map","1:a:0",
                  "-vf","scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
                  "-af","apad","-t",f"{sec:.6f}","-r",str(FPS),"-c:v","libx264","-preset","fast",
                  "-crf","19","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1",tmp])
@@ -168,7 +187,7 @@ def render(args,data,work):
                 raise RuntimeError("Shot stream/duration validation failed")
             tmp.replace(clip)
             seal(clip,key)
-            avi.unlink()
+            shutil.rmtree(frames_dir)
         clips.append(clip)
         if not args.smoke:
             # Wrap at word boundaries and split into short, approximate caption cues.
@@ -199,7 +218,7 @@ def render(args,data,work):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=["validate","render","voice"])
+    p.add_argument("action",choices=["validate","render","voice","new","list","audit"])
     p.add_argument("episode",nargs="?")
     p.add_argument("--out",type=Path,default=ROOT/"dist")
     p.add_argument("--godot",default="godot")
@@ -208,14 +227,32 @@ def main():
     p.add_argument("--device",choices=["cuda","cpu"],default="cuda")
     p.add_argument("--revision")
     p.add_argument("--smoke",action="store_true")
+    p.add_argument("--profile",choices=["preview","cinematic"],default="preview")
+    p.add_argument("--era")
+    p.add_argument("--title")
     a=p.parse_args()
+    if a.action=="new":
+        if not (a.episode and a.era and a.title): p.error("new requires episode ID, --era and --title")
+        print(studio.scaffold(a.era,a.episode,a.title))
+        return
+    if a.action=="list":
+        for folder in sorted((ROOT/"battles").glob("*/*")):
+            if folder.is_dir(): print(folder.relative_to(ROOT), "scripted" if (folder/"episode.json").exists() else "planned")
+        return
+    if a.action=="audit":
+        if not a.episode: p.error("audit requires episode ID")
+        folder=studio.episode_folder(a.episode)
+        entries=studio.catalog(folder)
+        if a.profile=="cinematic": studio.cinematic_assets(folder,studio.read(folder/"episode.json"))
+        print("Verified",len(entries),"approved catalog files in",folder)
+        return
     data=episodes()
     if a.action=="validate":
         print("Validated",", ".join(data))
         return
     if a.episode not in data: p.error("Unknown or missing episode")
     a.out=a.out.resolve()
-    work=a.out/(a.episode+("-smoke" if a.smoke else ""))
+    work=a.out/(a.episode+("-cinematic" if a.profile=="cinematic" else "")+("-smoke" if a.smoke else ""))
     for name in ("audio","shots"): (work/name).mkdir(parents=True,exist_ok=True)
     if a.action=="voice":
         if a.smoke: p.error("Smoke is a render option")
