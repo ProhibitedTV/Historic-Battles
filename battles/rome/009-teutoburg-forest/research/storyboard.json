@@ -7,7 +7,7 @@
   "sources": [
     {
       "id": "dio",
-      "url": "https://www.livius.org/sources/content/cassius-dio/cassius-dio-on-the-teutoburg-forest/",
+      "url": "https://penelope.uchicago.edu/Thayer/e/roman/texts/cassius_dio/56%2A.html",
       "scope": "Later Roman literary account, terrain and weather description; not eyewitness chronology."
     },
     {
@@ -37,21 +37,75 @@
           "kind": "survey-overview",
           "lighting": "overcast-day",
           "motion": "camera-only",
-          "text": "Geographical context from modern survey with explicit modern-surface label.",
+          "text": "Introduce the modern northern German landscape; identify survey surface explicitly.",
           "sources": [
             "geoarchaeology",
             "research"
-          ]
+          ],
+          "seconds": 15,
+          "framing": "wide elevated landscape",
+          "lens_mm_equivalent": 28,
+          "scale_reference": "native surveyed metres; 1 m spacing",
+          "required_assets": [
+            "survey-terrain",
+            "regional-ecology-review"
+          ],
+          "evidence_label": "Modern survey — not ancient ground surface"
         },
         {
           "id": "imperial-context",
           "kind": "context-map",
           "lighting": "neutral-studio",
           "motion": "camera-only",
-          "text": "Explain imperial administration and geographical context without troop routes.",
+          "text": "Introduce Rome and Germania using geographical labels, no troop routes.",
           "sources": [
             "paterculus"
-          ]
+          ],
+          "seconds": 15,
+          "framing": "map overview",
+          "lens_mm_equivalent": null,
+          "scale_reference": "map scale bar derived from projected coordinates",
+          "required_assets": [
+            "context-map"
+          ],
+          "evidence_label": "Documented historical context"
+        },
+        {
+          "id": "regional-detail",
+          "kind": "survey-overview",
+          "lighting": "overcast-day",
+          "motion": "camera-only",
+          "text": "Show actual measured relief and contrasting textures in a landscape study.",
+          "sources": [
+            "geoarchaeology"
+          ],
+          "seconds": 15,
+          "framing": "ground-scale landscape",
+          "lens_mm_equivalent": 35,
+          "scale_reference": "native survey metres; no exaggeration",
+          "required_assets": [
+            "survey-terrain",
+            "ground-materials"
+          ],
+          "evidence_label": "Modern survey — not ancient ground surface"
+        },
+        {
+          "id": "frontier-title",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Introduce the date 9 CE and the documentary title.",
+          "sources": [
+            "paterculus"
+          ],
+          "seconds": 15,
+          "framing": "title and understated background",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "title-design"
+          ],
+          "evidence_label": "Documented historical context"
         }
       ]
     },
@@ -65,20 +119,76 @@
           "kind": "portrait",
           "lighting": "soft-day",
           "motion": "idle",
-          "text": "Illustrative portrait, no verified likeness or invented dialogue.",
+          "text": "Introduce Varus through an illustrative portrait, not an authenticated likeness.",
           "sources": [
             "paterculus"
-          ]
+          ],
+          "seconds": 20,
+          "framing": "medium portrait",
+          "lens_mm_equivalent": 85,
+          "scale_reference": "human mesh in metres; reviewed anatomical proportions",
+          "required_assets": [
+            "roman-hero",
+            "cloth-materials"
+          ],
+          "evidence_label": "Illustrative reconstruction"
         },
         {
           "id": "germanic-portrait",
           "kind": "portrait",
           "lighting": "soft-day",
           "motion": "idle",
-          "text": "Illustrative portrait and political background.",
+          "text": "Introduce Arminius and his Roman connection through narration.",
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "seconds": 15,
+          "framing": "medium portrait",
+          "lens_mm_equivalent": 85,
+          "scale_reference": "human mesh in metres; reviewed anatomical proportions",
+          "required_assets": [
+            "germanic-hero",
+            "cloth-materials"
+          ],
+          "evidence_label": "Illustrative reconstruction"
+        },
+        {
+          "id": "roman-administration",
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Show reviewed everyday objects to contextualize imperial administration.",
           "sources": [
             "paterculus"
-          ]
+          ],
+          "seconds": 15,
+          "framing": "tabletop insert",
+          "lens_mm_equivalent": 60,
+          "scale_reference": "object dimensions from reviewed catalogue",
+          "required_assets": [
+            "administration-props"
+          ],
+          "evidence_label": "Illustrative reconstruction"
+        },
+        {
+          "id": "people-context",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Discuss the limitations of Roman literary perspectives.",
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "seconds": 15,
+          "framing": "source typography",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "evidence_label": "Documented historical context"
         }
       ]
     },
@@ -92,30 +202,78 @@
           "kind": "material-study",
           "lighting": "neutral-studio",
           "motion": "camera-only",
-          "text": "Reviewed early imperial clothing and equipment in neutral display.",
+          "text": "Compare reviewed mail and textile reproductions with period evidence.",
           "sources": [
             "geoarchaeology"
-          ]
+          ],
+          "seconds": 25,
+          "framing": "macro detail",
+          "lens_mm_equivalent": 100,
+          "scale_reference": "measured reference objects and realistic textile scale",
+          "required_assets": [
+            "roman-wardrobes",
+            "mail-material",
+            "cloth-materials"
+          ],
+          "evidence_label": "Archaeological evidence — interpretation qualified"
         },
         {
           "id": "everyday-travel",
           "kind": "generic-life",
           "lighting": "overcast-day",
           "motion": "walk",
-          "text": "Noncombat generic walking and baggage transport demonstration, not an actual route.",
+          "text": "Generic noncombat walking demonstration; no historical route or formation asserted.",
           "sources": [
             "dio"
-          ]
+          ],
+          "seconds": 20,
+          "framing": "human-scale medium wide",
+          "lens_mm_equivalent": 35,
+          "scale_reference": "foot contact and metre-scale actor rigs",
+          "required_assets": [
+            "roman-body-rigs",
+            "walking-animation",
+            "reviewed-ground"
+          ],
+          "evidence_label": "Illustrative reconstruction"
         },
         {
           "id": "horse-care",
           "kind": "generic-life",
           "lighting": "soft-day",
           "motion": "idle",
-          "text": "Illustrative horse care and ordinary logistical work.",
+          "text": "Illustrate ordinary animal care and baggage handling, without historical placement.",
           "sources": [
             "dio"
-          ]
+          ],
+          "seconds": 25,
+          "framing": "medium wide",
+          "lens_mm_equivalent": 50,
+          "scale_reference": "reviewed horse and human physical proportions",
+          "required_assets": [
+            "horse-rigs",
+            "baggage-props",
+            "idle-animation"
+          ],
+          "evidence_label": "Illustrative reconstruction"
+        },
+        {
+          "id": "army-scale",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Use abstract count graphics to distinguish recorded Roman formations from nominal population estimates; Germanic strength unknown.",
+          "sources": [
+            "paterculus"
+          ],
+          "seconds": 20,
+          "framing": "count graphic, no spatial deployment",
+          "lens_mm_equivalent": null,
+          "scale_reference": "unitless count visualization; no terrain positions",
+          "required_assets": [
+            "cast-count-graphic"
+          ],
+          "evidence_label": "Numerical illustration — nominal production scenario"
         }
       ]
     },
@@ -129,21 +287,76 @@
           "kind": "environment",
           "lighting": "rain-overcast",
           "motion": "camera-only",
-          "text": "Illustrative empty weather landscape; no inferred event clock or location.",
+          "text": "Empty landscape with atmospheric interpretation of the later written account.",
           "sources": [
             "dio"
-          ]
+          ],
+          "seconds": 20,
+          "framing": "wide landscape",
+          "lens_mm_equivalent": 35,
+          "scale_reference": "metre-scale surveyed or reviewed landscape",
+          "required_assets": [
+            "survey-terrain",
+            "weather-materials"
+          ],
+          "evidence_label": "Illustrative reconstruction"
+        },
+        {
+          "id": "historical-outcome",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Explain the defeat of three Roman legions and the political significance.",
+          "sources": [
+            "paterculus"
+          ],
+          "seconds": 15,
+          "framing": "source typography",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "evidence_label": "Documented historical context"
         },
         {
           "id": "human-cost",
           "kind": "reflection",
           "lighting": "neutral-studio",
           "motion": "camera-only",
-          "text": "Narration covers the broad historical outcome and human consequences.",
+          "text": "Reflect on the human consequences using restrained narration and a neutral material detail.",
           "sources": [
             "paterculus",
             "dio"
-          ]
+          ],
+          "seconds": 20,
+          "framing": "close material detail",
+          "lens_mm_equivalent": 85,
+          "scale_reference": "catalogue-derived object dimensions",
+          "required_assets": [
+            "reviewed-material-reproduction"
+          ],
+          "evidence_label": "Illustrative reconstruction"
+        },
+        {
+          "id": "uncertain-details",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Explain why exact event timing and movements cannot be reconstructed confidently.",
+          "sources": [
+            "geoarchaeology",
+            "research",
+            "dio"
+          ],
+          "seconds": 15,
+          "framing": "source comparison graphic",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "evidence_label": "Documented historical context"
         }
       ]
     },
@@ -157,21 +370,75 @@
           "kind": "survey-overview",
           "lighting": "overcast-day",
           "motion": "camera-only",
-          "text": "Modern terrain clearly identified as modern, with archaeological uncertainty.",
+          "text": "Introduce Kalkriese as an archaeological conflict site with an explicit modern surface label.",
           "sources": [
             "geoarchaeology",
             "research"
-          ]
+          ],
+          "seconds": 25,
+          "framing": "survey overview",
+          "lens_mm_equivalent": 35,
+          "scale_reference": "native survey metres",
+          "required_assets": [
+            "survey-terrain",
+            "source-graphics"
+          ],
+          "evidence_label": "Modern survey — not ancient ground surface"
         },
         {
           "id": "objects",
           "kind": "material-study",
           "lighting": "neutral-studio",
           "motion": "camera-only",
-          "text": "Evidence-led artifact study, clear distinction between originals and reproductions.",
+          "text": "Show catalogued reproductions of archaeological finds, distinguishing original objects from reproductions.",
           "sources": [
             "geoarchaeology"
-          ]
+          ],
+          "seconds": 25,
+          "framing": "macro material detail",
+          "lens_mm_equivalent": 100,
+          "scale_reference": "catalogue-derived object dimensions",
+          "required_assets": [
+            "reviewed-artifact-reproductions"
+          ],
+          "evidence_label": "Archaeological evidence — interpretation qualified"
+        },
+        {
+          "id": "soil-strata",
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Explain how later sedimentation and agricultural changes complicate reconstruction.",
+          "sources": [
+            "geoarchaeology"
+          ],
+          "seconds": 20,
+          "framing": "cross-section illustration",
+          "lens_mm_equivalent": null,
+          "scale_reference": "scale bar only from published section data",
+          "required_assets": [
+            "stratigraphy-graphic"
+          ],
+          "evidence_label": "Archaeological evidence — interpretation qualified"
+        },
+        {
+          "id": "site-interpretation",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Distinguish competing archaeological interpretations without placing historical units.",
+          "sources": [
+            "geoarchaeology",
+            "research"
+          ],
+          "seconds": 20,
+          "framing": "comparison graphic",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "evidence_label": "Archaeological evidence — interpretation qualified"
         }
       ]
     },
@@ -185,20 +452,77 @@
           "kind": "context-map",
           "lighting": "neutral-studio",
           "motion": "camera-only",
-          "text": "Discuss subsequent Roman campaigns and long-term political consequences.",
+          "text": "Explain continuing Roman activity in Germania and wider consequences; no campaign route replay.",
           "sources": [
-            "paterculus"
-          ]
+            "paterculus",
+            "dio"
+          ],
+          "seconds": 20,
+          "framing": "regional context map",
+          "lens_mm_equivalent": null,
+          "scale_reference": "map scale bar from projected coordinates",
+          "required_assets": [
+            "context-map"
+          ],
+          "evidence_label": "Documented historical context"
+        },
+        {
+          "id": "rome-perspective",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Discuss Roman responses and the limitations of literary accounts.",
+          "sources": [
+            "dio"
+          ],
+          "seconds": 15,
+          "framing": "source typography",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "evidence_label": "Documented historical context"
         },
         {
           "id": "closing-landscape",
           "kind": "environment",
           "lighting": "soft-day",
           "motion": "camera-only",
-          "text": "Reflective landscape, illustrative light not actual historical time.",
+          "text": "Reflective landscape, not an asserted historical hour.",
           "sources": [
             "research"
-          ]
+          ],
+          "seconds": 15,
+          "framing": "wide scenic composition",
+          "lens_mm_equivalent": 35,
+          "scale_reference": "metre-scale landscape, no terrain exaggeration",
+          "required_assets": [
+            "survey-terrain",
+            "regional-ecology-review"
+          ],
+          "evidence_label": "Illustrative reconstruction"
+        },
+        {
+          "id": "credits-evidence",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Provide source, reconstruction, music and survey credits.",
+          "sources": [
+            "geoarchaeology",
+            "research",
+            "paterculus",
+            "dio"
+          ],
+          "seconds": 15,
+          "framing": "credits",
+          "lens_mm_equivalent": null,
+          "scale_reference": "graphic only",
+          "required_assets": [
+            "credits-graphics"
+          ],
+          "evidence_label": "Documented historical context"
         }
       ]
     }
@@ -233,5 +557,13 @@
       "weather": "studio"
     }
   },
-  "notes": "All light angles are production controls, not inferred historical times. No attack choreography, inferred unit trajectories or exact battle clock. Target durations are editorial, subject to narration and evidence review."
+  "notes": "All light angles are production controls, not inferred historical times. No attack choreography, inferred unit trajectories or exact battle clock. Target durations are editorial, subject to narration and evidence review. Shot seconds are edit allocations, not historical time. Camera lens values are modern illustrative framing controls. No shot is approved or generated by the storyboard.",
+  "delivery": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 30,
+    "status": "target only; existing production renderer still 1920x1080",
+    "world_unit_m": 1,
+    "frame_budget": 13200
+  }
 }

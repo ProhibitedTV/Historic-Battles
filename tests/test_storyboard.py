@@ -5,7 +5,10 @@ import storyboard,studio
 class StoryboardTests(unittest.TestCase):
     def test_evidence(self):
         folder=studio.episode_folder("009-teutoburg-forest");d=studio.read(folder/"research"/"storyboard.json")
-        self.assertEqual(storyboard.validate(d,folder.name)["shots"],13)
+        self.assertEqual(storyboard.validate(d,folder.name)["shots"],24)
         self.assertEqual(storyboard.validate(d,folder.name)["target_seconds"],440)
+        self.assertEqual(storyboard.validate(d,folder.name)["frames"],13200)
+        bad=copy.deepcopy(d);bad["chapters"][0]["shots"][0]["seconds"]+=1
+        with self.assertRaises(ValueError):storyboard.validate(bad,folder.name)
         d["chapters"][0]["shots"][0]["sources"]=["not-a-source"]
         with self.assertRaises(ValueError):storyboard.validate(d,folder.name)
