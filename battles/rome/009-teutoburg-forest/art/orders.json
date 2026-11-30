@@ -37,6 +37,42 @@
       "seed": 306,
       "prompt": "Cinematic naturalistic temperate European woodland, low morning mist, damp soil, irregular mature trees and open glades, documentary photography, no people or modern objects",
       "evidence": "Landscape mood only; precise historical conditions uncertain."
+    },
+    {
+      "id": "roman-auxiliary-body",
+      "seed": 406,
+      "prompt": "Museum reference for early imperial Roman auxiliary adult male, neutral full body pose, wool and historically researched material culture, natural variation, no text, no weapons in reference",
+      "evidence": "Candidate only; verify independently against dated regional material evidence. No historical individual's appearance implied."
+    },
+    {
+      "id": "roman-cavalry-body",
+      "seed": 407,
+      "prompt": "Early imperial Roman mounted personnel clothing and body proportion reference, standing unmounted, neutral pose, archaeology informed, no text, no weapons in reference",
+      "evidence": "Candidate only; verify independently against dated regional material evidence. No historical individual's appearance implied."
+    },
+    {
+      "id": "germanic-body-variants",
+      "seed": 408,
+      "prompt": "Early first century CE northern European adult male body and garment reference, natural variation, neutral pose, plain wool and leather, no fantasy, no text, no weapons in reference",
+      "evidence": "Candidate only; verify independently against dated regional material evidence. No historical individual's appearance implied."
+    },
+    {
+      "id": "roman-head-variants",
+      "seed": 409,
+      "prompt": "Photorealistic adult male portrait reference for diverse Roman imperial population, neutral expression, natural skin, no modern styling, no text, no weapons in reference",
+      "evidence": "Candidate only; verify independently against dated regional material evidence. No historical individual's appearance implied."
+    },
+    {
+      "id": "germanic-head-variants",
+      "seed": 410,
+      "prompt": "Photorealistic adult male portrait reference, early imperial northern European setting, varied age and hair, no fantasy, no text, no weapons in reference",
+      "evidence": "Candidate only; verify independently against dated regional material evidence. No historical individual's appearance implied."
+    },
+    {
+      "id": "horse-anatomy",
+      "seed": 411,
+      "prompt": "Photorealistic historically plausible compact riding horse anatomy reference, full body side profile, natural coat, neutral background, no text, no weapons in reference",
+      "evidence": "Candidate only; verify independently against dated regional material evidence. No historical individual's appearance implied."
     }
   ]
 }

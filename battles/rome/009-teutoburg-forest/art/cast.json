@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "historical_status": "illustrative scenario, not a recovered muster roll",
+  "sources": [
+    {
+      "id": "paterculus",
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "claim": "Three legions, six cohorts and three cavalry formations; no exact headcount."
+    },
+    {
+      "id": "archaeology",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "claim": "Archaeological context and attribution uncertainty."
+    }
+  ],
+  "scenario": {
+    "roman_legion_strength": 4800,
+    "auxiliary_cohort_strength": 480,
+    "cavalry_ala_strength": 480,
+    "germanic_strength": 20000,
+    "germanic_sensitivity": [
+      10000,
+      20000,
+      30000
+    ],
+    "note": "Nominal editorial strengths, not historical certainty. Germanic sensitivity values are production scenarios, not an evidence-based range."
+  },
+  "families": [
+    {
+      "id": "roman-legionary",
+      "bodies": 20,
+      "heads": 40,
+      "wardrobes": 24,
+      "hero": 4
+    },
+    {
+      "id": "roman-auxiliary",
+      "bodies": 12,
+      "heads": 24,
+      "wardrobes": 16,
+      "hero": 2
+    },
+    {
+      "id": "roman-cavalry",
+      "bodies": 8,
+      "heads": 16,
+      "wardrobes": 12,
+      "hero": 2
+    },
+    {
+      "id": "germanic",
+      "bodies": 24,
+      "heads": 48,
+      "wardrobes": 32,
+      "hero": 4
+    }
+  ],
+  "animals": {
+    "horse_models": 12,
+    "riding_horses_nominal": 1440,
+    "pack_animals": "unquantified; separate logistics research"
+  },
+  "lod": {
+    "hero": "full skeletal rig, facial detail, cloth and authored materials",
+    "near": "skinned modular body",
+    "middle": "reduced skeletal geometry",
+    "far": "animated instancing or baked motion, not static duplicates"
+  },
+  "review": "No automatic promotion; independently review each body, head, wardrobe combination, horse anatomy, equipment date and animation. No individual historical appearance claimed."
+}
