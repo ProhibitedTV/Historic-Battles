@@ -24,7 +24,8 @@ func apply_pose(t: float) -> void:
 	position = start_position.lerp(end_position, eased)
 	var target := start_target.lerp(end_target, eased)
 	if position.distance_squared_to(target) > 0.0001:
-		look_at(get_parent().to_global(target) if get_parent() is Node3D else target)
+		var parent_3d := get_parent() as Node3D
+		look_at(parent_3d.to_global(target) if parent_3d != null else target)
 	fov = lerpf(start_fov, end_fov, eased)
 
 func _process(delta: float) -> void:

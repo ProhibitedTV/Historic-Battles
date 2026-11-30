@@ -210,10 +210,19 @@ def render(args,data,work):
     if abs(float(meta["format"]["duration"])-elapsed)>max(0.25,len(clips)*0.06):
         raise RuntimeError("Final duration mismatch")
     tmp.replace(work/"preview.mp4")
+    thumb=work/"thumbnail.tmp.jpg"
+    run([args.ffmpeg,"-nostdin","-v","error","-y","-ss",f"{elapsed*0.45:.3f}","-i",work/"preview.mp4",
+         "-frames:v","1","-vf","scale=1280:720","-q:v","2",thumb])
+    thumb.replace(work/"thumbnail.jpg")
+    (work/"review.txt").write_text(
+        "NOT APPROVED FOR PUBLICATION\n"
+        "Review sources and historical uncertainty; all asset/voice/music rights; "
+        "pronunciation and narrator consistency; subtitle timing; each shot for material/rig/lighting defects; "
+        "thumbnail accuracy and synthetic-content disclosure.\n",encoding="utf-8")
     (work/"captions.srt").write_text("\n".join(subtitles),encoding="utf-8")
     (work/"description.txt").write_text(data["title"]+"\n\nIllustrative reconstruction / unreviewed prototype. Synthetic narration.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
     write_json(work/"provenance.json",{"episode":data,"settings":settings,"voice":json.loads((work/"voice.json").read_text()),
-               "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"publication_approved":False})
+               "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"publication_approved":False})
     print("Prototype complete:",work/"preview.mp4")
 
 def main():

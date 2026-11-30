@@ -4,7 +4,7 @@ from pathlib import Path
 import studio
 
 MODEL="stabilityai/stable-diffusion-xl-base-1.0"
-REV=re.compile("[a-f0-9]{40}\\Z")
+REV=re.compile(r"[a-f0-9]{40}\Z")
 
 def record(path,obj):
     tmp=path.with_suffix(".tmp")
@@ -39,7 +39,7 @@ def glb(path):
         raise ValueError("Missing GLTF scene/mesh")
     for item in doc.get("buffers",[])+doc.get("images",[]):
         if "uri" in item: raise ValueError("Require self-contained GLB")
-    if len(chunks)<2 or chunks[1][0]!=b"BIN\\x00": raise ValueError("Missing embedded geometry")
+    if len(chunks)<2 or chunks[1][0]!=b"BIN\x00": raise ValueError("Missing embedded geometry")
     return {"meshes":len(doc["meshes"]),"materials":len(doc.get("materials",[])),"skins":len(doc.get("skins",[])),"animations":len(doc.get("animations",[]))}
 
 def concepts(folder,out,revision):

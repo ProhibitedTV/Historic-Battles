@@ -17,3 +17,5 @@ python tools/produce.py audit 009-teutoburg-forest
 Accept only after actual inspection of scale, orientation, PBR maps, silhouette, historical fitness, skinning, animation and rights; structural GLB check is not a full validator. Character intake requires skin + animation. Add authored scene and dependencies to catalog separately. Godot import and render acceptance are still required.
 
 Reusable scripts staged at res://camera_track.gd, res://crowd.gd, res://atmosphere.gd. Camera motion is deterministic relative to fixed delta; distant crowd script is static authored placement with gentle idle sway, not skeletal animation. Close actors need approved rigs and AnimationPlayer tracks. Atmosphere uses Forward+ volumetric fog and screen-space effects; lighting still needs authored directional/area lights and shot review. Map and close-up production scenes are not implemented yet.
+
+The final assembly extracts a thumbnail candidate from the rendered footage and emits an explicit publication-review checklist. It does not synthesize or mix a score yet. CI now attempts a fixed Godot 4.4.1 headless script parse; native Forward+ render remains separate.
