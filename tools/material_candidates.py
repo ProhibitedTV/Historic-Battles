@@ -8,6 +8,13 @@ def generate(out,size,seed):
     from PIL import Image
     if size not in (256,512,1024,2048):raise ValueError("Unsupported tile size")
     out.mkdir(parents=True,exist_ok=True)
+    manifest=out/"material.json"
+    if manifest.exists():
+        old=studio.read(manifest)
+        if old["seed"]!=seed or old["size"]!=size or old["code"]!=studio.digest(Path(__file__)) or not all((out/name).is_file() and studio.digest(out/name)==h for name,h in old["files"].items()):
+            raise ValueError("Existing material candidate mismatch; preserve output")
+        print("Cached material",out);return
+    if any(out.glob("*.png")):raise ValueError("Unsealed existing material; preserve and inspect")
     rng=random.Random(seed)
     layers=[]
     for n in (8,32,128):

@@ -61,6 +61,8 @@ def concepts(folder,out,revision,selected_jobs=None):
             old=studio.read(meta)
             if old.get("spec")==expected and old.get("sha256")==studio.digest(png):
                 print("Cached",job["id"]);continue
+        if png.exists() or meta.exists():
+            raise ValueError("Existing concept mismatch: preserve files and choose a new versioned output root: "+str(target))
         if shutil.disk_usage(out).free<2*1024**3: raise RuntimeError("Insufficient scratch")
         if pipe is None:
             local=snapshot_download(MODEL,revision=revision,local_files_only=True)
@@ -113,6 +115,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("action",choices=["plan","concepts","sheets","check-glb","accept-glb"])
     p.add_argument("episode");p.add_argument("--out",type=Path,default=studio.ROOT/"dist"/"art")
+    p.add_argument("--pilot",action="store_true",help="Select diverse episode-owned first-look cast orders")
     p.add_argument("--cast-orders",action="store_true");p.add_argument("--limit",type=int,default=0)
     p.add_argument("--revision");p.add_argument("--file",type=Path);p.add_argument("--id")
     p.add_argument("--role",choices=["character","prop","vegetation","terrain"])
@@ -120,9 +123,15 @@ def main():
     a=p.parse_args();folder=studio.episode_folder(a.episode);out=a.out.resolve()/a.episode
     selected=None
     if a.limit<0:p.error("Limit must be nonnegative")
+    if a.pilot and not a.cast_orders:p.error("Pilot requires --cast-orders")
     if a.cast_orders:
         import character_orders
         selected=character_orders.jobs(folder)
+        if a.pilot:
+            ids=studio.read(folder/"art"/"first-look.json")["character_ids"]
+            by_id={j["id"]:j for j in selected}
+            if len(ids)!=len(set(ids)) or not set(ids)<=set(by_id):raise ValueError("Invalid pilot selection")
+            selected=[by_id[i] for i in ids]
         out=out/"characters"
     if a.action=="plan": print(json.dumps(selected if selected is not None else work_orders(folder),indent=2));return
     if a.action=="check-glb":
