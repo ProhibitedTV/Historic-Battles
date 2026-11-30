@@ -164,6 +164,10 @@ def render(args,data,work):
         if args.revision:
             cmd+=["--revision",args.revision]
         run(cmd)
+    asr_report=None
+    if not args.smoke and args.asr_revision:
+        run([sys.executable,ROOT/"tools/asr.py",data["id"],work,"--revision",args.asr_revision])
+        asr_report=studio.read(work/"asr.json")
     settings={"godot":capture([args.godot,"--version"]),"ffmpeg":capture([args.ffmpeg,"-version"]).splitlines()[0],
               "engine":{p.name:sha(p) for p in (engine/"stage.gd",engine/"stage.tscn",engine/"project.godot")},
               "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in tuple(sorted((ROOT/"engine").glob("*.gd")))+tuple(sorted((ROOT/"engine").glob("*.tscn")))},"fps":FPS,"resolution":[width,height],"smoke":args.smoke}
@@ -221,7 +225,14 @@ def render(args,data,work):
             shutil.rmtree(frames_dir)
         check_video(args,clip,frames,width,height)
         clips.append(clip)
-        if not args.smoke:
+        aligned=[]
+        if asr_report:
+            import asr
+            aligned=asr.cues(shot,asr_report["shots"][shot["id"]],elapsed)
+        if aligned:
+            for start,end,line in aligned:
+                subtitles.append(f"{len(subtitles)+1}\n{timestamp(start)} --> {timestamp(end)}\n{line}\n")
+        elif not args.smoke:
             # Wrap at word boundaries and split into short, approximate caption cues.
             import textwrap
             lines=textwrap.wrap(shot["text"],width=42)
@@ -252,7 +263,7 @@ def render(args,data,work):
     (work/"captions.srt").write_text("\n".join(subtitles),encoding="utf-8")
     (work/"description.txt").write_text(data["title"]+"\n\nIllustrative reconstruction / unreviewed prototype. Synthetic narration.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
     write_json(work/"provenance.json",{"episode":data,"settings":settings,"voice":json.loads((work/"voice.json").read_text()),
-               "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"publication_approved":False})
+               "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"asr_sha256":sha(work/"asr.json") if asr_report else None,"publication_approved":False})
     if (work/"frames").exists() and not any((work/"frames").iterdir()): (work/"frames").rmdir()
     print("Prototype complete:",work/"preview.mp4")
 
@@ -266,6 +277,7 @@ def main():
     p.add_argument("--ffprobe",default="ffprobe")
     p.add_argument("--device",choices=["cuda","cpu"],default="cuda")
     p.add_argument("--revision")
+    p.add_argument("--asr-revision")
     p.add_argument("--smoke",action="store_true")
     p.add_argument("--profile",choices=["preview","cinematic"],default="preview")
     p.add_argument("--era")
