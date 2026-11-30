@@ -20,6 +20,16 @@
       "id": "uchicago",
       "title": "University of Chicago, Encyclopaedia Romana: The Battle of Teutoburg Forest",
       "url": "https://penelope.uchicago.edu/encyclopaedia_romana/miscellanea/teutoburg/teutoburg.html"
+    },
+    {
+      "id": "geoarchaeology",
+      "title": "Germanic Rampart or Roman Encampment? New Geoarchaeological Evidence at the Roman Conflict Site at Kalkriese",
+      "url": "https://doi.org/10.1002/gea.22031"
+    },
+    {
+      "id": "museum2026",
+      "title": "Museum und Park Kalkriese research project: Kalkriese as the site of the Battle of the Teutoburg Forest? An ongoing controversy",
+      "url": "https://idw-online.de/de/news?id=865236&print=1"
     }
   ],
   "shots": [
@@ -38,7 +48,7 @@
       "id": "people",
       "visual": "column",
       "heading": "Varus and Arminius",
-      "direction": "Measured, thoughtful, with a brief pause between names.",
+      "direction": "Measured, thoughtful, with a brief pause between names. Pronounce the names clearly: PUB-lee-us KWIN-tih-lee-us VAH-rus; ar-MIN-ee-us.",
       "text": "The Roman commander Publius Quinctilius Varus faced a coalition associated with Arminius, a Germanic leader familiar with Roman military service. The surviving Roman accounts tell this story from a distinctly Roman perspective.",
       "sources": [
         "paterculus",
@@ -60,10 +70,12 @@
       "id": "evidence",
       "visual": "evidence",
       "heading": "What the evidence can tell us",
-      "direction": "Reflective and precise.",
-      "text": "Archaeological finds at Kalkriese are central to modern investigation of the battle. Ancient accounts and physical evidence do not give us a complete eyewitness film. This reconstruction is illustrative, not a literal record of what happened.",
+      "direction": "Reflective and precise. Pronounce Kalkriese approximately KALK-ree-zuh.",
+      "text": "At Kalkriese, coins and Roman military equipment bear witness to conflict in the early imperial period. Researchers continue to debate how the archaeological site relates to the defeat of Varus and subsequent Roman campaigns. This reconstruction is illustrative, not an eyewitness record.",
       "sources": [
-        "uchicago"
+        "uchicago",
+        "geoarchaeology",
+        "museum2026"
       ]
     },
     {

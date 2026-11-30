@@ -150,7 +150,7 @@ def render(args,data,work):
         run(cmd)
     settings={"godot":capture([args.godot,"--version"]),"ffmpeg":capture([args.ffmpeg,"-version"]).splitlines()[0],
               "engine":{p.name:sha(p) for p in (engine/"stage.gd",engine/"stage.tscn",engine/"project.godot")},
-              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in (ROOT/"engine"/"cinematic.gd",ROOT/"engine"/"cinematic.tscn")},"fps":FPS,"smoke":args.smoke}
+              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in tuple(sorted((ROOT/"engine").glob("*.gd")))+tuple(sorted((ROOT/"engine").glob("*.tscn")))},"fps":FPS,"smoke":args.smoke}
     elapsed=0.0
     subtitles=[]
     clips=[]

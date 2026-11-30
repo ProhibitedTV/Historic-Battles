@@ -45,3 +45,6 @@ Every episode receives its own output folder, audio/ and shots/ caches, preview.
 - [Godot movie rendering](https://docs.godotengine.org/en/stable/tutorials/animation/creating_movies.html)
 - [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
 - [Afterhours voice studio](https://github.com/ProhibitedTV/NightGrid-Afterhours/blob/89cc7d4f28b42d19b74eeb785b2969b298009d73/tools/voice/studio.py)
+
+## Historical art department
+See [Anubis art pipeline](docs/art-department.md) for episode-specific work orders, pinned offline SDXL concept generation, contact sheets and reviewed GLB intake. Cinematic camera, crowd and atmosphere components are available for authored scenes.

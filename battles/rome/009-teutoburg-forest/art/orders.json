@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "jobs": [
+    {
+      "id": "roman-augustan-infantry",
+      "seed": 301,
+      "prompt": "Museum-quality photorealistic full body reference of an early imperial Roman infantryman circa 9 CE, historically plausible mail armor, wool tunic and leather footwear, neutral standing pose, neutral studio light, isolated background, no text",
+      "evidence": "Early imperial material culture; verify equipment against dated finds before approval."
+    },
+    {
+      "id": "germanic-clothing",
+      "seed": 302,
+      "prompt": "Archaeology-informed early first century CE northern European adult male clothing study, plain woven wool garments, muted natural dyes, leather footwear, neutral full body pose, studio photograph, no fantasy styling",
+      "evidence": "Illustrative clothing; evidence limited, avoid uniform appearance."
+    },
+    {
+      "id": "woodland-oak",
+      "seed": 303,
+      "prompt": "Photorealistic mature temperate European deciduous oak tree isolated full silhouette, irregular branch structure, bark detail, natural leaf variation, diffuse neutral light, no landscape",
+      "evidence": "Regional woodland reference, not exact historical landscape."
+    },
+    {
+      "id": "forest-floor",
+      "seed": 304,
+      "prompt": "Photorealistic ground material reference, temperate deciduous woodland leaf litter, damp soil, small roots and moss, diffuse overhead light, natural variation, no lettering",
+      "evidence": "Illustrative regional ecology."
+    },
+    {
+      "id": "roman-mail-material",
+      "seed": 305,
+      "prompt": "Macro material study of historically plausible iron ring mail over undyed woven wool, weathered but maintained, physically realistic reflectance, neutral light, no person",
+      "evidence": "Verify against early imperial material culture."
+    },
+    {
+      "id": "woodland-landscape",
+      "seed": 306,
+      "prompt": "Cinematic naturalistic temperate European woodland, low morning mist, damp soil, irregular mature trees and open glades, documentary photography, no people or modern objects",
+      "evidence": "Landscape mood only; precise historical conditions uncertain."
+    }
+  ]
+}
