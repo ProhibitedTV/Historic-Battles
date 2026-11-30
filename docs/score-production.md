@@ -9,3 +9,12 @@ python tools/score.py verify 009-teutoburg-forest
 ```
 
 Approval copies a 48 kHz PCM WAV into episode audio/generated/ and records the exact file and brief hashes. Keep generated audio outside Git; retain provenance. The full-length approved cue must cover the actual rendered duration; do not force-loop music. The final movie is mixed once across all cuts, not restarted per shot. FFmpeg loudness normalization, gentle sidechain compression, fades and a peak limiter maintain foreground intelligibility. Human listening review remains mandatory. The narration+ambience mix is untouched during silent smoke tests. Score selection is required for narrated episodes with a brief; absence fails closed. Use original audio cleared for monetized YouTube, not game music or research-only checkpoints.
+
+## Existing ACE-Step candidate generation (WSL)
+Use the existing ACE-Step Python environment and Afterhours audio tools checkout. Set ANUBIS_MUSIC_HOME to its installed path; supply the exact SHA256 of nightgrid_music_batch.py and an existing checkpoint.json matching the selected profile. No cloning/downloading is performed. The command takes an exclusive Afterhours music lock; ensure Windows and WSL rendering/TTS jobs are idle. Example (replace paths and hash):
+
+```bash
+python tools/generate_score.py 009-teutoburg-forest --out /mnt/z/Historic-Battles/Music --afterhours-tools /path/to/NightGrid-Afterhours/tools/audio --runner-sha256 EXACT_SHA256 --checkpoint-record /path/to/checkpoint.json --profile studio --takes 2 --launch
+```
+
+Without --launch this prints the brief only. Candidate generation is not native validated in this repo. Review the exact score and rights before selecting it. 180 seconds is the initial pilot target, not a restriction on mature episodes; adjust briefs and generate longer original suites to cover final narration.
