@@ -16,9 +16,12 @@ def main():
     p.add_argument("episodes",nargs="+");p.add_argument("--out",type=Path,required=True)
     p.add_argument("--godot",required=True);p.add_argument("--profile",choices=["preview","cinematic"],default="cinematic")
     p.add_argument("--sdxl-revision");p.add_argument("--tts-revision");p.add_argument("--asr-revision")
+    p.add_argument("--cast-art",action="store_true",help="Generate modular character concept candidates in the art-only lane")
+    p.add_argument("--cast-limit",type=int,default=8)
     p.add_argument("--art-only",action="store_true");p.add_argument("--smoke",action="store_true")
     p.add_argument("--min-vram",type=int,default=6144);p.add_argument("--launch",action="store_true")
     a=p.parse_args()
+    if a.cast_art and (not a.art_only or a.cast_limit<1):p.error("Cast art requires art-only and positive limit")
     if a.art_only and a.smoke:p.error("Choose art-only or smoke")
     if len(set(a.episodes))!=len(a.episodes):p.error("Duplicate episode")
     for ident in a.episodes: studio.episode_folder(ident)
@@ -56,6 +59,11 @@ def main():
                 stage(ident,"concepts",[studio.ROOT/"tools/art.py","concepts",ident,"--out",out/"art","--revision",a.sdxl_revision],True)
                 stage(ident,"contact-sheets",[studio.ROOT/"tools/art.py","sheets",ident,"--out",out/"art"])
             if a.art_only:
+                if a.cast_art:
+                    stage(ident,"cast-inventory",[studio.ROOT/"tools/cast_plan.py",ident,"--out",out/"cast"])
+                    stage(ident,"cast-orders",[studio.ROOT/"tools/character_orders.py",ident,"--out",out/"art"])
+                    stage(ident,"cast-concepts",[studio.ROOT/"tools/art.py","concepts",ident,"--cast-orders","--limit",str(a.cast_limit),"--revision",a.sdxl_revision,"--out",out/"art"],True)
+                    stage(ident,"cast-contact-sheets",[studio.ROOT/"tools/art.py","sheets",ident,"--cast-orders","--out",out/"art"])
                 stage(ident,"materials",[studio.ROOT/"tools/material_candidates.py",ident,"--out",out/"materials"])
                 stage(ident,"sound-candidates",[studio.ROOT/"tools/sound_candidates.py",ident,"--out",out/"sounds"])
                 continue
