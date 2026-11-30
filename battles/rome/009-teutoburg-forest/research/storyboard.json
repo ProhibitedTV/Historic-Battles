@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "status": "editorial-draft",
+  "period": "9 CE, early imperial Germania",
+  "historical_clock": "Exact dates within the year, clock times and troop routes are not established by available evidence.",
+  "sources": [
+    {
+      "id": "dio",
+      "url": "https://www.livius.org/sources/content/cassius-dio/cassius-dio-on-the-teutoburg-forest/",
+      "scope": "Later Roman literary account, terrain and weather description; not eyewitness chronology."
+    },
+    {
+      "id": "paterculus",
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "scope": "Roman military context and outcome."
+    },
+    {
+      "id": "geoarchaeology",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "scope": "Modern archaeological evidence and uncertainty."
+    },
+    {
+      "id": "research",
+      "url": "https://idw-online.de/en/news?id=865236&print=1",
+      "scope": "Ongoing site attribution controversy."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "frontier",
+      "title": "Rome beyond the Rhine",
+      "target_seconds": 60,
+      "shots": [
+        {
+          "id": "regional-landscape",
+          "kind": "survey-overview",
+          "lighting": "overcast-day",
+          "motion": "camera-only",
+          "text": "Geographical context from modern survey with explicit modern-surface label.",
+          "sources": [
+            "geoarchaeology",
+            "research"
+          ]
+        },
+        {
+          "id": "imperial-context",
+          "kind": "context-map",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Explain imperial administration and geographical context without troop routes.",
+          "sources": [
+            "paterculus"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "title": "Varus and Arminius",
+      "target_seconds": 65,
+      "shots": [
+        {
+          "id": "roman-portrait",
+          "kind": "portrait",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "text": "Illustrative portrait, no verified likeness or invented dialogue.",
+          "sources": [
+            "paterculus"
+          ]
+        },
+        {
+          "id": "germanic-portrait",
+          "kind": "portrait",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "text": "Illustrative portrait and political background.",
+          "sources": [
+            "paterculus"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "army-life",
+      "title": "The Roman army",
+      "target_seconds": 90,
+      "shots": [
+        {
+          "id": "equipment-detail",
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Reviewed early imperial clothing and equipment in neutral display.",
+          "sources": [
+            "geoarchaeology"
+          ]
+        },
+        {
+          "id": "everyday-travel",
+          "kind": "generic-life",
+          "lighting": "overcast-day",
+          "motion": "walk",
+          "text": "Noncombat generic walking and baggage transport demonstration, not an actual route.",
+          "sources": [
+            "dio"
+          ]
+        },
+        {
+          "id": "horse-care",
+          "kind": "generic-life",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "text": "Illustrative horse care and ordinary logistical work.",
+          "sources": [
+            "dio"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disaster",
+      "title": "The Varian disaster",
+      "target_seconds": 70,
+      "shots": [
+        {
+          "id": "storm-landscape",
+          "kind": "environment",
+          "lighting": "rain-overcast",
+          "motion": "camera-only",
+          "text": "Illustrative empty weather landscape; no inferred event clock or location.",
+          "sources": [
+            "dio"
+          ]
+        },
+        {
+          "id": "human-cost",
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Narration covers the broad historical outcome and human consequences.",
+          "sources": [
+            "paterculus",
+            "dio"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": "What survives",
+      "target_seconds": 90,
+      "shots": [
+        {
+          "id": "survey-evidence",
+          "kind": "survey-overview",
+          "lighting": "overcast-day",
+          "motion": "camera-only",
+          "text": "Modern terrain clearly identified as modern, with archaeological uncertainty.",
+          "sources": [
+            "geoarchaeology",
+            "research"
+          ]
+        },
+        {
+          "id": "objects",
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Evidence-led artifact study, clear distinction between originals and reproductions.",
+          "sources": [
+            "geoarchaeology"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "title": "Rome's response",
+      "target_seconds": 65,
+      "shots": [
+        {
+          "id": "historical-legacy",
+          "kind": "context-map",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "text": "Discuss subsequent Roman campaigns and long-term political consequences.",
+          "sources": [
+            "paterculus"
+          ]
+        },
+        {
+          "id": "closing-landscape",
+          "kind": "environment",
+          "lighting": "soft-day",
+          "motion": "camera-only",
+          "text": "Reflective landscape, illustrative light not actual historical time.",
+          "sources": [
+            "research"
+          ]
+        }
+      ]
+    }
+  ],
+  "light_presets": {
+    "overcast-day": {
+      "sun_elevation": 35,
+      "sun_azimuth": 135,
+      "energy": 0.65,
+      "fog": 0.004,
+      "weather": "overcast"
+    },
+    "soft-day": {
+      "sun_elevation": 24,
+      "sun_azimuth": 150,
+      "energy": 1.1,
+      "fog": 0.003,
+      "weather": "soft light"
+    },
+    "rain-overcast": {
+      "sun_elevation": 30,
+      "sun_azimuth": 135,
+      "energy": 0.35,
+      "fog": 0.012,
+      "weather": "rain-inspired atmosphere; rain simulation not implemented"
+    },
+    "neutral-studio": {
+      "sun_elevation": 45,
+      "sun_azimuth": 135,
+      "energy": 1,
+      "fog": 0,
+      "weather": "studio"
+    }
+  },
+  "notes": "All light angles are production controls, not inferred historical times. No attack choreography, inferred unit trajectories or exact battle clock. Target durations are editorial, subject to narration and evidence review."
+}

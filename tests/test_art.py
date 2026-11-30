@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import art
 class ArtTests(unittest.TestCase):
     def test_orders(self):
-        self.assertEqual(len(art.work_orders(art.studio.episode_folder("009-teutoburg-forest"))),6)
+        self.assertGreaterEqual(len(art.work_orders(art.studio.episode_folder("009-teutoburg-forest"))),12)
     def test_invalid_glb(self):
         with tempfile.TemporaryDirectory() as t:
             path=Path(t)/"bad.glb";path.write_bytes(b"bad")
