@@ -2,7 +2,7 @@
 
 Every battle lives under battles/<era>/<globally unique episode-id>/.
 - episode.json: reviewed draft narration, source IDs, ordered shots, voice instructions, optional scene path per shot.
-- asset_manifest.json: files with path, sha256, source, license, role, reviewer, status="approved"; shared_packs names explicitly selected packs. All dependencies (textures, scenes, shaders, scripts, animations, etc.) must be listed. Asset paths are relative to the catalog root and under assets/ or scenes/. Hashes are checked before copying and after staging.
+- asset_manifest.json: files with path, sha256, source, license, role, reviewer, status="approved"; shared_packs lists explicitly selected objects with id and manifest_sha256 (exact SHA-256 of the shared manifest). An updated shared pack cannot silently change an old episode. All dependencies (textures, scenes, shaders, scripts, animations, etc.) must be listed. Asset paths are relative to the catalog root and under assets/ or scenes/. Hashes are checked before copying and after staging.
 - assets/: exclusive episode models, textures, rigs, terrain, props.
 - scenes/: authored Godot .tscn; every cinematic shot points to one approved scene, with current Camera3D and authored lighting. Scene root receives shot_seconds and shot_seed metadata before entering tree; animation scripts may use these. Use deterministic fixed-frame animation; no interactive gameplay.
 - research/: source ledger, evidence and uncertainty.

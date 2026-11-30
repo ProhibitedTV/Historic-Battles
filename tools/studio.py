@@ -54,11 +54,16 @@ def catalog(folder,root=ROOT):
     manifest=read(folder/"asset_manifest.json")
     entries=inventory(folder,manifest)
     packs=manifest.get("shared_packs",[])
-    if len(set(packs))!=len(packs): raise ValueError("Duplicate shared pack")
-    for pack in packs:
-        pack=slug(pack)
+    seen=set()
+    for selection in packs:
+        pack=slug(selection["id"])
+        if pack in seen: raise ValueError("Duplicate shared pack")
+        seen.add(pack)
         directory=root/"library"/pack
-        entries.update(inventory(directory,read(directory/"asset_manifest.json"),"shared/"+pack+"/"))
+        manifest_path=directory/"asset_manifest.json"
+        if not HASH.fullmatch(selection["manifest_sha256"]) or digest(manifest_path)!=selection["manifest_sha256"]:
+            raise ValueError("Shared pack revision mismatch: "+pack)
+        entries.update(inventory(directory,read(manifest_path),"shared/"+pack+"/"))
     return entries
 
 def cinematic_assets(folder, data, root=ROOT):
