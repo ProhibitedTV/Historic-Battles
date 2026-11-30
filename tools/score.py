@@ -68,11 +68,11 @@ def mix(video,track,dest,seconds,target_lufs,ffmpeg="ffmpeg"):
     # Normalize music before ducking, leave foreground intact; limiter for combined peaks.
     fade=min(2.0,seconds/4)
     filters=(
-      "[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[voice][side];"
-      f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I={target_lufs}:TP=-10:LRA=7,aresample=48000,"
+      "[0:a]aresample=48000,pan=stereo|c0=c0|c1=c0,asplit=2[voice][side];"
+      f"[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I={target_lufs}:TP=-9:LRA=7,aresample=48000,"
       f"atrim=duration={seconds},afade=t=in:d={fade},afade=t=out:st={seconds-fade}:d={fade}[music];"
       "[music][side]sidechaincompress=threshold=0.045:ratio=3:attack=80:release=550[ducked];"
-      "[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false[out]"
+      "[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false:latency=true[out]"
     )
     command([ffmpeg,"-nostdin","-v","error","-y","-i",video,"-i",track,"-filter_complex",filters,
              "-map","0:v:0","-map","[out]","-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-t",str(seconds),"-movflags","+faststart",dest])

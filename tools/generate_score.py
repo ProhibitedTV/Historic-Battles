@@ -16,6 +16,7 @@ def main():
     if not 1<=a.takes<=4:p.error("Takes must be 1–4")
     if not a.launch:
         print(json.dumps(brief,indent=2));return
+    a.checkpoint_record=a.checkpoint_record.resolve()
     runner=a.afterhours_tools.resolve()/"nightgrid_music_batch.py"
     if studio.digest(runner)!=a.runner_sha256:raise ValueError("Afterhours runner hash mismatch")
     if not os.environ.get("ANUBIS_MUSIC_HOME"):raise ValueError("Set ANUBIS_MUSIC_HOME to existing ACE-Step checkout")
