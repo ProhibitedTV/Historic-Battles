@@ -1,0 +1,671 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "status": "editorial-draft",
+  "period": "9 CE, early imperial Germania",
+  "historical_clock": "Exact dates within the year, clock times and troop routes are not established by available evidence.",
+  "sources": [
+    {
+      "id": "dio",
+      "url": "https://penelope.uchicago.edu/Thayer/e/roman/texts/cassius_dio/56%2A.html",
+      "scope": "Later Roman literary account, terrain and weather description; not eyewitness chronology."
+    },
+    {
+      "id": "paterculus",
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "scope": "Roman military context and outcome."
+    },
+    {
+      "id": "geoarchaeology",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "scope": "Modern archaeological evidence and uncertainty."
+    },
+    {
+      "id": "research",
+      "url": "https://idw-online.de/en/news?id=865236&print=1",
+      "scope": "Ongoing site attribution controversy."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "world",
+      "title": "A world on the edge of Rome",
+      "target_seconds": 135,
+      "shots": [
+        {
+          "id": "opening-relief",
+          "seconds": 30,
+          "kind": "survey-overview",
+          "lighting": "overcast-day",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 28,
+          "framing": "wide geographic establishing view",
+          "evidence_label": "Modern survey — not ancient ground surface",
+          "text": "Modern terrain and terrain scale establish the setting.",
+          "required_assets": [
+            "survey-terrain"
+          ],
+          "sources": [
+            "geoarchaeology",
+            "research"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Native survey metre grid, no exaggeration",
+          "status": "planned"
+        },
+        {
+          "id": "woodland-life",
+          "seconds": 35,
+          "kind": "generic-life",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "lens_mm_equivalent": 50,
+          "framing": "human-height woodland and rural life",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Ordinary people and the early imperial landscape; no historical individual or event location asserted.",
+          "required_assets": [
+            "regional-ecology-review",
+            "germanic-wardrobes",
+            "civilian-rigs"
+          ],
+          "sources": [
+            "dio",
+            "geoarchaeology"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "roman-presence",
+          "seconds": 35,
+          "kind": "generic-life",
+          "lighting": "overcast-day",
+          "motion": "idle",
+          "lens_mm_equivalent": 35,
+          "framing": "environmental wide view",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Illustrative Roman administration and ordinary military life.",
+          "required_assets": [
+            "roman-body-rigs",
+            "administration-props"
+          ],
+          "sources": [
+            "paterculus"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "frontier-context",
+          "seconds": 35,
+          "kind": "context-map",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "regional context map",
+          "evidence_label": "Documented historical context",
+          "text": "Introduce the political geography without tactical routes.",
+          "required_assets": [
+            "context-map"
+          ],
+          "sources": [
+            "paterculus"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "title": "People within the historical record",
+      "target_seconds": 145,
+      "shots": [
+        {
+          "id": "varus-portrait",
+          "seconds": 40,
+          "kind": "portrait",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "lens_mm_equivalent": 85,
+          "framing": "quiet character portrait",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Narration introduces Varus; no invented speech or verified likeness.",
+          "required_assets": [
+            "roman-hero"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "arminius-portrait",
+          "seconds": 40,
+          "kind": "portrait",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "lens_mm_equivalent": 85,
+          "framing": "quiet character portrait",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Explain Arminius's relationship with Rome through historical narration.",
+          "required_assets": [
+            "germanic-hero"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "roman-ordinary-life",
+          "seconds": 35,
+          "kind": "generic-life",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "lens_mm_equivalent": 50,
+          "framing": "human-scale medium shot",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Show ordinary routines through anonymous illustrative figures.",
+          "required_assets": [
+            "roman-body-rigs",
+            "cloth-materials"
+          ],
+          "sources": [
+            "paterculus"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "source-perspectives",
+          "seconds": 30,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "restrained source text",
+          "evidence_label": "Documented historical context",
+          "text": "Distinguish surviving Roman perspectives from what we cannot know.",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "title": "The scale of a Roman army",
+      "target_seconds": 190,
+      "shots": [
+        {
+          "id": "army-count",
+          "seconds": 40,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "abstract population visualization",
+          "evidence_label": "Nominal numerical illustration",
+          "text": "Explain the recorded formations and distinguish illustrative headcounts from evidence.",
+          "required_assets": [
+            "cast-count-graphic"
+          ],
+          "sources": [
+            "paterculus"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        },
+        {
+          "id": "human-scale",
+          "seconds": 40,
+          "kind": "generic-life",
+          "lighting": "overcast-day",
+          "motion": "walk",
+          "lens_mm_equivalent": 50,
+          "framing": "eye-level ordinary walking study",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Anonymous noncombat walking in a generic setting, no actual troop route.",
+          "required_assets": [
+            "roman-body-rigs",
+            "walking-animation",
+            "reviewed-ground"
+          ],
+          "sources": [
+            "dio"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "materials-life",
+          "seconds": 35,
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 100,
+          "framing": "texture and craftsmanship detail",
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "text": "Use archaeology-informed reproductions to convey texture and scale.",
+          "required_assets": [
+            "roman-wardrobes",
+            "cloth-materials",
+            "mail-material"
+          ],
+          "sources": [
+            "geoarchaeology"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "animals-life",
+          "seconds": 40,
+          "kind": "generic-life",
+          "lighting": "soft-day",
+          "motion": "idle",
+          "lens_mm_equivalent": 50,
+          "framing": "human and horse scale",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Illustrative animal care and ordinary baggage handling.",
+          "required_assets": [
+            "horse-rigs",
+            "baggage-props"
+          ],
+          "sources": [
+            "dio"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "regional-landscape",
+          "seconds": 35,
+          "kind": "environment",
+          "lighting": "overcast-day",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 35,
+          "framing": "quiet natural terrain panorama",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Allow the landscape and sound to establish the setting without historical movement claims.",
+          "required_assets": [
+            "survey-terrain",
+            "regional-ecology-review"
+          ],
+          "sources": [
+            "geoarchaeology"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "title": "The disaster",
+      "target_seconds": 205,
+      "shots": [
+        {
+          "id": "conflict-introduction",
+          "seconds": 40,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "restrained historical title",
+          "evidence_label": "Documented historical context",
+          "text": "Explain the Roman defeat and its significance at a broad historical level.",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        },
+        {
+          "id": "storm-world",
+          "seconds": 45,
+          "kind": "environment",
+          "lighting": "rain-overcast",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 35,
+          "framing": "immersive environmental study",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Empty landscape and rain-inspired atmosphere, not a historical clock or event location.",
+          "required_assets": [
+            "survey-terrain",
+            "weather-materials",
+            "regional-ecology-review"
+          ],
+          "sources": [
+            "dio"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "conflict-tableau",
+          "seconds": 40,
+          "kind": "conflict-impression",
+          "lighting": "rain-overcast",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 50,
+          "framing": "non-graphic human-scale impression",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "A non-specific impression of ancient conflict, with no mapped positions, identifiable attack sequence, or tactical choreography.",
+          "required_assets": [
+            "reviewed-character-rigs",
+            "non-graphic-conflict-tableau",
+            "weather-materials"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "human-impact",
+          "seconds": 45,
+          "kind": "reflection",
+          "lighting": "rain-overcast",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 85,
+          "framing": "quiet human and environmental detail",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Convey the human cost through anonymous aftermath imagery, with no explicit injuries.",
+          "required_assets": [
+            "reviewed-character-rigs",
+            "ground-materials"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "historical-uncertainty",
+          "seconds": 35,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "evidence intertitle",
+          "evidence_label": "Documented historical context",
+          "text": "Explain limits of the ancient record; do not assert exact positions, sequence, clock times or individual experiences.",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "sources": [
+            "dio",
+            "geoarchaeology",
+            "research"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": "The landscape that remains",
+      "target_seconds": 155,
+      "shots": [
+        {
+          "id": "survey-return",
+          "seconds": 40,
+          "kind": "survey-overview",
+          "lighting": "overcast-day",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 28,
+          "framing": "measured modern relief",
+          "evidence_label": "Modern survey — not ancient ground surface",
+          "text": "Return to the source-pinned modern terrain.",
+          "required_assets": [
+            "survey-terrain"
+          ],
+          "sources": [
+            "geoarchaeology",
+            "research"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Native survey metre grid, no exaggeration",
+          "status": "planned"
+        },
+        {
+          "id": "artifact-witness",
+          "seconds": 40,
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 100,
+          "framing": "catalogue-scale object detail",
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "text": "Show reviewed reproductions, distinguish them from original finds.",
+          "required_assets": [
+            "reviewed-artifact-reproductions"
+          ],
+          "sources": [
+            "geoarchaeology"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "ancient-surface",
+          "seconds": 40,
+          "kind": "material-study",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "scientific section graphic",
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "text": "Explain later landscape changes using reviewed stratigraphic evidence.",
+          "required_assets": [
+            "stratigraphy-graphic"
+          ],
+          "sources": [
+            "geoarchaeology"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        },
+        {
+          "id": "interpretation",
+          "seconds": 35,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "comparison graphic",
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "text": "Present uncertainty around site interpretation and archaeological attribution.",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "sources": [
+            "research",
+            "geoarchaeology"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "title": "A changed frontier",
+      "target_seconds": 155,
+      "shots": [
+        {
+          "id": "roman-response",
+          "seconds": 40,
+          "kind": "context-map",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "broad regional context",
+          "evidence_label": "Documented historical context",
+          "text": "Describe subsequent Roman activity and historical consequences without campaign route replay.",
+          "required_assets": [
+            "context-map"
+          ],
+          "sources": [
+            "paterculus",
+            "dio"
+          ],
+          "audio_mode": "narrated",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        },
+        {
+          "id": "quiet-landscape",
+          "seconds": 40,
+          "kind": "environment",
+          "lighting": "soft-day",
+          "motion": "camera-only",
+          "lens_mm_equivalent": 35,
+          "framing": "wide reflective landscape",
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "text": "Return to the human-scale landscape, with room for sound and music.",
+          "required_assets": [
+            "survey-terrain",
+            "regional-ecology-review"
+          ],
+          "sources": [
+            "research"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Metre-scale environment and independently reviewed asset proportions",
+          "status": "planned"
+        },
+        {
+          "id": "closing-reflection",
+          "seconds": 35,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "closing historical text",
+          "evidence_label": "Documented historical context",
+          "text": "Conclude on human and political consequences.",
+          "required_assets": [
+            "source-graphics"
+          ],
+          "sources": [
+            "paterculus"
+          ],
+          "audio_mode": "sparse",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        },
+        {
+          "id": "credits",
+          "seconds": 40,
+          "kind": "reflection",
+          "lighting": "neutral-studio",
+          "motion": "camera-only",
+          "lens_mm_equivalent": null,
+          "framing": "sources and credits",
+          "evidence_label": "Documented historical context",
+          "text": "Credit historical sources, survey data, reconstructed assets, music and synthetic narration.",
+          "required_assets": [
+            "credits-graphics"
+          ],
+          "sources": [
+            "dio",
+            "paterculus",
+            "geoarchaeology",
+            "research"
+          ],
+          "audio_mode": "ambient",
+          "scale_reference": "Graphic scale bar only where supported",
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "light_presets": {
+    "overcast-day": {
+      "sun_elevation": 35,
+      "sun_azimuth": 135,
+      "energy": 0.65,
+      "fog": 0.004,
+      "weather": "overcast"
+    },
+    "soft-day": {
+      "sun_elevation": 24,
+      "sun_azimuth": 150,
+      "energy": 1.1,
+      "fog": 0.003,
+      "weather": "soft light"
+    },
+    "rain-overcast": {
+      "sun_elevation": 30,
+      "sun_azimuth": 135,
+      "energy": 0.35,
+      "fog": 0.012,
+      "weather": "rain-inspired atmosphere; rain simulation not implemented"
+    },
+    "neutral-studio": {
+      "sun_elevation": 45,
+      "sun_azimuth": 135,
+      "energy": 1,
+      "fog": 0,
+      "weather": "studio"
+    }
+  },
+  "notes": "Editorial sequence and durations only; no exact battle chronology, positions, tactical reconstruction or attacker viewpoint. General non-graphic conflict imagery and aftermath only. Every reconstruction requires evidence and visual review. Runtime flexible; revise edit rather than force a fixed length.",
+  "delivery": {
+    "width": 3840,
+    "height": 2160,
+    "fps": 30,
+    "status": "target only; existing production renderer still 1920x1080",
+    "world_unit_m": 1,
+    "frame_budget": 29550
+  },
+  "format": "immersive-reconstruction",
+  "audio_policy": {
+    "ambient": "No required narration; environment and subtle score carry the shot",
+    "sparse": "Narration separated by visual breathing room",
+    "narrated": "Context and uncertainty in voiceover",
+    "score_target_lufs": -32
+  }
+}

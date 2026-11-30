@@ -2,7 +2,7 @@
 import argparse,json,math
 from pathlib import Path
 import studio,produce
-KINDS={"survey-overview","context-map","portrait","material-study","generic-life","environment","reflection"}
+KINDS={"survey-overview","context-map","portrait","material-study","generic-life","environment","reflection","conflict-impression"}
 MOTIONS={"camera-only","idle","walk"}
 def validate(data,ident):
     if data["schema"]!=1 or data["episode"]!=ident or data["status"]!="editorial-draft":raise ValueError("Invalid storyboard")
@@ -30,12 +30,14 @@ def validate(data,ident):
             for asset in shot["required_assets"]:studio.slug(asset)
             lens=shot["lens_mm_equivalent"]
             if lens is not None and not 18<=lens<=200:raise ValueError("Invalid framing lens")
+            if data.get("format")=="immersive-reconstruction" and shot.get("audio_mode") not in {"ambient","sparse","narrated"}:raise ValueError("Missing audio treatment")
+            if shot["kind"]=="conflict-impression" and (shot["motion"]!="camera-only" or "Illustrative" not in shot["evidence_label"]):raise ValueError("Conflict impression must remain illustrative and non-specific")
             seen.add(ident)
     total=sum(c["target_seconds"] for c in data["chapters"])
     if total*delivery["fps"]!=delivery["frame_budget"]:raise ValueError("Frame budget mismatch")
     return {"frames":delivery["frame_budget"],"chapters":len(chapters),"shots":len(seen),"target_seconds":sum(c["target_seconds"] for c in data["chapters"]),"historical_timing_verified":False}
-def export(folder,out):
-    path=folder/"research"/"storyboard.json";data=studio.read(path)
+def export(folder,out,film=False):
+    path=folder/"research"/("film-storyboard.json" if film else "storyboard.json");data=studio.read(path)
     report=validate(data,folder.name)
     out.mkdir(parents=True,exist_ok=True)
     cursor=0;timeline=[]
@@ -47,4 +49,4 @@ def export(folder,out):
     produce.write_json(out/"storyboard-ledger.json",{"timeline":timeline,"delivery":data["delivery"],**report,"storyboard_sha256":studio.digest(path),"chapters":data["chapters"],"light_presets":data["light_presets"],"status":"editorial-draft"})
     return report
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("episode");p.add_argument("--out",type=Path,required=True);a=p.parse_args();print(json.dumps(export(studio.episode_folder(a.episode),a.out.resolve()/a.episode)))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("episode");p.add_argument("--out",type=Path,required=True);p.add_argument("--film",action="store_true");a=p.parse_args();print(json.dumps(export(studio.episode_folder(a.episode),a.out.resolve()/a.episode/("film" if a.film else "documentary"),a.film)))
