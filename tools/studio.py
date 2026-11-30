@@ -72,7 +72,7 @@ def cinematic_assets(folder, data, root=ROOT):
         scene=relative(shot.get("scene","")).as_posix()
         if not scene.startswith("scenes/") or not scene.endswith(".tscn") or scene not in entries or entries[scene][1]["role"]!="scene":
             raise ValueError("Cinematic shot requires approved episode-owned scene: "+shot["id"])
-    if not any(row["role"]!="scene" for _,row in entries.values()):
+    if not any(row["role"] in {"character","prop","vegetation","terrain","material","visual"} for _,row in entries.values()):
         raise ValueError("Cinematic profile requires reviewed visual assets")
     return entries
 

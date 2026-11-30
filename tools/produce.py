@@ -123,7 +123,23 @@ def timestamp(seconds):
 def probe(args,path):
     return json.loads(capture([args.ffprobe,"-v","error","-show_streams","-show_format","-of","json",path]))
 
+def check_video(args,path,frames,width,height):
+    info=probe(args,path)
+    video=[s for s in info["streams"] if s["codec_type"]=="video"]
+    audio=[s for s in info["streams"] if s["codec_type"]=="audio"]
+    if len(video)!=1 or len(audio)!=1: raise RuntimeError("Expected exactly one video and audio stream")
+    v,a=video[0],audio[0]
+    seconds=frames/FPS
+    if (v["width"],v["height"],v["avg_frame_rate"],v["codec_name"],v["pix_fmt"])!=(width,height,"30/1","h264","yuv420p"):
+        raise RuntimeError("Video format mismatch")
+    if int(v.get("nb_frames",0))!=frames: raise RuntimeError("Encoded frame count mismatch")
+    if a["codec_name"]!="aac" or a["sample_rate"]!="48000": raise RuntimeError("Audio format mismatch")
+    if any(abs(float(t["duration"])-seconds)>0.16 for t in (v,a)):
+        raise RuntimeError("Stream duration/synchronization mismatch")
+    return info
+
 def render(args,data,work):
+    width,height=(640,360) if args.smoke else (1920,1080)
     for bin in (args.godot,args.ffmpeg,args.ffprobe):
         if not shutil.which(bin):
             raise RuntimeError(f"Executable missing: {bin}")
@@ -150,7 +166,7 @@ def render(args,data,work):
         run(cmd)
     settings={"godot":capture([args.godot,"--version"]),"ffmpeg":capture([args.ffmpeg,"-version"]).splitlines()[0],
               "engine":{p.name:sha(p) for p in (engine/"stage.gd",engine/"stage.tscn",engine/"project.godot")},
-              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in tuple(sorted((ROOT/"engine").glob("*.gd")))+tuple(sorted((ROOT/"engine").glob("*.tscn")))},"fps":FPS,"smoke":args.smoke}
+              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in tuple(sorted((ROOT/"engine").glob("*.gd")))+tuple(sorted((ROOT/"engine").glob("*.tscn")))},"fps":FPS,"resolution":[width,height],"smoke":args.smoke}
     elapsed=0.0
     subtitles=[]
     clips=[]
@@ -171,10 +187,10 @@ def render(args,data,work):
             frames_dir=work/"frames"/shot["id"]
             if frames_dir.exists(): shutil.rmtree(frames_dir)
             frames_dir.mkdir(parents=True)
-            if shutil.disk_usage(work).free < max(2*1024**3,frames*1920*1080*4):
+            if shutil.disk_usage(work).free < max(2*1024**3,frames*width*height*4):
                 raise RuntimeError("Insufficient local scratch for uncompressed frame budget")
             movie=frames_dir/"frame.png"
-            command=[args.godot,"--path",engine,"--resolution","1920x1080","--write-movie",movie,"--fixed-fps",str(FPS),
+            command=[args.godot,"--path",engine,"--resolution",f"{width}x{height}","--write-movie",movie,"--fixed-fps",str(FPS),
                      "--disable-vsync","--quit-after",str(frames)]
             if args.profile=="cinematic":
                 command+=["--","res://"+shot["scene"],str(sec),str(data["seed"])]
@@ -195,16 +211,15 @@ def render(args,data,work):
                     "-map","0:v:0","-map","[m]"]
             else:
                 encode+=["-map","0:v:0","-map","1:a:0","-af","apad"]
-            encode+=["-vf","scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
+            encode+=["-vf",f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
                      "-t",f"{sec:.6f}","-r",str(FPS),"-c:v","libx264","-preset","fast",
                      "-crf","19","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1",tmp]
             run(encode)
-            meta=probe(args,tmp)
-            if {s["codec_type"] for s in meta["streams"]}!={"audio","video"} or abs(float(meta["format"]["duration"])-sec)>0.15:
-                raise RuntimeError("Shot stream/duration validation failed")
+            check_video(args,tmp,frames,width,height)
             tmp.replace(clip)
             seal(clip,key)
             shutil.rmtree(frames_dir)
+        check_video(args,clip,frames,width,height)
         clips.append(clip)
         if not args.smoke:
             # Wrap at word boundaries and split into short, approximate caption cues.
@@ -223,9 +238,7 @@ def render(args,data,work):
     listing.write_text("".join(f"file 'shots/{c.name}'\n" for c in clips),encoding="utf-8")
     tmp=work/"preview.tmp.mp4"
     run([args.ffmpeg,"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",listing,"-c","copy","-movflags","+faststart",tmp])
-    meta=probe(args,tmp)
-    if abs(float(meta["format"]["duration"])-elapsed)>max(0.25,len(clips)*0.06):
-        raise RuntimeError("Final duration mismatch")
+    check_video(args,tmp,round(elapsed*FPS),width,height)
     tmp.replace(work/"preview.mp4")
     thumb=work/"thumbnail.tmp.jpg"
     run([args.ffmpeg,"-nostdin","-v","error","-y","-ss",f"{elapsed*0.45:.3f}","-i",work/"preview.mp4",
@@ -240,6 +253,7 @@ def render(args,data,work):
     (work/"description.txt").write_text(data["title"]+"\n\nIllustrative reconstruction / unreviewed prototype. Synthetic narration.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
     write_json(work/"provenance.json",{"episode":data,"settings":settings,"voice":json.loads((work/"voice.json").read_text()),
                "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"publication_approved":False})
+    if (work/"frames").exists() and not any((work/"frames").iterdir()): (work/"frames").rmdir()
     print("Prototype complete:",work/"preview.mp4")
 
 def main():

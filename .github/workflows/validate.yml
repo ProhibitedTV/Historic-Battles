@@ -32,3 +32,21 @@ jobs:
             ./godot --headless --path engine --script "res://$script.gd" --check-only
           done
           if grep -E 'SCRIPT ERROR|Parse Error' import.log; then exit 1; fi
+      - name: Install native render dependencies
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth ffmpeg libgl1-mesa-dri
+      - name: Native fixed-frame preview render
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          timeout 360 xvfb-run -a python tools/produce.py render 009-teutoburg-forest --smoke --godot "$PWD/godot" --out "$RUNNER_TEMP/historic"
+          python tools/acceptance.py "$RUNNER_TEMP/historic/009-teutoburg-forest-smoke" --smoke
+      - name: Retain smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-smoke-evidence
+          path: |
+            ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/preview.mp4
+            ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/provenance.json
+            ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/thumbnail.jpg
+            ${{ runner.temp }}/historic/009-teutoburg-forest-smoke/acceptance.json
