@@ -10,6 +10,11 @@ def accept(work,smoke=False,ffprobe="ffprobe",ffmpeg="ffmpeg"):
         if studio.digest(work/name)!=hash_value: raise ValueError("Delivery checksum mismatch: "+name)
     for name,hash_value in data["shots"].items():
         if studio.digest(work/"shots"/name)!=hash_value: raise ValueError("Shot checksum mismatch")
+    for name,h in data.get("delivery_sha256",{}).items():
+        if studio.digest(work/name)!=h:raise ValueError("Delivery metadata checksum mismatch")
+    for name,h in data.get("audio_sha256",{}).items():
+        if studio.digest(work/"audio"/(name+".wav"))!=h:raise ValueError("Narration checksum mismatch")
+    if data.get("asr_sha256") and studio.digest(work/"asr.json")!=data["asr_sha256"]:raise ValueError("ASR checksum mismatch")
     for name in ("captions.srt","description.txt","review.txt"):
         if not (work/name).is_file(): raise ValueError("Missing delivery file "+name)
     if not smoke and not (work/"captions.srt").stat().st_size: raise ValueError("Missing captions")

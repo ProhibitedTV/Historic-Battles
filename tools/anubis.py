@@ -1,7 +1,7 @@
 """Explicit, sequential Anubis dispatcher. No background work or automatic publication."""
 import argparse, datetime, json, os, re, shutil, subprocess, sys
 from pathlib import Path
-import studio, produce
+import studio, produce, preflight as dependencies
 
 def now(): return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
@@ -48,6 +48,9 @@ def main():
             log("failed",ident,name,error=str(e));raise
         log("passed",ident,name)
     try:
+        report=dependencies.inspect(a)
+        produce.write_json(out/"preflight.json",report)
+        log("passed","queue","dependency-preflight",report=report)
         for ident in a.episodes:
             if a.sdxl_revision:
                 stage(ident,"concepts",[studio.ROOT/"tools/art.py","concepts",ident,"--out",out/"art","--revision",a.sdxl_revision],True)
@@ -60,7 +63,7 @@ def main():
                 stage(ident,"asset-audit",[studio.ROOT/"tools/produce.py","audit",ident,"--profile",a.profile])
             cmd=[studio.ROOT/"tools/produce.py","render",ident,"--out",out,"--godot",a.godot,"--profile",a.profile]
             if a.smoke:cmd+=["--smoke"]
-            else:cmd+=["--revision",a.tts_revision,"--asr-revision",a.asr_revision]
+            else:cmd+=["--revision",a.tts_revision,"--asr-revision",a.asr_revision,"--min-vram",str(a.min_vram)]
             stage(ident,"render",cmd,not a.smoke)
             name=ident+("-cinematic" if a.profile=="cinematic" else "")+("-smoke" if a.smoke else "")
             stage(ident,"accept",[studio.ROOT/"tools/acceptance.py",out/name]+(["--smoke"] if a.smoke else []))

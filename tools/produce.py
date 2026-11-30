@@ -138,6 +138,11 @@ def check_video(args,path,frames,width,height):
         raise RuntimeError("Stream duration/synchronization mismatch")
     return info
 
+def gpu_gate(args):
+    if not args.min_vram:return
+    raw=capture(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"])
+    if int(raw.splitlines()[0].strip())<args.min_vram:raise RuntimeError("Insufficient VRAM at render stage")
+
 def render(args,data,work):
     width,height=(640,360) if args.smoke else (1920,1080)
     for bin in (args.godot,args.ffmpeg,args.ffprobe):
@@ -163,6 +168,7 @@ def render(args,data,work):
         cmd=[sys.executable,Path(__file__),"voice",data["id"],"--out",args.out,"--device",args.device,"--ffmpeg",args.ffmpeg,"--profile",args.profile]
         if args.revision:
             cmd+=["--revision",args.revision]
+        gpu_gate(args)
         run(cmd)
     asr_report=None
     if not args.smoke and args.asr_revision:
@@ -200,6 +206,7 @@ def render(args,data,work):
                 command+=["--","res://"+shot["scene"],str(sec),str(data["seed"])]
             else:
                 command+=["--",shot["visual"],shot["heading"],str(sec),str(data["seed"])]
+            gpu_gate(args)
             run(command)
             expected=[frames_dir/f"frame{n:08d}.png" for n in range(frames)]
             if not all(p.is_file() and p.stat().st_size>0 for p in expected) or len(list(frames_dir.glob("frame*.png")))!=frames:
@@ -263,7 +270,9 @@ def render(args,data,work):
     (work/"captions.srt").write_text("\n".join(subtitles),encoding="utf-8")
     (work/"description.txt").write_text(data["title"]+"\n\nIllustrative reconstruction / unreviewed prototype. Synthetic narration.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
     write_json(work/"provenance.json",{"episode":data,"settings":settings,"voice":json.loads((work/"voice.json").read_text()),
-               "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"asr_sha256":sha(work/"asr.json") if asr_report else None,"publication_approved":False})
+               "duration":elapsed,"video_sha256":sha(work/"preview.mp4"),"shots":{c.name:sha(c) for c in clips},"thumbnail_sha256":sha(work/"thumbnail.jpg"),"asr_sha256":sha(work/"asr.json") if asr_report else None,"audio_sha256":{shot["id"]:sha(work/"audio"/(shot["id"]+".wav")) for shot in data["shots"]},
+               "delivery_sha256":{name:sha(work/name) for name in ("captions.srt","description.txt","review.txt","voice.json")},
+               "publication_approved":False})
     if (work/"frames").exists() and not any((work/"frames").iterdir()): (work/"frames").rmdir()
     print("Prototype complete:",work/"preview.mp4")
 
@@ -278,6 +287,7 @@ def main():
     p.add_argument("--device",choices=["cuda","cpu"],default="cuda")
     p.add_argument("--revision")
     p.add_argument("--asr-revision")
+    p.add_argument("--min-vram",type=int,default=0)
     p.add_argument("--smoke",action="store_true")
     p.add_argument("--profile",choices=["preview","cinematic"],default="preview")
     p.add_argument("--era")
