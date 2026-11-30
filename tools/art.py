@@ -42,14 +42,14 @@ def glb(path):
     if len(chunks)<2 or chunks[1][0]!=b"BIN\x00": raise ValueError("Missing embedded geometry")
     return {"meshes":len(doc["meshes"]),"materials":len(doc.get("materials",[])),"skins":len(doc.get("skins",[])),"animations":len(doc.get("animations",[]))}
 
-def concepts(folder,out,revision):
+def concepts(folder,out,revision,selected_jobs=None):
     if not revision or not REV.fullmatch(revision): raise ValueError("Exact cached SDXL revision required")
     import torch
     from diffusers import StableDiffusionXLPipeline
     from huggingface_hub import snapshot_download
     import importlib.metadata as md
     if not torch.cuda.is_available(): raise RuntimeError("CUDA unavailable")
-    jobs=work_orders(folder)
+    jobs=work_orders(folder) if selected_jobs is None else selected_jobs
     settings={"model":MODEL,"revision":revision,"steps":28,"size":768,"guidance":6.5,
               "code":studio.digest(Path(__file__)),"packages":{x:md.version(x) for x in ("torch","diffusers","transformers")}}
     pipe=None
@@ -74,9 +74,9 @@ def concepts(folder,out,revision):
         record(meta,{"spec":expected,"sha256":studio.digest(png),"status":"candidate"})
         print("Generated",job["id"],flush=True)
 
-def sheets(folder,out):
+def sheets(folder,out,selected_jobs=None):
     from PIL import Image,ImageDraw
-    jobs=work_orders(folder)
+    jobs=work_orders(folder) if selected_jobs is None else selected_jobs
     images=[]
     for job in jobs:
         path=out/job["id"]/"concept.png";meta=path.with_name("concept.json")
@@ -113,20 +113,30 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("action",choices=["plan","concepts","sheets","check-glb","accept-glb"])
     p.add_argument("episode");p.add_argument("--out",type=Path,default=studio.ROOT/"dist"/"art")
+    p.add_argument("--cast-orders",action="store_true");p.add_argument("--limit",type=int,default=0)
     p.add_argument("--revision");p.add_argument("--file",type=Path);p.add_argument("--id")
     p.add_argument("--role",choices=["character","prop","vegetation","terrain"])
     p.add_argument("--reviewer");p.add_argument("--license");p.add_argument("--origin")
     a=p.parse_args();folder=studio.episode_folder(a.episode);out=a.out.resolve()/a.episode
-    if a.action=="plan": print(json.dumps(work_orders(folder),indent=2));return
+    selected=None
+    if a.limit<0:p.error("Limit must be nonnegative")
+    if a.cast_orders:
+        import character_orders
+        selected=character_orders.jobs(folder)
+        out=out/"characters"
+    if a.action=="plan": print(json.dumps(selected if selected is not None else work_orders(folder),indent=2));return
     if a.action=="check-glb":
         if not a.file:p.error("--file required")
         print(json.dumps(glb(a.file),indent=2));return
     out.mkdir(parents=True,exist_ok=True)
-    if a.action=="sheets": sheets(folder,out);return
+    if a.action=="sheets": sheets(folder,out,selected);return
     if a.action=="accept-glb":
         if not all((a.file,a.id,a.role,a.reviewer,a.license,a.origin)):p.error("All file, ID, role and review flags required")
         accept(folder,a.file,a.id,a.role,a.reviewer,a.license,a.origin);return
     lock=out/"concepts.lock";fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.close(fd)
-    try: concepts(folder,out,a.revision)
+    try:
+        jobs=selected if selected is not None else work_orders(folder)
+        if a.limit:jobs=jobs[:a.limit]
+        concepts(folder,out,a.revision,jobs)
     finally: lock.unlink()
 if __name__=="__main__": main()

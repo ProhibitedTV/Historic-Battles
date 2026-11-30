@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "period": "Augustan era, 9 CE",
+  "sources": [
+    {
+      "id": "kalkriese-plate",
+      "url": "https://www.iis.fraunhofer.de/en/ff/zfp/research-areas/Digitization_of_cultural_assets/Roemischer_Schienenpanzer.html",
+      "scope": "Documented Kalkriese articulated plate armour; not prevalence."
+    },
+    {
+      "id": "kalkriese-assemblage",
+      "url": "https://www.academia.edu/129958208/Archaeology_of_Kalkriese",
+      "scope": "Mail and articulated plate armour fragments; logistics evidence."
+    },
+    {
+      "id": "geoarchaeology",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "scope": "Early imperial material and ancient ground surface; interpretation uncertain."
+    }
+  ],
+  "rules": {
+    "roman-legionary": "Augustan clothing and independently reviewed mail or Kalkriese-type plate armor; no later standardized imperial kits. No unsupported color or issue-frequency claims.",
+    "roman-auxiliary": "Early imperial clothing and varied equipment; avoid fixed uniform distinctions not established by evidence.",
+    "roman-cavalry": "Early imperial riding clothing and reviewed tack, no medieval stirrups or fantasy armor.",
+    "germanic": "Illustrative early first-century north European wool/leather clothing; avoid Viking-era imagery and uniform tribal identity. Specific regional textile reconstruction needs further evidence.",
+    "horse": "Natural riding horse anatomy, no asserted modern breed or exact ancient size distribution."
+  },
+  "uncertainty": "References establish limited material evidence, not the exact appearance or individual assignment of clothing and equipment. All model proportions and wardrobe selections require human review."
+}
