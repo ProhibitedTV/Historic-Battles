@@ -176,7 +176,7 @@ def render(args,data,work):
         asr_report=studio.read(work/"asr.json")
     settings={"godot":capture([args.godot,"--version"]),"ffmpeg":capture([args.ffmpeg,"-version"]).splitlines()[0],
               "engine":{p.name:sha(p) for p in (engine/"stage.gd",engine/"stage.tscn",engine/"project.godot")},
-              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in tuple(sorted((ROOT/"engine").glob("*.gd")))+tuple(sorted((ROOT/"engine").glob("*.tscn")))},"fps":FPS,"resolution":[width,height],"smoke":args.smoke}
+              "code":sha(Path(__file__)),"studio":sha(Path(studio.__file__)),"profile":args.profile,"assets":asset_records,"cinematic":{p.name:sha(p) for p in tuple(sorted((ROOT/"engine").glob("*.gd")))+tuple(sorted((ROOT/"engine").glob("*.tscn")))+tuple(sorted((ROOT/"engine").glob("*.gdshader")))},"fps":FPS,"resolution":[width,height],"smoke":args.smoke}
     elapsed=0.0
     subtitles=[]
     clips=[]

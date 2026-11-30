@@ -6,6 +6,7 @@ extends Node3D
 @export var stand_seed := 308
 @export var reviewed_tree_meshes: Array[Mesh] = []
 @export var soil_material: Material
+@export var allow_procedural_standin := false
 var terrain_noise := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 
@@ -13,6 +14,10 @@ func height_at(x: float, z: float) -> float:
 	return terrain_noise.get_noise_2d(x, z) * 3.2 + terrain_noise.get_noise_2d(x * 3.0 + 80.0, z * 3.0) * 0.22
 
 func _ready() -> void:
+	if not allow_procedural_standin and (reviewed_tree_meshes.is_empty() or soil_material == null):
+		push_error("Production woodland requires approved tree meshes and soil material")
+		get_tree().quit(1)
+		return
 	rng.seed = stand_seed
 	terrain_noise.seed = stand_seed
 	terrain_noise.frequency = 0.043

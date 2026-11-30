@@ -5,6 +5,7 @@
 [node name="WoodlandStudy" type="Node3D"]
 [node name="Woodland" type="Node3D" parent="."]
 script = ExtResource("1")
+allow_procedural_standin = true
 [node name="Atmosphere" type="WorldEnvironment" parent="."]
 script = ExtResource("2")
 fog_density = 0.009

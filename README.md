@@ -51,3 +51,6 @@ See [Anubis art pipeline](docs/art-department.md) for episode-specific work orde
 
 ## Anubis production queue
 See [dispatcher](docs/anubis.md), [mesh refinement](docs/mesh-production.md) and [materials and original audio candidates](docs/material-sound.md). The native Linux CI smoke test validates Godot PNG frames, H.264/AAC output, decoding and cleanup. It uses a 640×360 silent schematic preview; Forward+ photorealism is not yet verified.
+
+## Woodland cinematography
+See [woodland candidate and character refinement](docs/woodland-production.md). Candidate rendering is isolated from approved cinematic production; native Forward+ and non-silent test evidence is retained separately.
