@@ -52,7 +52,10 @@ def main():
             if a.sdxl_revision:
                 stage(ident,"concepts",[studio.ROOT/"tools/art.py","concepts",ident,"--out",out/"art","--revision",a.sdxl_revision],True)
                 stage(ident,"contact-sheets",[studio.ROOT/"tools/art.py","sheets",ident,"--out",out/"art"])
-            if a.art_only:continue
+            if a.art_only:
+                stage(ident,"materials",[studio.ROOT/"tools/material_candidates.py",ident,"--out",out/"materials"])
+                stage(ident,"sound-candidates",[studio.ROOT/"tools/sound_candidates.py",ident,"--out",out/"sounds"])
+                continue
             if a.profile=="cinematic":
                 stage(ident,"asset-audit",[studio.ROOT/"tools/produce.py","audit",ident,"--profile",a.profile])
             cmd=[studio.ROOT/"tools/produce.py","render",ident,"--out",out,"--godot",a.godot,"--profile",a.profile]
@@ -61,6 +64,7 @@ def main():
             stage(ident,"render",cmd,not a.smoke)
             name=ident+("-cinematic" if a.profile=="cinematic" else "")+("-smoke" if a.smoke else "")
             stage(ident,"accept",[studio.ROOT/"tools/acceptance.py",out/name]+(["--smoke"] if a.smoke else []))
+            stage(ident,"visual-evidence",[studio.ROOT/"tools/visual_review.py","extract",out/name])
     finally:lock.unlink()
 
 if __name__=="__main__":main()

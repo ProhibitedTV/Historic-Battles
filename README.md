@@ -48,3 +48,6 @@ Every episode receives its own output folder, audio/ and shots/ caches, preview.
 
 ## Historical art department
 See [Anubis art pipeline](docs/art-department.md) for episode-specific work orders, pinned offline SDXL concept generation, contact sheets and reviewed GLB intake. Cinematic camera, crowd and atmosphere components are available for authored scenes.
+
+## Anubis production queue
+See [dispatcher](docs/anubis.md), [mesh refinement](docs/mesh-production.md) and [materials and original audio candidates](docs/material-sound.md). The native Linux CI smoke test validates Godot PNG frames, H.264/AAC output, decoding and cleanup. It uses a 640×360 silent schematic preview; Forward+ photorealism is not yet verified.
