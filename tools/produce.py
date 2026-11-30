@@ -159,6 +159,13 @@ def render(args,data,work):
         frames=math.ceil((duration(audio)+0.5)*FPS)
         sec=frames/FPS
         clip=work/"shots"/(shot["id"]+".mp4")
+        bed=None
+        if shot.get("sound_bed"):
+            if args.profile!="cinematic": raise ValueError("Sound beds require cinematic asset review")
+            sound_path=studio.relative(shot["sound_bed"]).as_posix()
+            if sound_path not in asset_records or asset_records[sound_path]["role"]!="sound":
+                raise ValueError("Sound bed not approved: "+sound_path)
+            bed=engine/sound_path
         key=fingerprint([settings,shot,data["seed"],sha(audio),frames])
         if not valid(clip,key):
             frames_dir=work/"frames"/shot["id"]
@@ -178,10 +185,20 @@ def render(args,data,work):
             if not all(p.is_file() and p.stat().st_size>0 for p in expected) or len(list(frames_dir.glob("frame*.png")))!=frames:
                 raise RuntimeError("Godot frame count mismatch")
             tmp=clip.with_suffix(".tmp.mp4")
-            run([args.ffmpeg,"-nostdin","-v","error","-y","-framerate",str(FPS),"-start_number","0","-i",frames_dir/"frame%08d.png","-i",audio,"-map","0:v:0","-map","1:a:0",
-                 "-vf","scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
-                 "-af","apad","-t",f"{sec:.6f}","-r",str(FPS),"-c:v","libx264","-preset","fast",
-                 "-crf","19","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1",tmp])
+            encode=[args.ffmpeg,"-nostdin","-v","error","-y","-framerate",str(FPS),"-start_number","0","-i",frames_dir/"frame%08d.png","-i",audio]
+            if bed:
+                # Quiet ambience under narration; licensed source and gain require listening review.
+                encode+=["-stream_loop","-1","-i",bed,"-filter_complex",
+                    "[1:a]apad,atrim=duration="+str(sec)+",aformat=channel_layouts=mono[n];"
+                    "[2:a]aformat=channel_layouts=mono,volume=0.12,atrim=duration="+str(sec)+"[b];"
+                    "[n][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.9[m]",
+                    "-map","0:v:0","-map","[m]"]
+            else:
+                encode+=["-map","0:v:0","-map","1:a:0","-af","apad"]
+            encode+=["-vf","scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
+                     "-t",f"{sec:.6f}","-r",str(FPS),"-c:v","libx264","-preset","fast",
+                     "-crf","19","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-ac","1",tmp]
+            run(encode)
             meta=probe(args,tmp)
             if {s["codec_type"] for s in meta["streams"]}!={"audio","video"} or abs(float(meta["format"]["duration"])-sec)>0.15:
                 raise RuntimeError("Shot stream/duration validation failed")
