@@ -86,7 +86,8 @@ def garment_shell(body,arm,height,relaxed=False):
     return cloth,indices
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--relaxed-cloth",action="store_true");p.add_argument("--expressive-neutral",action="store_true");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--eyes",type=Path);p.add_argument("--relaxed-cloth",action="store_true");p.add_argument("--expressive-neutral",action="store_true");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if a.eyes and (not a.clothed or a.vat_out):p.error("Eyes require independent clothed full-detail candidate without VAT")
     if a.relaxed_cloth and not a.clothed:p.error("--relaxed-cloth requires --clothed")
     if a.expressive_neutral and not a.animated:p.error("--expressive-neutral requires --animated")
     if a.vat_out and not (a.animated and a.clothed):p.error("--vat-out requires --animated --clothed")
@@ -198,12 +199,19 @@ def main():
         if moved_clip<20 or closure>1e-5:raise ValueError("Native animation deformation/loop closure failed")
         animation_witness={"clip":action.name,"fps":30,"duration_seconds":2,"moved_vertices":moved_clip,"loop_closure_max_m":closure,"authored_motion_bones":sorted(motion),"expressive_neutral":a.expressive_neutral}
         scene.frame_set(1);print("NATIVE_ANIMATION_PASS",json.dumps(animation_witness),flush=True)
+    eye_obj=None;eye_witness=None
+    if a.eyes:
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        import blender_sourced_eyes
+        eye_obj,eye_witness=blender_sourced_eyes.build(a.eyes,arm,ground,height,verts)
+        print("NATIVE_SOURCED_EYES",json.dumps(eye_witness),flush=True)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
     bpy.ops.object.select_all(action="DESELECT");body.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
     if cloth:cloth.select_set(True)
+    if eye_obj:eye_obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()),export_format="GLB",use_selection=True,export_animations=a.animated)
-    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
+    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"eye_witness":eye_witness,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
     a.out.with_suffix(".json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
     if a.vat_out:
         sys.path.insert(0,str(Path(__file__).resolve().parent))
