@@ -1,27 +1,13 @@
 name: Populated woodland cinematic
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/populated-woodland.yml'
+      - 'engine/woodland_population.gd'
+      - 'engine/ambient_vat.gdshader'
+      - 'engine/vat_asset.gd'
+      - 'tools/woodland_population.py'
   workflow_dispatch:
-    inputs:
-      archive_id:
-        description: Existing sourced-cc0-human-core artifact ID
-        required: true
-        type: string
-      archive_sha:
-        description: Exact ZIP SHA-256
-        required: true
-        type: string
-      mid_vat_sha:
-        required: true
-        type: string
-      mid_sampling_sha:
-        required: true
-        type: string
-      distant_vat_sha:
-        required: true
-        type: string
-      distant_sampling_sha:
-        required: true
-        type: string
 permissions:
   contents: read
   actions: read
@@ -67,24 +53,27 @@ jobs:
       - name: Reuse sealed independent VAT representations
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE_ID: ${{ inputs.archive_id }}
-          ARCHIVE_SHA: ${{ inputs.archive_sha }}
-          MID_VAT: ${{ inputs.mid_vat_sha }}
-          MID_SAMPLING: ${{ inputs.mid_sampling_sha }}
-          DISTANT_VAT: ${{ inputs.distant_vat_sha }}
-          DISTANT_SAMPLING: ${{ inputs.distant_sampling_sha }}
+          ARCHIVE_ID: '15514939697'
+          ARCHIVE_SHA: 'f58305b09df4686289bbfb36f2a2bba133c12b4e64cc65842e05ebe338a6338d'
+          MID_VAT: '69a9f2e94b7e135467f7400109b2986ddecd0aa81e0800b628d6d163fcbc0d48'
+          MID_SAMPLING: '3b8c18e5ed0a4d6345b46b38b14c7b5e283d790d91c07e39dcce7be06575ce98'
+          DISTANT_VAT: '7797b6fe62839f5eb6b044da859e855a165da1634f64458f83b2a378083045f2'
+          DISTANT_SAMPLING: 'f7fa77d473d1f11b2ff8e813fb994555762e482073e3ef1ff77cf8c8afba2e17'
         run: |
           set -euo pipefail
           [[ "$ARCHIVE_ID" =~ ^[0-9]+$ && "$ARCHIVE_SHA" =~ ^[a-f0-9]{64}$ ]]
           curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE_ID/zip" -o "$RUNNER_TEMP/population.zip"
           echo "$ARCHIVE_SHA  $RUNNER_TEMP/population.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/population.zip" 'ambient-vat/*' 'distant-vat/*' -d "$RUNNER_TEMP/population"
+          unzip -q "$RUNNER_TEMP/population.zip" 'ambient-vat/*' 'distant-vat/*' 'mixed-crowd-1024/acceptance.json' 'distant-1024/acceptance.json' -d "$RUNNER_TEMP/population"
           python - <<'PY'
           import json,os,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])
           tiers={}
           for name,folder,env in (("mid","ambient-vat","MID"),("distant","distant-vat","DISTANT")):
               tiers[name]={"path":str(root/"population"/folder),"vat_sha256":os.environ[env+"_VAT"],"sampling_sha256":os.environ[env+"_SAMPLING"]}
+          for name,receipt in (("mid","mixed-crowd-1024"),("distant","distant-1024")):
+              r=json.loads((root/"population"/receipt/"acceptance.json").read_text())
+              assert r["source_vat_sha256"]==tiers[name]["vat_sha256"] and r["repeated_candidate_meshes"]==1024
           (root/"population.json").write_text(json.dumps({"schema":1,"tiers":tiers}))
           PY
       - name: Render actual populated woodland full-body angle

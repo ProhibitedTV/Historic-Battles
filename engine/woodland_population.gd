@@ -2,7 +2,7 @@ extends Node3D
 ## Neutral human presence in one camera study; no recovered positions or military staging.
 const TIERS = ["mid","distant"]
 const COUNTS = [12,24]
-const TRI_LIMITS = [1200,160]
+const TRI_LIMITS = [1127,147]
 var poses: Array = []
 var batches: Array = []
 var minima: Array[int] = [999,999]
@@ -28,11 +28,11 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 	rng.seed=seed+7943
 	var occupied: Array[Vector2]=[Vector2(hero.x,hero.z)]
 	for tier in range(2):
-		var asset: Dictionary=preload("res://vat_asset.gd").load_asset("res://population-"+TIERS[tier])
+		var asset: Dictionary=preload("res://vat_asset.gd").load_asset("res://population-"+TIERS[tier],true)
 		if asset.is_empty():return false
 		var metadata: Dictionary=asset["metadata"]
 		var triangles: int=int(metadata["triangles"])
-		if triangles>TRI_LIMITS[tier] or (tier==0 and triangles<=160):return false
+		if triangles!=TRI_LIMITS[tier]:return false
 		var mesh: Mesh=asset["mesh"]
 		var foot_offset := -mesh.get_aabb().position.y
 		if absf(foot_offset)>.35:return false

@@ -2,7 +2,7 @@
 import math,re,json
 from pathlib import Path
 import studio,vat
-TIERS={"mid":(12,161,1200),"distant":(24,1,160)}
+TIERS={"mid":(12,1127,1127),"distant":(24,147,147)}
 def verify_sources(config):
     spec=studio.read(config)
     if spec.get("schema")!=1 or set(spec.get("tiers",{}))!=set(TIERS):raise ValueError("Expected independent middle and distant source pins")
