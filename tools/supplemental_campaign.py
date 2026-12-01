@@ -17,10 +17,11 @@ def completed(folder,key):
     if r.get("key")!=key or r.get("files")!=inventory(folder):raise ValueError("Completed stage altered: "+str(folder))
     return True
 
-def stage(root,scratch,name,key,action):
+def stage(root,scratch,name,key,action,headroom=False):
     dest=root/name
     if completed(dest,key):
         print("REUSE",name,flush=True);return dest
+    if headroom and (shutil.disk_usage(scratch).free<4*1024**3 or shutil.disk_usage(root).free<8*1024**3):raise ValueError("Insufficient stage headroom: "+name)
     recovery=root/"recovery"
     def archive(path,prefix):
         if not path.exists():return
@@ -58,33 +59,20 @@ def run(a):
         for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic) if p]):
             if path==original or path in original.parents or original in path.parents:raise ValueError("Overlapping source/output")
     if shutil.disk_usage(scratch.parent).free<4*1024**3 or shutil.disk_usage(out.parent).free<8*1024**3:raise ValueError("Insufficient stage headroom")
-    if not shutil.which(a.blender):raise ValueError("Existing Blender required")
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
-        if not (source/"source.json").exists() and not a.acquire_human:raise ValueError("Pinned human source absent; explicitly authorize acquisition")
-        source_human.acquire(source)
-        plan={"revision":revision,"source":studio.digest(source/"source.json"),"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
+        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
         def key(name,extra=None):return produce.fingerprint([plan,name,extra])
-        def build(local):
-            local.mkdir()
-            env=os.environ.copy()
-            for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
-            fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"ambient-vat"],local/"blender.log",env)
-            stage_character.split(local/"clothed.glb",local/"staged")
-            vat.verify(local/"ambient-vat")
-            crowd.verify_foreground(local/"staged")
-        rig=stage(out,scratch,"character-assets",key("character-assets"),build)
-        staged=rig/"staged";v=rig/"ambient-vat"
+        def commission(root,scratch,name,key,action):return stage(root,scratch,name,key,action,headroom=True)
         errors={}
         def attempt(name,action):
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed before "+name)
             try:
-                if shutil.disk_usage(scratch).free<4*1024**3 or shutil.disk_usage(out).free<8*1024**3:raise ValueError("Insufficient stage headroom: "+name)
                 return action()
             except Exception as exc:
                 errors[name]=str(exc)
@@ -100,7 +88,7 @@ def run(a):
                 quality.verify(local/"survey-study.mp4",24,3840,2160)
                 report=studio.read(local/"acceptance.json")
                 if report["botanical_source"]!=botanical or report["botanical_native"]["instances"]!=700:raise ValueError("Incomplete botanical comparison")
-            return stage(out,scratch,"sourced-fern-woodland",key("sourced-fern-woodland",studio.digest(a.botanical/"source.json")),botanical_render)
+            return commission(out,scratch,"sourced-fern-woodland",key("sourced-fern-woodland",studio.digest(a.botanical/"source.json")),botanical_render)
         if a.botanical:attempt("sourced-fern-woodland",botanical_study)
         if a.photographic:
             def photographic_study():
@@ -110,77 +98,96 @@ def run(a):
                     preview.gpu_gate(c)
                     survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True)
                     quality.verify(local/"survey-study.mp4",24,3840,2160)
-                reference=stage(out,scratch,"photographic-baseline",key("photographic-baseline"),baseline)
+                reference=commission(out,scratch,"photographic-baseline",key("photographic-baseline"),baseline)
                 def alternative(local):
                     preview.gpu_gate(c)
                     survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,photographic=a.photographic)
                     photographic_review.compare(reference,local,a.photographic)
-                return stage(out,scratch,"photographic-woodland",key("photographic-woodland",records),alternative)
+                return commission(out,scratch,"photographic-woodland",key("photographic-woodland",records),alternative)
             attempt("photographic-woodland",photographic_study)
-        def portrait(local):
-            preview.gpu_gate(c)
-            survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged)
-            quality.verify(local/"survey-study.mp4",36,3840,2160)
-        portrait_path=attempt("woodland-portrait",lambda:stage(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait))
-        if a.lighting47 and portrait_path is not None:
-            import cinematic47_review
-            def lighting(local):
+        def build(local):
+            local.mkdir()
+            env=os.environ.copy()
+            for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+            fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"ambient-vat"],local/"blender.log",env)
+            stage_character.split(local/"clothed.glb",local/"staged")
+            vat.verify(local/"ambient-vat")
+            crowd.verify_foreground(local/"staged")
+        def acquire_character():
+            if not shutil.which(a.blender):raise ValueError("Existing Blender required")
+            if not (source/"source.json").exists() and not a.acquire_human:raise ValueError("Pinned human source absent; explicitly authorize acquisition")
+            source_human.acquire(source)
+            return commission(out,scratch,"character-assets",key("character-assets",studio.digest(source/"source.json")),build)
+        rig=attempt("character-assets",acquire_character)
+        if rig is not None:
+            staged=rig/"staged";v=rig/"ambient-vat"
+
+            def portrait(local):
                 preview.gpu_gate(c)
-                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged,cinematic47=True)
-                cinematic47_review.verify(local,36,3840,2160,True)
-                cinematic47_review.compare(portrait_path,local)
-            attempt("cinematic47-portrait",lambda:stage(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting))
-        elif a.lighting47:
-            errors["cinematic47-portrait"]="Baseline portrait unavailable"
-        if a.relaxed_portrait:
-            def build_relaxed(local):
-                local.mkdir()
-                env=os.environ.copy()
-                for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
-                fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"relaxed.glb","--animated","--clothed","--relaxed-cloth","--expressive-neutral"],local/"blender.log",env)
-                report=studio.read(local/"relaxed.json")
-                if not report["cloth_witness"]["relaxed_fold_candidate"] or not report["animation_witness"]["expressive_neutral"] or len(report["animation_witness"]["authored_motion_bones"])<7:raise ValueError("Missing relaxed character witnesses")
-                stage_character.split(local/"relaxed.glb",local/"staged")
-                crowd.verify_foreground(local/"staged")
-            relaxed=attempt("relaxed-character-assets",lambda:stage(out,scratch,"relaxed-character-assets",key("relaxed-character-assets"),build_relaxed))
-            if relaxed is not None:
-                alternate=relaxed/"staged"
-                def relaxed_portrait(local):
+                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged)
+                quality.verify(local/"survey-study.mp4",36,3840,2160)
+            portrait_path=attempt("woodland-portrait",lambda:commission(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait))
+            if a.lighting47 and portrait_path is not None:
+                import cinematic47_review
+                def lighting(local):
                     preview.gpu_gate(c)
-                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternate)
-                    quality.verify(local/"survey-study.mp4",36,3840,2160)
-                attempt("relaxed-woodland-portrait",lambda:stage(out,scratch,"relaxed-woodland-portrait",key("relaxed-woodland-portrait",studio.digest(alternate/"stage.json")),relaxed_portrait))
-        def population():
-            for count in (1024,10000):
-                if count>a.max_count:break
-                def render(local):
-                    preview.gpu_gate(c)
-                    result=crowd.run(v,local,c["godot"],count,1920,1080,16.0,c["ffmpeg"],foreground=staged)
-                    if result["repeated_candidate_meshes"]!=count:raise ValueError("Native crowd count mismatch")
-                target=stage(out,scratch,f"mixed-{count}",key(f"mixed-{count}",studio.digest(v/"vat.json")),render)
-                report=studio.read(target/"acceptance.json")
-                # Measured gate for the next experiment, not a production scene budget.
-                if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
-                    print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
-            if a.max_count==38720:
-                def distant_build(local):
+                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged,cinematic47=True)
+                    cinematic47_review.verify(local,36,3840,2160,True)
+                    cinematic47_review.compare(portrait_path,local)
+                attempt("cinematic47-portrait",lambda:commission(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting))
+            elif a.lighting47:
+                errors["cinematic47-portrait"]="Baseline portrait unavailable"
+            if a.relaxed_portrait:
+                def build_relaxed(local):
                     local.mkdir()
                     env=os.environ.copy()
                     for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
-                    fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
-                    if vat.verify(local/"distant-vat")["triangles"]!=147:raise ValueError("Distant representation differs from validated 147-triangle candidate")
-                distant=stage(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
-                def distant_render(local,count):
-                    preview.gpu_gate(c)
-                    return crowd.run(distant,local,c["godot"],count,1920,1080,32.0,c["ffmpeg"],foreground=staged)
-                # Independently verify each representation before increasing population.
-                for count in (1024,10000,38720):
-                    target=stage(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
+                    fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"relaxed.glb","--animated","--clothed","--relaxed-cloth","--expressive-neutral"],local/"blender.log",env)
+                    report=studio.read(local/"relaxed.json")
+                    if not report["cloth_witness"]["relaxed_fold_candidate"] or not report["animation_witness"]["expressive_neutral"] or len(report["animation_witness"]["authored_motion_bones"])<7:raise ValueError("Missing relaxed character witnesses")
+                    stage_character.split(local/"relaxed.glb",local/"staged")
+                    crowd.verify_foreground(local/"staged")
+                relaxed=attempt("relaxed-character-assets",lambda:commission(out,scratch,"relaxed-character-assets",key("relaxed-character-assets"),build_relaxed))
+                if relaxed is not None:
+                    alternate=relaxed/"staged"
+                    def relaxed_portrait(local):
+                        preview.gpu_gate(c)
+                        survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternate)
+                        quality.verify(local/"survey-study.mp4",36,3840,2160)
+                    attempt("relaxed-woodland-portrait",lambda:commission(out,scratch,"relaxed-woodland-portrait",key("relaxed-woodland-portrait",studio.digest(alternate/"stage.json")),relaxed_portrait))
+            def population():
+                for count in (1024,10000):
+                    if count>a.max_count:break
+                    def render(local):
+                        preview.gpu_gate(c)
+                        result=crowd.run(v,local,c["godot"],count,1920,1080,16.0,c["ffmpeg"],foreground=staged)
+                        if result["repeated_candidate_meshes"]!=count:raise ValueError("Native crowd count mismatch")
+                    target=commission(out,scratch,f"mixed-{count}",key(f"mixed-{count}",studio.digest(v/"vat.json")),render)
                     report=studio.read(target/"acceptance.json")
-                    if report["asset_triangle_inventory"]!=count*147:raise ValueError("Distant budget witness mismatch")
-                    if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
-                        print("Distant escalation withheld by measured headroom",flush=True);break
-        attempt("population",population)
+                    # Measured gate for the next experiment, not a production scene budget.
+                    if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                        print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
+                if a.max_count==38720:
+                    def distant_build(local):
+                        local.mkdir()
+                        env=os.environ.copy()
+                        for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+                        fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
+                        if vat.verify(local/"distant-vat")["triangles"]!=147:raise ValueError("Distant representation differs from validated 147-triangle candidate")
+                    distant=commission(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
+                    def distant_render(local,count):
+                        preview.gpu_gate(c)
+                        return crowd.run(distant,local,c["godot"],count,1920,1080,32.0,c["ffmpeg"],foreground=staged)
+                    # Independently verify each representation before increasing population.
+                    for count in (1024,10000,38720):
+                        target=commission(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
+                        report=studio.read(target/"acceptance.json")
+                        if report["asset_triangle_inventory"]!=count*147:raise ValueError("Distant budget witness mismatch")
+                        if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                            print("Distant escalation withheld by measured headroom",flush=True);break
+            attempt("population",population)
+        else:
+            errors['character-dependent-stages']='Character source/build unavailable; woodland studies retained'
         produce.write_json(out/"stage-failures.json",errors)
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed during supplemental campaign")
         produce.write_json(out/"complete.json",{"revision":revision,"stages":[p.name for p in out.iterdir() if p.is_dir() and (p/"stage-complete.json").exists()],"historical_approved":False,"publication_approved":False,"optional_failures":errors,"state":"partial-candidate" if errors else "complete-candidate"})
