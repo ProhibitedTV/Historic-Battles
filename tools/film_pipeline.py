@@ -157,7 +157,7 @@ def main():
             log("passed","already-complete");print("CANDIDATE FILM:",work/"film.mp4");return
         produce.write_json(work/"job-status.json",{"state":"running","publication_approved":False})
         stage("photographic-maps","gis_python","source_materials.py",["--out",work/"sourced","--download"])
-        stage("woodland-geometry","gis_python","forest_candidates.py",["--out",work/"forest","--bark",work/"sourced"/"tree-bark"])
+        stage("woodland-geometry","gis_python","forest_candidates.py",["--out",work/"forest","--count","6","--leaf-count","1800","--bark",work/"sourced"/"tree-bark"])
         stage("ambience","gis_python","sound_candidates.py",[EPISODE,"--out",work/"sounds","--seconds","45"])
         survey=work/"survey"
         if not (survey/"overview"/"terrain.json").exists():stage("survey","gis_python","official_survey_fixture.py",["--out",survey])

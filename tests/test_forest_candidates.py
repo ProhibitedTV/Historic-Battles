@@ -1,4 +1,4 @@
-import sys,tempfile,unittest
+import sys,tempfile,unittest,math
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import forest_candidates,studio,art
@@ -16,3 +16,11 @@ class ForestTests(unittest.TestCase):
         for s in (wood,leaves):
             self.assertEqual(len(s.p),len(s.uv))
         self.assertGreater(max(v[1] for v in wood.uv),1)
+    def test_smooth_radial_normals_and_curved_leaf_blades(self):
+        wood,leaves=forest_candidates.tree(308,10,100)
+        self.assertEqual(len(leaves.p),100*6*3)
+        self.assertEqual(len(leaves.n),len(leaves.p))
+        self.assertNotEqual(wood.n[0],wood.n[1])
+        for n in wood.n+leaves.n:
+            self.assertAlmostEqual(sum(v*v for v in n),1.0,places=6)
+        self.assertEqual(len(set(leaves.p[:18])),7)

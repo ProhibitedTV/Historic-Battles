@@ -49,7 +49,7 @@ jobs:
       - name: Acquire photographic soil and bark
         run: python tools/source_materials.py --out "$RUNNER_TEMP/official-survey/scans" --download
       - name: Generate scanned bark tree candidates
-        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/official-survey/scan-trees" --leaf-count 1200 --bark "$RUNNER_TEMP/official-survey/scans/tree-bark"
+        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/official-survey/scan-trees" --count 6 --leaf-count 1800 --bark "$RUNNER_TEMP/official-survey/scans/tree-bark"
       - name: Native extended labeled pilot shot
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/pilot-shot" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 24 --width 1920 --height 1080 --view 2 --enhanced
       - name: Native UHD pixel acceptance (short study)
