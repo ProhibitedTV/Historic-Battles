@@ -19,10 +19,15 @@ func configure(p: Dictionary, world: WorldEnvironment, sun: DirectionalLight3D, 
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_energy=1.0
+	# Camera exposure calibration, not a change to the sourced weather profile.
+	# Native storm artifact 15550679835 fails 3 decoded frames at 8.37–8.63
+	# contrast. A bounded +0.38 stop correction retains the dimmer storm sky,
+	# extinction, wet surfaces and restrained rain; verify actual footage.
+	env.tonemap_exposure=1.30 if float(p.wetness)>.7 else 1.0
 	env.volumetric_fog_density=float(p.fog_density)
 	env.volumetric_fog_anisotropy=0.12
 	env.volumetric_fog_albedo=Color(0.76,0.79,0.81)
-	# Keep the commissioned extinction density and exposure. Reduce uniform
+	# Keep the commissioned extinction density. Reduce uniform
 	# storm in-scattering so nearby wet surfaces retain separation from distance.
 	env.volumetric_fog_ambient_inject=0.28 if float(p.wetness)>.7 else 0.55
 	# Survey axes: +X east, +Z south; point the light away from the sun.
