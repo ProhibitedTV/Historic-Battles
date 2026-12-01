@@ -76,7 +76,14 @@ def stage_tree(source,dest,texture_dir):
     dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
     return True
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None,photographic=None,diversity=None,natural_groves=False,historical_weather=None,historical_bounce=None):
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None,photographic=None,diversity=None,natural_groves=False,historical_weather=None,historical_bounce=None,sky_review=False,panorama=None):
+    if (sky_review or panorama) and (not historical_weather or width<1920 or character or cinematic47 or historical_bounce):raise ValueError("Photographic sky requires isolated native woodland weather comparison")
+    if panorama and not sky_review:raise ValueError("Photographic sky requires explicit review")
+    sky_source=None
+    if panorama:
+        import source_skies
+        sky_source=source_skies.verify(panorama,"overcast_soil_puresky")
+        if historical_weather!="overcast":raise ValueError("First sky source commissioned for overcast only")
     if historical_bounce not in (None,'off','on','no-occlusion') or (historical_bounce and (not historical_weather or width<1920 or character or cinematic47)):raise ValueError('Historical bounce requires a matched cinema woodland weather study')
     weather_profile=None
     if historical_weather:
@@ -89,7 +96,7 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
     if cinematic47:
         if not enhanced or width<1920:raise ValueError("Cinematic 4.7 comparison requires enhanced native cinema")
         warmup=64
-    if historical_bounce:warmup=64
+    if historical_bounce or sky_review:warmup=64
     capture_count=frames_count+warmup
     out.parent.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(out.parent).free<max(2*1024**3,capture_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
@@ -310,6 +317,13 @@ far = 300.0
         if weather_profile:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nhistorical_weather = '+json.dumps(weather_profile["render"],separators=(",",":")))
             scene=scene.replace('MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY','MODERN SURVEY / ILLUSTRATIVE HISTORICAL WEATHER')
+        if sky_review:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nhistorical_sky_review = true')
+            if sky_source:
+                shutil.copyfile(panorama/"sky.hdr",project/"historical-sky.hdr")
+                if studio.digest(project/"historical-sky.hdr")!=sky_source["sha256"]:raise ValueError("Staged sky changed")
+                scene+= ""
+                scene=scene.replace('historical_sky_review = true','historical_sky_review = true\nhistorical_sky_path = "res://historical-sky.hdr"')
         if historical_bounce:scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nhistorical_bounce = '+json.dumps(historical_bounce))
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
@@ -440,15 +454,19 @@ far = 300.0
         if grove_native and (grove_native["instances"]!=177 or grove_native["nearest_min_m"]<2.65 or grove_native["nearest_p90_m"]-grove_native["nearest_p10_m"]<1):raise ValueError("Invalid native grove distribution")
         weather_native=native_record("NATIVE_HISTORICAL_WEATHER") if weather_profile else None
         if weather_profile:
-            hw.validate_native(weather_profile,weather_native)
+            hw.validate_native(weather_profile,weather_native,panorama=sky_source is not None)
             if character_record:
                 wet=native_record("NATIVE_WET_CHARACTER")
                 if wet.get("cloth_surfaces")!=1 or wet.get("eyes_unchanged") is not True or abs(wet.get("wetness",0)-weather_profile["render"]["wetness"])>.001 or (character_record.get("hair_witness") and wet.get("hair_surfaces")!=4):raise ValueError("Incomplete wet full-detail character")
                 weather_native["character_materials"]=wet
         bounce_native=native_record("NATIVE_HISTORICAL_BOUNCE") if historical_bounce else None
         if bounce_native and (bounce_native["enabled"]!=(historical_bounce!="off") or bounce_native["occlusion"]!=(historical_bounce!="no-occlusion") or bounce_native["static_meshes"]<9 or bounce_native["static_batches"]<1):raise ValueError("Incomplete historical bounce witness")
-        report={"historical_bounce":bounce_native,"historical_weather":weather_profile,"historical_weather_native":weather_native,"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
+        sky_native=native_record("NATIVE_HISTORICAL_SKY") if sky_review else None
+        if sky_review:
+            import woodland_sky_review
+            woodland_sky_review.validate_sky(sky_native,sky_source,weather_profile)
+        report={"historical_sky":sky_native,"historical_sky_source":sky_source,"historical_bounce":bounce_native,"historical_weather":weather_profile,"historical_weather_native":weather_native,"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);p.add_argument("--cinematic47",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--natural-groves",action="store_true");p.add_argument("--diversity",type=Path);p.add_argument("--photographic",type=Path);p.add_argument("--historical-weather",choices=("overcast","storm"));p.add_argument("--historical-bounce",choices=("off","on","no-occlusion"));a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None,cinematic47=a.cinematic47,botanical=a.botanical.resolve() if a.botanical else None,photographic=a.photographic.resolve() if a.photographic else None,diversity=a.diversity.resolve() if a.diversity else None,natural_groves=a.natural_groves,historical_weather=a.historical_weather,historical_bounce=a.historical_bounce)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);p.add_argument("--cinematic47",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--natural-groves",action="store_true");p.add_argument("--diversity",type=Path);p.add_argument("--photographic",type=Path);p.add_argument("--historical-weather",choices=("overcast","storm"));p.add_argument("--historical-bounce",choices=("off","on","no-occlusion"));p.add_argument("--sky-review",action="store_true");p.add_argument("--panorama",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None,cinematic47=a.cinematic47,botanical=a.botanical.resolve() if a.botanical else None,photographic=a.photographic.resolve() if a.photographic else None,diversity=a.diversity.resolve() if a.diversity else None,natural_groves=a.natural_groves,historical_weather=a.historical_weather,historical_bounce=a.historical_bounce,sky_review=a.sky_review,panorama=a.panorama.resolve() if a.panorama else None)
