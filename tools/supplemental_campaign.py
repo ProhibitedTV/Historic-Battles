@@ -65,7 +65,7 @@ def run(a):
     out=a.out.resolve();scratch=a.scratch.resolve();source=a.source.resolve()
     if out==scratch or out in scratch.parents or scratch in out.parents:raise ValueError("Separate archive and scratch")
     for path in (out,scratch):
-        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic,a.eyes,a.diversity) if p]):
+        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic,a.eyes,a.diversity,a.raw_delivery) if p]):
             if path==original or path in original.parents or original in path.parents:raise ValueError("Overlapping source/output")
     if shutil.disk_usage(scratch.parent).free<4*1024**3 or shutil.disk_usage(out.parent).free<8*1024**3:raise ValueError("Insufficient stage headroom")
     lock=Path.home()/".historic-battles-anubis.lock"
@@ -233,6 +233,7 @@ def run(a):
                     if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
                         errors["mixed-10000"]="Withheld by 1024 native headroom gate" if a.max_count>=10000 else "1024 headroom limit exceeded"
                         print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
+            def distant_population():
                 if a.max_count==38720:
                     def distant_build(local):
                         local.mkdir()
@@ -252,7 +253,8 @@ def run(a):
                         if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
                             errors["distant-escalation"]="Withheld after "+str(count)+" instances by native headroom gate"
                             print("Distant escalation withheld by measured headroom",flush=True);break
-            attempt("population",population)
+            attempt("mixed-population",population)
+            if a.max_count==38720:attempt("distant-population",distant_population)
         else:
             errors['character-dependent-stages']='Character source/build unavailable; woodland studies retained'
         produce.write_json(out/"stage-failures.json",errors)
@@ -262,12 +264,22 @@ def run(a):
         if out.exists():produce.write_json(out/"failure.json",{"error":str(exc),"preview_preserved":True})
         raise
     finally:lock.unlink()
+    if a.raw_delivery:
+        try:
+            import raw_capture_after_preview
+            pin=studio.read(studio.ROOT/"experimental/raw_capture/windows-delivery-commission.json")
+            delivery=a.raw_delivery.resolve()
+            raw_capture_after_preview.run(argparse.Namespace(config=a.config,campaign=a.campaign,out=out/"raw-experiment",scratch=scratch/"raw-experiment",library=delivery/pin["library"],delivery=delivery/"delivery.json",library_sha256=pin["library_sha256"],idle_confirmed=True))
+            produce.write_json(out/"raw-experiment-status.json",{"state":"complete-candidate","production_approved":False})
+        except Exception as exc:
+            produce.write_json(out/"raw-experiment-status.json",{"state":"withheld","error":str(exc),"production_approved":False})
+            print("OPTIONAL RAW EXPERIMENT WITHHELD",str(exc),flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--diversity",type=Path);p.add_argument("--acquire-diversity",action="store_true");p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    p.add_argument("--raw-delivery",type=Path);p.add_argument("--diversity",type=Path);p.add_argument("--acquire-diversity",action="store_true");p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     a=p.parse_args()
     if a.strand_hair and not a.eyes:p.error("--strand-hair requires --eyes source")
     run(a)
