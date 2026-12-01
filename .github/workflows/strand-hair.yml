@@ -5,6 +5,7 @@ on:
       - 'tools/blender_strand_hair.py'
       - 'tools/blender_eyelid_fit.py'
       - 'tools/blender_facial_pigmentation.py'
+      - 'tools/blender_brow_fibers.py'
       - 'tools/character_fixture.py'
       - 'engine/character_study.gd'
       - '.github/workflows/strand-hair.yml'

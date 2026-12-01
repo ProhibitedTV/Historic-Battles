@@ -37,6 +37,11 @@ def garment_shell(body,arm,height,relaxed=False):
     if len(indices)<500:raise ValueError("Insufficient garment coverage")
     index={v:i for i,v in enumerate(indices)}
     coords=[]
+    edge_counts={}
+    for p in selected:
+        for edge in p.edge_keys:edge_counts[edge]=edge_counts.get(edge,0)+1
+    neckline={i for edge,n in edge_counts.items() if n==1 for i in edge if mesh.vertices[i].co.z>.80*height and abs(mesh.vertices[i].co.x)<.15*height}
+    if relaxed and not neckline:raise ValueError("Missing relaxed neckline boundary")
     for i in indices:
         v=mesh.vertices[i];n=v.normal.normalized()
         if n.length<.9:raise ValueError("Invalid cloth source normal")
@@ -52,6 +57,10 @@ def garment_shell(body,arm,height,relaxed=False):
             angle=math.atan2(v.co.y,v.co.x)
             fold=(.5+.5*math.cos(angle*8+z*3))**2
             ease+=central*(1-.82*belt)*(.012+.035*skirt+.018*torso)*(.55+.45*fold)
+        if relaxed and neckline:
+            distance=min((v.co-mesh.vertices[j].co).length for j in neckline)
+            blend=max(0.0,min(1.0,distance/.045));blend=blend*blend*(3-2*blend)
+            ease=.012+(ease-.012)*blend
         coords.append(v.co+n*ease)
     cloth_mesh=bpy.data.meshes.new("FittedClothStudy")
     cloth_mesh.from_pydata(coords,[],[[index[i] for i in p.vertices] for p in selected]);cloth_mesh.update()
@@ -215,19 +224,23 @@ def main():
         import blender_strand_hair
         hair_obj,hair_witness=blender_strand_hair.build(body,arm,height)
         print("NATIVE_STRAND_HAIR",json.dumps(hair_witness),flush=True)
-    pigmentation=None
+    pigmentation=None;brow_obj=None;brow_witness=None
     if a.strand_hair and a.eyes:
         import blender_facial_pigmentation
         pigmentation=blender_facial_pigmentation.apply(body,arm,height)
         print("NATIVE_FACIAL_PIGMENTATION",json.dumps(pigmentation),flush=True)
+        import blender_brow_fibers
+        brow_obj,brow_witness=blender_brow_fibers.build(body,arm)
+        print("NATIVE_BROW_FIBERS",json.dumps(brow_witness),flush=True)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
     bpy.ops.object.select_all(action="DESELECT");body.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
     if cloth:cloth.select_set(True)
     if eye_obj:eye_obj.select_set(True)
     if hair_obj:hair_obj.select_set(True)
+    if brow_obj:brow_obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()),export_format="GLB",use_selection=True,export_animations=a.animated)
-    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"eye_witness":eye_witness,"hair_witness":hair_witness,"facial_pigmentation":pigmentation,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
+    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"eye_witness":eye_witness,"hair_witness":hair_witness,"facial_pigmentation":pigmentation,"brow_witness":brow_witness,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
     a.out.with_suffix(".json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
     if a.vat_out:
         sys.path.insert(0,str(Path(__file__).resolve().parent))

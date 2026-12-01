@@ -14,6 +14,7 @@ extends Node3D
 @export var candidate_tree_count := 100
 @export var view_preset := 0
 @export var enhanced_woodland := false
+@export var natural_groves := false
 @export var cinematic47 := false
 @export var sourced_fern_scene: PackedScene
 @export var diversity_scenes: Array[PackedScene] = []
@@ -208,7 +209,9 @@ func scatter() -> void:
 		return
 	var accepted: Array[Vector2] = []
 	var batches := {}
-	for i in range(candidate_tree_count):
+	var grove = preload("res://grove_distribution.gd").new(seed_value)
+	for i in range(candidate_tree_count if not natural_groves else 2200):
+		if natural_groves and accepted.size()==177:break
 		var u := rng.randf_range(0.02,0.98)
 		var v := rng.randf_range(0.02,0.98)
 		var pixel := mask.get_pixel(int(u*(mask.get_width()-1)),int(v*(mask.get_height()-1)))
@@ -219,9 +222,11 @@ func scatter() -> void:
 		var start := Vector2(surface.x0+0.25*(surface.cols-1),surface.z0+0.75*(surface.rows-1))
 		var finish := Vector2(surface.x0+0.75*(surface.cols-1),surface.z0+0.56*(surface.rows-1))
 		if point.distance_to(Geometry2D.get_closest_point_to_segment(point,start,finish)) < 7.0: continue
+		if natural_groves and rng.randf()>grove.density(point):continue
 		var crowded := false
 		for old in accepted:
-			if point.distance_squared_to(old)<16.0:
+			var separation: float=maxf(grove.spacing(point),grove.spacing(old)) if natural_groves else 4.0
+			if point.distance_squared_to(old)<separation*separation:
 				crowded = true
 				break
 		if crowded: continue
@@ -274,6 +279,12 @@ func scatter() -> void:
 			fail("Standing forest batch transform mismatch")
 			return
 		print("NATIVE_TREE_BATCHES ",JSON.stringify({"instances":placed,"batches":batches.size(),"variants":reviewed_tree_meshes.size(),"cell_m":64,"maximum_transform_error":max_error,"full_mesh":true}))
+	if natural_groves:
+		var receipt: Dictionary=grove.summarize(accepted,Vector2(surface.x0,surface.z0))
+		if accepted.size()!=177 or receipt.get("nearest_min_m",0)<2.65 or receipt.get("nearest_p90_m",0)-receipt.get("nearest_p10_m",0)<1.0:
+			fail("Incomplete organic grove geometry distribution")
+			return
+		print("NATIVE_GROVE_DISTRIBUTION ",JSON.stringify(receipt))
 	print("SURVEY_TREE_INSTANCES ",accepted.size())
 	if allow_candidate_vegetation and accepted.size()<8:
 		fail("Insufficient native tree placement witnesses")

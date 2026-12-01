@@ -1,0 +1,3 @@
+# Geometric eyebrow and neckline candidate
+
+Actual native pigmentation artifact 15525976886 improved brow/lip definition but still shows painted-looking brows, visible scalp and sharp raised neckline spikes. Add 640 tapered eyebrow fibers (20480 triangles) ray-projected onto the actual rest face and weighted to the head. Preserve the separate 9000 scalp strands and all eye geometry. Reduce relaxed cloth normal offset near the actual upper-neck boundary to 12mm with 45mm smooth falloff; retain original vertex correspondence and weights. Existing relaxed clearance checks still apply. Native geometry evidence and visual review pending. No changes to default distant cloth generation.

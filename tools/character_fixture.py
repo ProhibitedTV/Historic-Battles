@@ -78,6 +78,7 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         if record.get("eyes") and ("CHARACTER_SOURCED_EYES_BOUND 1" not in stdout or "CHARACTER_EYE_SOURCE_ALPHA_BOUND 0.5" not in stdout):raise ValueError("Missing native source-alpha eye binding")
         if record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin maps")
         if record.get("facial_pigmentation") and "CHARACTER_FACIAL_PIGMENT_BOUND " not in stdout:raise ValueError("Missing native facial pigmentation")
+        if record.get("brow_witness") and "CHARACTER_BROW_FIBERS_BOUND "+str(record["brow_witness"]["triangles"]) not in stdout:raise ValueError("Missing native geometric eyebrow witness")
         if record.get("hair_witness"):
             witnesses=[json.loads(l.split("CHARACTER_STRAND_HAIR_BOUND ",1)[1]) for l in stdout.splitlines() if "CHARACTER_STRAND_HAIR_BOUND " in l]
             if witnesses!=[{"surfaces":4,"triangles":record["hair_witness"]["triangles"]}]:raise ValueError("Missing full native hair geometry witness")

@@ -17,6 +17,7 @@ func _ready() -> void:
 	var bound := 0
 	var hair_surfaces := 0
 	var hair_triangles := 0
+	var brow_triangles := 0
 	var eyes_bound := 0
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
@@ -54,6 +55,11 @@ func _ready() -> void:
 				eye.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				mesh.set_surface_override_material(i,eye)
 				eyes_bound+=1
+			elif original != null and original.resource_name.contains("Anatomical eyebrow fibers"):
+				var arrays := mesh.mesh.surface_get_arrays(i)
+				var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+				var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+				brow_triangles+=floori(float(indices.size() if not indices.is_empty() else vertices.size())/3.0)
 			elif original != null and original.resource_name.contains("Strand hair fiber"):
 				hair_surfaces+=1
 				var arrays := mesh.mesh.surface_get_arrays(i)
@@ -94,6 +100,8 @@ func _ready() -> void:
 			fail("Expected single bilateral eye material")
 			return
 		print("CHARACTER_SOURCED_EYES_BOUND ",eyes_bound)
+	if brow_triangles>0:
+		print("CHARACTER_BROW_FIBERS_BOUND ",brow_triangles)
 	if hair_surfaces>0:
 		print("CHARACTER_STRAND_HAIR_BOUND ",JSON.stringify({"surfaces":hair_surfaces,"triangles":hair_triangles}))
 	if bound != 1:
