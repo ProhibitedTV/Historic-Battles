@@ -59,7 +59,7 @@ def main():
             dit,lm,Params,Config,generate=models
             backend.gpu_guard()
             with tempfile.TemporaryDirectory(dir=out) as temp:
-                params=Params(task_type="text2music",caption=brief["direction"]+" "+cue["direction"],lyrics="[Instrumental]",instrumental=True,thinking=True,bpm=cue["bpm"],keyscale=cue["key"],timesignature="4",duration=cue["seconds"],seed=spec["seed"],inference_steps=profile["steps"],guidance_scale=profile["guidance"],shift=3.0)
+                params=Params(task_type="text2music",caption=score.generation_direction(brief,cue),lyrics="[Instrumental]",instrumental=True,thinking=True,bpm=cue["bpm"],keyscale=cue["key"],timesignature="4",duration=cue["seconds"],seed=spec["seed"],inference_steps=profile["steps"],guidance_scale=profile["guidance"],shift=3.0)
                 config=Config(batch_size=1,use_random_seed=False,seeds=[spec["seed"]],audio_format=backend.source_format(a.profile))
                 result=generate(dit,lm,params,config,save_dir=temp)
                 if not result.success or len(result.audios)!=1:raise RuntimeError("ACE-Step generation failed")

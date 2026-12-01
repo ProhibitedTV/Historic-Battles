@@ -4,8 +4,8 @@
   "target_lufs": -32,
   "period": "Early Roman Empire, 9 CE",
   "culture": "Roman Mediterranean and early imperial Germania",
-  "direction": "Original instrumental documentary underscore, sparse plucked lyre/kithara-like strings, soft tibia-like double reed, restrained occasional hand percussion. Gentle, spacious acoustic sound, no vocals, modern synths, epic orchestra, or cinematic impacts. Avoid stereotyped Viking music.",
-  "uncertainty": "Roman instrument types are attested; Germanic musical practice and specific melodies are uncertain. Northern woodland atmosphere is an editorial mood, not a reconstructed Germanic repertoire.",
+  "direction": "Original instrumental documentary underscore using a small early Roman-inspired acoustic ensemble. Sparse single melodic lines, plucked lyre/kithara-like strings, soft tibia-like double reed and occasional restrained hand percussion. Natural attacks, breath and decay; spacious pauses and little accompaniment. No modern orchestra, symphonic strings, piano, guitars, synthesizers, cinematic impacts, modern drum kit, trailer crescendos, vocals or medieval/Viking fantasy.",
+  "uncertainty": "Roman instrument types are attested; Germanic musical practice and specific melodies are uncertain. Northern woodland atmosphere is an editorial mood, not a reconstructed Germanic repertoire. The melody, tuning, tempo and arrangement are modern editorial choices; do not represent them as surviving music of 9 CE or as attested Germanic practice.",
   "sources": [
     {
       "title": "Metropolitan Museum of Art: Accompaniment to Daily Life: The Syrian Tibia",
@@ -21,7 +21,7 @@
       "id": "frontier-suite",
       "seconds": 240,
       "bpm": 64,
-      "key": "D minor",
+      "key": "",
       "seed": 40901,
       "direction": "Sparse acoustic lyre-like plucking, soft reed textures, spacious pauses; establish an original recurring motif."
     },
@@ -29,7 +29,7 @@
       "id": "human-suite",
       "seconds": 270,
       "bpm": 60,
-      "key": "D minor",
+      "key": "",
       "seed": 40902,
       "direction": "Restrained original acoustic variation of the musical palette; subdued reflective character and very sparse percussion."
     },
@@ -37,7 +37,7 @@
       "id": "somber-suite",
       "seconds": 270,
       "bpm": 56,
-      "key": "D minor",
+      "key": "",
       "seed": 40903,
       "direction": "Somber restrained plucked strings and breathy reed-like tones; no dramatic impacts; allow environmental sound and quiet."
     },
@@ -45,10 +45,33 @@
       "id": "reflection-suite",
       "seconds": 240,
       "bpm": 60,
-      "key": "D minor",
+      "key": "",
       "seed": 40904,
       "direction": "Quiet concluding acoustic instrumental, reflective and unhurried, no triumphant ending."
     }
   ],
-  "edit_note": "1020 seconds of candidate cues for the provisional 985 second film. Human edit and rights review must assemble a continuous full-length master; no forced looping or automatic approval. Actual model duration limits need validation."
+  "edit_note": "1020 seconds of candidate cues for the provisional 985 second film. Human edit and rights review must assemble a continuous full-length master; no forced looping or automatic approval. Actual model duration limits need validation.",
+  "historical_review": {
+    "palette": [
+      "lyre/kithara-like plucked strings",
+      "tibia-like double reed",
+      "restrained acoustic hand percussion"
+    ],
+    "composition": "Prefer a single melodic line, occasional drone or sparse accompaniment; avoid functional major/minor chord progressions, equal-tempered keyboard sound and modern orchestration. No claim of exact ancient tuning.",
+    "forbidden": [
+      "modern orchestra and symphonic strings",
+      "piano and modern guitar",
+      "synthesizers and electronic bass",
+      "modern drums and cinematic impacts",
+      "medieval or Viking fantasy clichés",
+      "vocals"
+    ],
+    "required_checks": [
+      "listened_to_entire_master",
+      "period_palette_plausible",
+      "no_anachronistic_instruments_or_production",
+      "no_modern_functional_harmony",
+      "uncertainty_disclosed"
+    ]
+  }
 }

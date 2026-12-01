@@ -4,7 +4,7 @@ Each battle owns a score brief with period, culture, research links, uncertainty
 
 ```powershell
 python tools/score.py plan 009-teutoburg-forest
-python tools/score.py approve 009-teutoburg-forest --file D:\reviewed\frontier-suite.wav --reviewer "Reviewer" --notes "Actual listening and cultural review" --rights "Exact model/output commercial rights evidence" --origin "Original score, documented checkpoint and take"
+python tools/score.py approve 009-teutoburg-forest --file D:\reviewed\frontier-suite.wav --reviewer "Reviewer" --notes "Actual listening and cultural review" --rights "Exact model/output commercial rights evidence" --origin "Original score, documented checkpoint and take" --historical-review D:\reviewed\period-review.json
 python tools/score.py verify 009-teutoburg-forest
 ```
 
@@ -18,3 +18,11 @@ python tools/generate_score.py 009-teutoburg-forest --out /mnt/z/Historic-Battle
 ```
 
 Without --launch this prints the brief only. Candidate generation is not native validated in this repo. Review the exact score and rights before selecting it. 180 seconds is the initial pilot target, not a restriction on mature episodes; adjust briefs and generate longer original suites to cover final narration.
+
+## Teutoburg period-authenticity gate
+
+The Teutoburg brief restricts the acoustic palette and excludes modern orchestration, electronic production, modern functional harmony, and fantasy clichés. The key field is intentionally blank rather than forcing a modern major/minor key. BPM remains an editorial pacing hint, not evidence of historical tempo. The generation prompt includes the structured palette, composition constraints and exclusions. These are original historically informed candidates, not transcriptions of surviving music.
+
+Before approval, a human reviewer must listen to the entire proposed master, confirm that the audible instrumentation and production are plausible, reject anachronistic elements and modern functional harmony, and disclose uncertainty. Supply a JSON file with `brief_sha256` (hash of the exact episode audio/score.json), `sha256` (hash of the exact WAV), `reviewer` (same as --reviewer), `notes` (specific listening observations), and `checks` containing each exact key from historical_review.required_checks with a JSON boolean true. Never fill these automatically or treat a prompt or audio fingerprint as proof of authenticity. Replacing either source invalidates approval. Reject and regenerate unsuitable takes; rights review is separate and mandatory.
+
+This gate does not interrupt an already-running pinned job. Preserve existing candidates as review material; a changed brief requires a new score job namespace. Other episodes retain their provisional briefs pending their own period-specific research and adoption of this policy.
