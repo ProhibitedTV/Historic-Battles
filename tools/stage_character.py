@@ -72,6 +72,11 @@ def split(source,out):
         (out/"eyes.png").write_bytes(eye_png)
         result["eyes"]={"sha256":studio.digest(out/"eyes.png"),"material":eye_material,"source_witness":report["eye_witness"]}
     if report.get("hair_witness"):result["hair_witness"]=report["hair_witness"]
+    if report.get("facial_pigmentation"):
+        colored=[p for m in doc["meshes"] for p in m["primitives"] if "Neutral anatomical" in doc["materials"][p["material"]]["name"] and "COLOR_0" in p["attributes"]]
+        if len(colored)!=1:raise ValueError("Missing exported facial vertex pigmentation")
+        result["facial_pigmentation"]=report["facial_pigmentation"]
+    if report.get("brow_witness"):result["brow_witness"]=report["brow_witness"]
     result["skin_microdetail"]=skin_microdetail.write(out)
     produce.write_json(out/"stage.json",result);return result
 

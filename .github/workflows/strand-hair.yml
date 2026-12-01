@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'tools/blender_strand_hair.py'
+      - 'tools/blender_eyelid_fit.py'
+      - 'tools/blender_facial_pigmentation.py'
+      - 'tools/blender_brow_fibers.py'
+      - 'tools/character_fixture.py'
+      - 'engine/character_study.gd'
       - '.github/workflows/strand-hair.yml'
   workflow_dispatch:
 permissions:
@@ -10,7 +15,7 @@ permissions:
 jobs:
   strand-hair:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +34,8 @@ jobs:
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
           unzip -q godot.zip
       - run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/hair-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
+      - name: Native facial close-up inspection
+        run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/face-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --closeup
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -36,3 +43,4 @@ jobs:
           path: |
             ${{ runner.temp }}/human-core/hair.*
             ${{ runner.temp }}/hair-render/
+            ${{ runner.temp }}/face-render/

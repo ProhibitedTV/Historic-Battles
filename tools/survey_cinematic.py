@@ -400,7 +400,9 @@ far = 300.0
             if stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")!=3:raise ValueError("Incomplete alternate bark binding")
             photographic_native=native_record("NATIVE_PHOTOGRAPHIC_GROUND")
             if photographic_native.get("maps")!=["litter_color","litter_normal","litter_roughness","litter_height"] or photographic_native.get("tiles")!=9:raise ValueError("Missing native photographic ground witness")
-        if character_record and character_record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye material witness")
+        if character_record and character_record.get("eyes") and ("CHARACTER_SOURCED_EYES_BOUND 1" not in stdout or "CHARACTER_EYE_SOURCE_ALPHA_BOUND 0.5" not in stdout):raise ValueError("Missing native source-alpha eye material witness")
+        if character_record and character_record.get("facial_pigmentation") and "CHARACTER_FACIAL_PIGMENT_BOUND " not in stdout:raise ValueError("Missing native facial pigmentation")
+        if character_record and character_record.get("brow_witness") and "CHARACTER_BROW_FIBERS_BOUND "+str(character_record["brow_witness"]["triangles"]) not in stdout:raise ValueError("Missing native geometric eyebrow witness")
         if character_record and character_record.get("hair_witness"):
             hair_native=native_record("CHARACTER_STRAND_HAIR_BOUND")
             if hair_native!={"surfaces":4,"triangles":character_record["hair_witness"]["triangles"]}:raise ValueError("Incomplete native hair geometry")
