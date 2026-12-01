@@ -8,6 +8,10 @@ Approximately **40,000 distinct human identities** across the completed film; th
 
 See [camera-resolved character budget](docs/character-render-budget.md) for foreground quality, background animation and provisional GPU limits. The 40,000-identity budget test is not a native cast render.
 
+## Full-film editorial and audio commissioning
+
+[Full-film audio night](docs/full-film-audio-night.md) prepares the complete draft's editorial ledger, cast identity inventory, dialogue orders, English listening reel and candidate continuous score. The no-launch command requires no models; inference requires an existing commissioned config and explicit idle confirmation. It does not claim picture-locked subtitles, ancient-language approval or a complete film.
+
 ## Production commissioning on Anubis
 
 There is one mandatory visual policy: **cinema-v12-batched-forest**, with native 4K as the default and 1080p as the minimum deliberate delivery resolution. No lower-detail production edition. The current runnable production is the five-shot narrated landscape candidate; it is not the full historical film.
