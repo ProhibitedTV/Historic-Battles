@@ -7,7 +7,7 @@ EPISODE="009-teutoburg-forest"
 TOOLS=studio.ROOT/"tools"
 def command(args,env=None):
     print("RUN",*map(str,args),flush=True)
-    subprocess.run(list(map(str,args)),check=True,env=env)
+    subprocess.run(list(map(str,args)),check=True,env=env,stdin=subprocess.DEVNULL)
 def resolve_config(path):
     c=studio.read(path)
     if c["schema"]!=1 or c["episode"]!=EPISODE:raise ValueError("Unsupported pilot configuration")
@@ -99,6 +99,7 @@ def main():
             f.write(json.dumps({"time":datetime.datetime.now(datetime.timezone.utc).isoformat(),"event":event,"stage":stage,**extra})+"\n");f.flush();os.fsync(f.fileno())
     def stage(name,python,script,params,gpu=False):
         log("start",name)
+        produce.write_json(work/"job-status.json",{"state":"running","stage":name,"publication_approved":False})
         try:
             if gpu:
                 free=subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True)
@@ -112,6 +113,14 @@ def main():
               "runner_sha256":studio.digest(runner),"checkpoint_sha256":studio.digest(Path(c["music_checkpoint"]))}
         if (work/"plan.json").exists() and studio.read(work/"plan.json")!=plan:raise ValueError("Existing pilot revision/configuration differs; preserve prior output")
         produce.write_json(work/"plan.json",plan)
+        completion=work/"complete.json"
+        if completion.exists():
+            prior=studio.read(completion)
+            if prior["plan_sha256"]!=studio.digest(work/"plan.json"):raise ValueError("Completed job plan mismatch")
+            for name,h in prior["files"].items():
+                if studio.digest(work/name)!=h:raise ValueError("Completed delivery checksum mismatch: "+name)
+            log("passed","already-complete");print("CANDIDATE FILM:",work/"film.mp4");return
+        produce.write_json(work/"job-status.json",{"state":"running","publication_approved":False})
         # Narration and ASR first, so actual frame count determines required footage and music length.
         stage("qwen-narration","voice_python","produce.py",["voice",EPISODE,"--out",work/"voice","--revision",c["tts_revision"],"--ffmpeg",c["ffmpeg"]],True)
         vwork=work/"voice"/EPISODE
@@ -150,8 +159,12 @@ def main():
         (work/"review.txt").write_text("UNAPPROVED LANDSCAPE PILOT. Modern survey with illustrative vegetation, not a battle reconstruction. Synthetic Qwen narration and original candidate ACE-Step music. Review historical evidence, pronunciation, score, source and model rights before any publication.",encoding="utf-8")
         command([c["ffmpeg"],"-v","error","-y","-ss",str(report["seconds"]*.45),"-i",work/"film.mp4","-frames:v","1","-q:v","2",work/"thumbnail.jpg"])
         report.update(status="technical-pilot-pass",plan_sha256=studio.digest(work/"plan.json"),music_sha256=studio.digest(music),voice_sha256={r["id"]:studio.digest(vwork/"audio"/(r["id"]+".wav")) for r in rows},asr_sha256=studio.digest(vwork/"asr.json"),shots=rows,delivery_sha256={n:studio.digest(work/n) for n in ("captions.srt","review.txt","thumbnail.jpg")})
-        produce.write_json(work/"acceptance.json",report);log("passed","film",report=report);print("CANDIDATE FILM:",work/"film.mp4")
-    except BaseException as e:log("failed","pipeline",error=str(e));raise
+        produce.write_json(work/"acceptance.json",report)
+        produce.write_json(completion,{"state":"complete-candidate","plan_sha256":studio.digest(work/"plan.json"),"files":{name:studio.digest(work/name) for name in ("film.mp4","captions.srt","thumbnail.jpg","review.txt","acceptance.json")},"publication_approved":False})
+        produce.write_json(work/"job-status.json",{"state":"complete-candidate","video":"film.mp4","publication_approved":False})
+        log("passed","film",report=report);print("CANDIDATE FILM:",work/"film.mp4")
+    except BaseException as e:
+        produce.write_json(work/"job-status.json",{"state":"failed","error":str(e),"publication_approved":False});log("failed","pipeline",error=str(e));raise
     finally:lock.unlink()
 
 if __name__=="__main__":main()
