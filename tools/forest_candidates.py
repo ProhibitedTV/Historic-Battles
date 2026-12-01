@@ -1,0 +1,108 @@
+"""Original metre-scale deciduous tree mesh candidates. Geometry, not historical vegetation evidence."""
+import argparse,json,math,random,struct
+from pathlib import Path
+import studio,art
+
+def add(a,b):return tuple(x+y for x,y in zip(a,b))
+def mul(a,s):return tuple(x*s for x in a)
+def sub(a,b):return add(a,mul(b,-1))
+def cross(a,b):return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+def unit(a):
+    n=math.sqrt(sum(x*x for x in a))
+    if n<1e-8:raise ValueError("Degenerate geometry")
+    return mul(a,1/n)
+def basis(axis):
+    u=unit(cross(axis,(0,1,0) if abs(axis[1])<0.95 else (1,0,0)))
+    return u,cross(axis,u)
+
+class Surface:
+    def __init__(self):self.p=[];self.n=[];self.c=[]
+    def tri(self,a,b,c,color):
+        normal=unit(cross(sub(b,a),sub(c,a)))
+        self.p.extend((a,b,c));self.n.extend((normal,)*3);self.c.extend((color,)*3)
+    def tube(self,points,radii,sides,rng,color):
+        rings=[]
+        ridge=[rng.uniform(.86,1.14) for _ in range(sides)]
+        for i,(point,radius) in enumerate(zip(points,radii)):
+            axis=unit(sub(points[min(i+1,len(points)-1)],points[max(i-1,0)]))
+            u,v=basis(axis);ring=[]
+            for j in range(sides):
+                angle=2*math.pi*j/sides
+                ring.append(add(point,mul(add(mul(u,math.cos(angle)),mul(v,math.sin(angle))),radius*ridge[j])))
+            rings.append(ring)
+        for i in range(len(rings)-1):
+            for j in range(sides):
+                k=(j+1)%sides
+                shade=rng.uniform(.77,1.15)
+                c=tuple(min(1,x*shade) for x in color)
+                a,b,c1,d=rings[i][j],rings[i][k],rings[i+1][j],rings[i+1][k]
+                self.tri(a,b,c1,c);self.tri(b,d,c1,c)
+    def leaf(self,point,rng):
+        axis=unit((rng.uniform(-1,1),rng.uniform(-.9,.9),rng.uniform(-1,1)))
+        side,_=basis(axis);length=rng.uniform(.065,.14);width=length*rng.uniform(.25,.46)
+        a=add(point,mul(axis,-length*.5));b=add(point,mul(side,width*.5));c=add(point,mul(axis,length*.5));d=add(point,mul(side,-width*.5))
+        color=(rng.uniform(.07,.17),rng.uniform(.19,.38),rng.uniform(.025,.08))
+        self.tri(a,b,c,color);self.tri(a,c,d,color)
+
+def tree(seed,height,leaf_count=2400):
+    rng=random.Random(seed);wood=Surface();leaves=Surface()
+    bark=(.22,.15,.095);radius=height*rng.uniform(.023,.033)
+    points=[(0,0,0),(radius*.35,height*.20,0),(-radius*.3,height*.48,radius*.6),(radius*.7,height*.74,-radius*.3),(radius*.4,height,0)]
+    wood.tube(points,[radius*1.5,radius,radius*.72,radius*.43,radius*.035],12,rng,bark)
+    for j in range(7):
+        a=j*math.tau/7+rng.uniform(-.25,.25);direction=(math.cos(a),0,math.sin(a))
+        wood.tube([(0,radius*.55,0),add(mul(direction,radius*2),(0,radius*.12,0)),add(mul(direction,radius*rng.uniform(3,5)),(0,-radius*.12,0))],[radius*.43,radius*.23,radius*.025],7,rng,bark)
+    tips=[]
+    for j in range(11):
+        y=height*(.35+.052*j);a=j*2.39996+rng.uniform(-.4,.4);direction=(math.cos(a),0,math.sin(a))
+        reach=height*rng.uniform(.19,.32)*(1-.025*j)
+        start=(0,y,0);bend=add(add(start,mul(direction,reach*.50)),(0,height*.10,0));end=add(add(start,mul(direction,reach)),(0,height*.16,0))
+        wood.tube([start,bend,end],[radius*.40,radius*.23,radius*.035],8,rng,bark)
+        for k in range(4):
+            theta=a+rng.uniform(-1.25,1.25);u=(math.cos(theta),0,math.sin(theta));anchor=add(bend,mul(sub(end,bend),k/4))
+            tip=add(add(anchor,mul(u,height*rng.uniform(.055,.12))),(0,height*rng.uniform(.055,.12),0))
+            wood.tube([anchor,add(anchor,mul(sub(tip,anchor),.5)),tip],[radius*.13,radius*.07,radius*.009],5,rng,bark);tips.append(tip)
+    for i in range(leaf_count):
+        tip=tips[i%len(tips)]
+        p=add(tip,(rng.gauss(0,height*.04),rng.gauss(0,height*.035),rng.gauss(0,height*.04)))
+        leaves.leaf(p,rng)
+    return wood,leaves
+
+def glb(path,surfaces):
+    blob=bytearray();views=[];accessors=[];primitives=[]
+    for i,s in enumerate(surfaces):
+        attributes={}
+        for key,values in (("POSITION",s.p),("NORMAL",s.n),("COLOR_0",s.c)):
+            offset=len(blob)
+            for v in values:blob.extend(struct.pack("<3f",*v))
+            views.append({"buffer":0,"byteOffset":offset,"byteLength":len(blob)-offset,"target":34962})
+            acc={"bufferView":len(views)-1,"componentType":5126,"count":len(values),"type":"VEC3"}
+            if key=="POSITION":
+                acc.update(min=[min(v[k] for v in values) for k in range(3)],max=[max(v[k] for v in values) for k in range(3)])
+            accessors.append(acc);attributes[key]=len(accessors)-1
+        primitives.append({"attributes":attributes,"material":i,"mode":4})
+    doc={"asset":{"version":"2.0","generator":"Historic Battles original procedural candidates"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],"meshes":[{"primitives":primitives}],
+         "materials":[{"name":"Bark","pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.94}},{"name":"Foliage","doubleSided":True,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.82}}],
+         "buffers":[{"byteLength":len(blob)}],"bufferViews":views,"accessors":accessors}
+    data=json.dumps(doc,separators=(",",":")).encode();data+=b" "*(-len(data)%4)
+    path.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(data)+8+len(blob))+struct.pack("<I4s",len(data),b"JSON")+data+struct.pack("<I4s",len(blob),b"BIN\x00")+blob)
+
+def build(out,count=3,leaf_count=2400):
+    if not 1<=count<=12 or not 100<=leaf_count<=10000:raise ValueError("Invalid candidate budget")
+    out.mkdir(parents=True,exist_ok=True);manifest=out/"forest.json"
+    spec={"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
+    if manifest.exists():
+        record=studio.read(manifest)
+        if record["spec"]!=spec or any(studio.digest(out/r["file"])!=r["sha256"] for r in record["trees"]):raise ValueError("Existing forest differs; preserve candidate version")
+        return record
+    if list(out.glob("*.glb")):raise ValueError("Unsealed forest candidate")
+    rows=[]
+    for i in range(count):
+        height=9.5+i%4*1.75;surfaces=tree(308+i,height,leaf_count)
+        path=out/f"deciduous-{i+1:02d}.glb";tmp=path.with_suffix(".tmp.glb");glb(tmp,surfaces);art.glb(tmp);tmp.replace(path)
+        rows.append({"file":path.name,"sha256":studio.digest(path),"nominal_height_m":height,"triangles":sum(len(s.p)//3 for s in surfaces),"leaf_count":leaf_count})
+    result={"status":"candidate","spec":spec,"trees":rows,"note":"Original procedural temperate deciduous geometry; not species-validated, scanned or historical ecology evidence."}
+    art.record(manifest,result);return result
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=3);p.add_argument("--leaf-count",type=int,default=2400);a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count),indent=2))
