@@ -33,6 +33,7 @@ func log_mesh(length_m: float,radius: float,phase: float,bark: Material) -> Arra
 		rings.append(row)
 	var sides := SurfaceTool.new()
 	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sides.set_smooth_group(0)
 	for i in range(RINGS-1):
 		for j in range(SIDES):
 			var k := (j+1)%SIDES
@@ -41,11 +42,11 @@ func log_mesh(length_m: float,radius: float,phase: float,bark: Material) -> Arra
 			var v0 := float(i)/(RINGS-1)*length_m
 			var v1 := float(i+1)/(RINGS-1)*length_m
 			put(sides,rings[i][j],Vector2(u0,v0))
-			put(sides,rings[i+1][j],Vector2(u0,v1))
-			put(sides,rings[i][k],Vector2(u1,v0))
 			put(sides,rings[i][k],Vector2(u1,v0))
 			put(sides,rings[i+1][j],Vector2(u0,v1))
+			put(sides,rings[i][k],Vector2(u1,v0))
 			put(sides,rings[i+1][k],Vector2(u1,v1))
+			put(sides,rings[i+1][j],Vector2(u0,v1))
 	sides.generate_normals()
 	sides.generate_tangents()
 	var mesh := sides.commit()

@@ -140,6 +140,7 @@ func scatter() -> void:
 		fail("Invalid ecological mask")
 		return
 	var accepted: Array[Vector2] = []
+	var batches := {}
 	for i in range(candidate_tree_count):
 		var u := rng.randf_range(0.02,0.98)
 		var v := rng.randf_range(0.02,0.98)
@@ -160,13 +161,52 @@ func scatter() -> void:
 		var h: float = surface.elevation_at(x,z)
 		var slope: float = surface.slope_at(x,z)
 		if not is_finite(h) or not is_finite(slope) or slope>28.0: continue
-		var tree := MeshInstance3D.new()
-		tree.mesh = reviewed_tree_meshes[i%reviewed_tree_meshes.size()]
-		tree.position = Vector3(x,h,z)
-		tree.rotation.y = rng.randf_range(0,TAU)
-		tree.scale = Vector3.ONE*(rng.randf_range(0.65,1.45) if enhanced_woodland else rng.randf_range(0.9,1.1))
-		add_child(tree)
+		var variant := i%reviewed_tree_meshes.size()
+		var angle := rng.randf_range(0,TAU)
+		var factor := rng.randf_range(0.65,1.45) if enhanced_woodland else rng.randf_range(0.9,1.1)
+		var placement := Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*factor),Vector3(x,h,z))
+		if enhanced_woodland:
+			# Coarse spatial cells preserve conservative frustum culling, even when a
+			# distant cell shares the same high-detail mesh and material.
+			var key := Vector3i(floori((x-surface.x0)/64.0),variant,floori((z-surface.z0)/64.0))
+			if not batches.has(key):batches[key] = []
+			batches[key].append(placement)
+		else:
+			var tree := MeshInstance3D.new()
+			tree.mesh = reviewed_tree_meshes[variant]
+			tree.transform = placement
+			add_child(tree)
 		accepted.append(point)
+	if enhanced_woodland:
+		var placed := 0
+		var max_error := 0.0
+		for key: Vector3i in batches:
+			var transforms: Array = batches[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = reviewed_tree_meshes[key.y]
+			mm.instance_count = transforms.size()
+			var bounds := AABB()
+			for index in range(transforms.size()):
+				var expected: Transform3D = transforms[index]
+				mm.set_instance_transform(index,expected)
+				var actual := mm.get_instance_transform(index)
+				max_error = maxf(max_error,actual.origin.distance_to(expected.origin))
+				max_error = maxf(max_error,actual.basis.x.distance_to(expected.basis.x))
+				max_error = maxf(max_error,actual.basis.y.distance_to(expected.basis.y))
+				max_error = maxf(max_error,actual.basis.z.distance_to(expected.basis.z))
+				var box: AABB = expected*mm.mesh.get_aabb()
+				bounds = box if index==0 else bounds.merge(box)
+				placed += 1
+			# Include the full crown and wind motion in the visibility bounds.
+			mm.custom_aabb = bounds.grow(0.25)
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = mm
+			add_child(node)
+		if placed!=accepted.size() or max_error>0.001:
+			fail("Standing forest batch transform mismatch")
+			return
+		print("NATIVE_TREE_BATCHES ",JSON.stringify({"instances":placed,"batches":batches.size(),"variants":reviewed_tree_meshes.size(),"cell_m":64,"maximum_transform_error":max_error,"full_mesh":true}))
 	print("SURVEY_TREE_INSTANCES ",accepted.size())
 	if allow_candidate_vegetation and accepted.size()<8:
 		fail("Insufficient native tree placement witnesses")

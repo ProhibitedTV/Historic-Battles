@@ -16,5 +16,5 @@
   "music_profile": "studio",
   "resolution": "4k",
   "min_vram": 6144,
-  "visual_policy": "cinema-v11-deadwood"
+  "visual_policy": "cinema-v12-batched-forest"
 }
