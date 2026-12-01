@@ -3,7 +3,7 @@ Reuse existing local environments; explicit launch, shared GPU lock, no automati
 """
 import argparse,json,os,shutil,subprocess,sys,wave
 from pathlib import Path
-import studio,produce,screenplay,storyboard,cast_plan,film_readiness,film_pipeline,score,long_score,asr,editorial_clock
+import studio,produce,screenplay,storyboard,cast_plan,film_readiness,film_pipeline,score,long_score,asr,editorial_clock,performance_cues
 
 def narrative(folder):
     orders=screenplay.validate(studio.read(folder/"research"/"screenplay.json"),studio.read(folder/"research"/"film-storyboard.json"),folder.name)
@@ -20,6 +20,7 @@ def prepare(folder,out):
     if not coverage["covered"]:raise ValueError("Planned score too short")
     clock=editorial_clock.compile_plan(folder)
     produce.write_json(out/"editorial"/"film-clock.json",clock)
+    produce.write_json(out/"editorial"/"performance-orders.json",performance_cues.orders(folder,clock))
     data,orders=narrative(folder)
     report={"status":"full-film-draft-prepared","episode":folder.name,"storyboard":board,"english_voice_orders":len(data["shots"]),"ancient_language_pending":[j["id"] for j in orders if j["language"] in screenplay.ANCIENT],"score_coverage":coverage,"cast_population":cast["population"],"population_goal":ready["population_goal"],"full_film_readiness":ready,"subtitle_status":"English listening and draft-time captions after actual audio; final multilingual subtitles require reviewed dialogue and picture lock","publication_approved":False}
     produce.write_json(out/"editorial-readiness.json",report)
@@ -94,12 +95,14 @@ def run(folder,out,config,launch=False,idle=False):
         stage("english-asr",[c["asr_python"],script,folder.name,"--out",voice,"--config",config,"--worker","asr"])
         listening=review_reel(folder,voice)
         clock=studio.read(out/"editorial"/"film-clock.json")
-        editorial_clock.render_voice(folder,clock,voice,out/"editorial")
+        draft_voice=editorial_clock.render_voice(folder,clock,voice,out/"editorial")
+        performance=studio.read(out/"editorial"/"performance-orders.json")
+        produce.write_json(out/"editorial"/"frame-performance.json",performance_cues.measure(clock,draft_voice,performance,out/"editorial"/"narration.wav"))
         stage("full-score",[c["music_python"],studio.ROOT/"tools"/"generate_score.py",folder.name,"--out",out/"music","--afterhours-tools",c["afterhours_tools"],"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",c["music_checkpoint"],"--profile",c["music_profile"],"--takes","1","--launch"],True)
         master=long_score.assemble(folder,out/"music"/folder.name,out/"music"/"master.wav",report["storyboard"]["target_seconds"],c["ffmpeg"],c["ffprobe"])
         produce.write_json(out/"editorial"/"draft-score-map.json",editorial_clock.score_map(clock,master))
         if film_pipeline.tracked_revision()!=revision:raise ValueError("Checkout changed during production")
-        result={"status":"full-draft-audio-candidates","picture_locked":False,"ancient_dialogue_ready":False,"publication_approved":False,"files":{n:studio.digest(out/n) for n in ("editorial-readiness.json","editorial/film-clock.json","editorial/narration.wav","editorial/draft-en.srt","editorial/draft-voice.json","editorial/draft-score-map.json","voice/listening-review.json","voice/english-listening.wav","voice/english-listening.srt","music/master.wav","music/master.json")},"score_seconds":master["seconds"],"english_lines":len(listening["lines"])}
+        result={"status":"full-draft-audio-candidates","picture_locked":False,"ancient_dialogue_ready":False,"publication_approved":False,"files":{n:studio.digest(out/n) for n in ("editorial-readiness.json","editorial/film-clock.json","editorial/performance-orders.json","editorial/frame-performance.json","editorial/narration.wav","editorial/draft-en.srt","editorial/draft-voice.json","editorial/draft-score-map.json","voice/listening-review.json","voice/english-listening.wav","voice/english-listening.srt","music/master.wav","music/master.json")},"score_seconds":master["seconds"],"english_lines":len(listening["lines"])}
         produce.write_json(out/"audio-night-complete.json",result)
         produce.write_json(out/"job-status.json",{"state":"complete-candidate","publication_approved":False});return result
     except BaseException as exc:
