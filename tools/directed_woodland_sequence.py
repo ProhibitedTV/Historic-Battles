@@ -28,6 +28,7 @@ def validate_shots(out):
     survey_cinematic.validate_character_framing(portrait["composition"],portrait["portrait_focus"],False,False)
     if medium["composition"]["coverage_samples"]<FRAMES-2 or not medium.get("historical_weather_native",{}).get("character_materials"):raise ValueError("Incomplete full-body sequence witnesses")
     editorial.validate_cut(wide,medium,portrait,FRAMES)
+    editorial.validate_performance(reports,FRAMES)
     actor=portrait.get("character_candidate") or {}
     if wide.get("character_candidate") is not None or actor.get("original_sha256")!=SOURCE or actor.get("textile_candidate",{}).get("source_glb_sha256")!=SOURCE or not actor.get("hair_witness") or not actor.get("eyes"):raise ValueError("Incorrect character source")
     if not portrait.get("portrait_focus") or not portrait.get("historical_weather_native",{}).get("character_materials"):raise ValueError("Missing integrated character witnesses")

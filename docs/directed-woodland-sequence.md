@@ -10,3 +10,7 @@ The middle shot verifies a 1.7 m editorial height reference, foot and head in fr
 
 ## Editorial continuity
 The two-second ground dolly is paced to approximately five metres instead of traversing the entire authored camera path. Both character angles now require the same surveyed anchor, orientation and local camera-endpoint clearance, and the edit rejects a mismatch. Wind and leaf-rustle perspective weights shift smoothly across the two cuts over 0.4 seconds, without resetting the underlying sound sources or inventing contact sounds. The receipt identifies the shot purpose, frame boundaries and illustrative sound weights. This is spatial continuity only: separate neutral animation takes may still reset pose and environmental wind phase; verify motion continuity and visible vegetation occlusion before film approval. The frame-audit and source requirements are unchanged.
+
+
+## Continuous performance clock
+The establishing, medium and detail angles now occupy edit frames 0–60, 60–120 and 120–180. Environment wind follows this global clock, including warmup at the initial phase. The original neutral skeletal clip is retimed across the four-second human sequence instead of restarting on the cut; sample its exact bone transforms at the shared boundary and reject differing pose hashes. This is a deliberate illustrative performance retiming, not a newly authored animation or a historical action reconstruction. Native evidence and artistic review are required before accepting the result. Existing picture and visual gates remain unchanged.

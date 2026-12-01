@@ -11,6 +11,8 @@ var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
 var warmup_remaining := 0
+var external_clock := false
+var skeletons: Array[Node] = []
 @export_range(0.0,1.0) var weather_wetness := 0.0
 func _ready() -> void:
 	var actor := actor_scene.instantiate()
@@ -131,6 +133,7 @@ func _ready() -> void:
 	if bound != 1:
 		fail("Expected one explicit cloth material, got "+str(bound))
 		return
+	skeletons=actor.find_children("*","Skeleton3D",true,false)
 	var players := actor.find_children("*","AnimationPlayer",true,false)
 	if players.size()!=1:
 		fail("Missing character animation player")
@@ -146,12 +149,29 @@ func _ready() -> void:
 	player.seek(0.0,true)
 	print("CHARACTER_CLOTH_BOUND ",bound)
 func _process(delta: float) -> void:
-	if player == null or clip.is_empty():return
+	if external_clock or player == null or clip.is_empty():return
 	if warmup_remaining>0:
 		warmup_remaining -= 1
 		return
 	elapsed += delta
 	player.seek(minf(elapsed,player.get_animation(clip).length),true)
+# One source performance spans the two human-scale angles. Sample by the
+# integer edit frame, not independent per-shot accumulated delta.
+func sample_editorial(frame: int) -> Dictionary:
+	if player==null or clip.is_empty() or skeletons.size()!=1 or frame<0 or frame>120:return {}
+	var duration := player.get_animation(clip).length
+	if duration<=0.0:return {}
+	var seconds := duration*float(frame)/120.0
+	player.seek(seconds,true)
+	var skeleton := skeletons[0] as Skeleton3D
+	var pose: Array = []
+	for i in range(skeleton.get_bone_count()):
+		pose.append(skeleton.get_bone_pose(i))
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(var_to_bytes(pose))
+	return {"performance_frame":frame,"sample_seconds":seconds,"source_duration_s":duration,"clip":clip,"bone_count":pose.size(),"pose_sha256":hash.finish().hex_encode()}
+
 func fail(message: String) -> void:
 	push_error(message)
 	get_tree().quit(1)

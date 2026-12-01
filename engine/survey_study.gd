@@ -28,6 +28,10 @@ var warmup_remaining := 0
 var weather_controller: Node3D
 @export var full_body_framing := false
 @export var directed_continuity := false
+@export var editorial_start_frame := -1
+var editorial_local_frame := 0
+var editorial_first: Dictionary = {}
+var editorial_last: Dictionary = {}
 @export var population_study := false
 var standing_tree_roots: Array[Vector2] = []
 var population: Node3D
@@ -180,6 +184,11 @@ func _ready() -> void:
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
 	pose(0.0)
+	if editorial_start_frame>=0 and study_actor!=null:
+		editorial_first=study_actor.sample_editorial(editorial_start_frame-60)
+		if editorial_first.is_empty():
+			fail("Invalid editorial starting performance")
+			return
 	if population_study:
 		if study_actor==null or not full_body_framing or standing_tree_roots.is_empty():
 			fail("Population requires full-quality actor and surveyed forest")
@@ -236,6 +245,9 @@ func _ready() -> void:
 			fail("Godot 4.7 cinematic lighting unavailable")
 			return
 		print("NATIVE_CINEMATIC47 ",JSON.stringify(record))
+	if editorial_start_frame>=0:
+		if foliage_material!=null:foliage_material.set_shader_parameter("wind_seconds",float(editorial_start_frame)/30.0)
+		if weather_controller!=null:weather_controller.advance(float(editorial_start_frame)/30.0,camera)
 	if render_warmup_frames>0:
 		var settings := {}
 		for name in ["anti_aliasing/quality/use_taa","anti_aliasing/quality/use_debanding","textures/default_filters/anisotropic_filtering_level","lights_and_shadows/directional_shadow/size","lights_and_shadows/directional_shadow/soft_shadow_filter_quality","environment/volumetric_fog/volume_size","environment/volumetric_fog/volume_depth","environment/ssao/half_size","environment/ssao/quality","environment/ssil/half_size","environment/ssil/quality","environment/subsurface_scattering/subsurface_scattering_quality"]:
@@ -270,6 +282,7 @@ func place_study_actor() -> bool:
 		study_actor.skin_roughness = study_skin_roughness
 		study_actor.eye_texture = study_eye_texture
 		study_actor.warmup_remaining = render_warmup_frames
+		study_actor.external_clock=editorial_start_frame>=0
 		study_actor.weather_wetness = float(historical_weather.get("wetness",0.0))
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)
@@ -499,10 +512,21 @@ func _process(delta: float) -> void:
 		if warmup_remaining==0:print("NATIVE_RENDER_WARMUP_COMPLETE")
 		return
 	elapsed += delta
+	var scene_seconds := elapsed
+	if editorial_start_frame>=0:
+		editorial_local_frame+=1
+		scene_seconds=float(editorial_start_frame+editorial_local_frame)/30.0
+		if study_actor!=null:
+			editorial_last=study_actor.sample_editorial(editorial_start_frame-60+editorial_local_frame)
+			if editorial_last.is_empty():
+				fail("Invalid editorial performance sample")
+				return
 	if foliage_material != null:
-		foliage_material.set_shader_parameter("wind_seconds",elapsed)
+		foliage_material.set_shader_parameter("wind_seconds",scene_seconds)
 	pose(smoothstep(0.0,1.0,clampf(elapsed/seconds,0.0,1.0)))
-	if weather_controller!=null:weather_controller.advance(elapsed,camera)
+	if weather_controller!=null:weather_controller.advance(scene_seconds,camera)
+	if editorial_start_frame>=0 and editorial_local_frame==60:
+		print("NATIVE_EDIT_CLOCK ",JSON.stringify({"start_frame":editorial_start_frame,"end_frame":editorial_start_frame+editorial_local_frame,"first_pose":editorial_first,"last_pose":editorial_last}))
 	if population!=null:
 		population.advance(elapsed,camera)
 		if elapsed>=seconds-.067:population.witness()
