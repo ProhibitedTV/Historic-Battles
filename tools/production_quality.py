@@ -1,7 +1,7 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
 import studio,render_finish,frame_audit
-POLICY="cinema-v10-leaf-surface"
+POLICY="cinema-v11-deadwood"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
 def config(c):
@@ -30,6 +30,8 @@ def validate(report,clip,frames,width,height):
     foliage=report.get("foliage_bindings") or []
     if len(foliage)!=len(variants) or any(x.get("shader")!="res://foliage_wind.gdshader" or x.get("uv_vertices",0)<1 or abs(x.get("midrib_width",0)-.012)>.001 or abs(x.get("lateral_veins",0)-7)>.001 or abs(x.get("transmission_strength",0)-.36)>.001 or abs(x.get("wind_strength",0)-.045)>.001 for x in foliage):raise ValueError("Missing mandatory native leaf surface bindings")
     if report.get("tree_instances",0)<150 or report.get("ground_detail_counts")!=[700,2300,450]:raise ValueError("Incomplete woodland detail budget")
+    deadwood=report.get("deadwood") or {}
+    if deadwood.get("count")!=24 or deadwood.get("support_samples")!=312 or deadwood.get("bark_maps")!=3 or deadwood.get("end_grain_surfaces")!=24 or not -.1201<=deadwood.get("min_underside_gap_m",-1)<=deadwood.get("max_underside_gap_m",1)<=.0601 or not 1.2<=deadwood.get("min_length_m",0)<=deadwood.get("max_length_m",99)<=3.7:raise ValueError("Missing grounded deadwood acceptance")
     contact=report.get("ground_contact") or {}
     if contact.get("aligned_litter")!=2300 or not 0<=contact.get("min_gap_m",-1)<=0.006 or not 0<contact.get("max_gap_m",1)<=0.0951:raise ValueError("Missing native ground contact acceptance")
     atmosphere=report.get("atmosphere") or {}
@@ -44,7 +46,7 @@ def validate(report,clip,frames,width,height):
         shot=report.get("composition") or {};view=report.get("view_preset")
         if type(view) is not int or not 0<=view<=4 or shot.get("name")!=["wide-reveal","elevated-drift","ground-dolly","compressed-pan","canopy-overview"][view] or shot.get("view")!=view or shot.get("samples",0)<frames-2 or shot.get("minimum_clearance_m",0)<[8,14,3,6,18][view]-.001 or shot.get("travel_m",0)<4:raise ValueError("Missing mandatory camera composition evidence")
     audit=frame_audit.validate(report.get("frame_audit") or {},clip,frames)
-    return {"policy":POLICY,"foliage_bindings":foliage,"layered_ground":layered,"frame_audit":audit,"composition":report.get("composition"),"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
+    return {"policy":POLICY,"deadwood":deadwood,"foliage_bindings":foliage,"layered_ground":layered,"frame_audit":audit,"composition":report.get("composition"),"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
 
 def verify(clip,frames,width,height):
     return validate(studio.read(clip.parent/"acceptance.json"),clip,frames,width,height)

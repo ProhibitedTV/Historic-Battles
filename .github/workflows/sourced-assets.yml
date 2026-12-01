@@ -11,6 +11,7 @@ on:
       - 'tools/character_fixture.py'
       - 'engine/character_study.gd'
       - 'engine/survey_study.gd'
+      - 'engine/deadwood.gd'
       - 'tools/survey_cinematic.py'
       - 'tools/forest_candidates.py'
       - '.github/workflows/sourced-assets.yml'

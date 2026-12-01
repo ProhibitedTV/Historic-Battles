@@ -18,6 +18,7 @@ on:
       - 'engine/survey_ground.gdshader'
       - 'engine/survey_study.gd'
       - 'engine/woodland_detail.gd'
+      - 'engine/deadwood.gd'
       - 'engine/foliage_wind.gdshader'
       - 'engine/atmosphere.gd'
       - '.github/workflows/official-survey.yml'

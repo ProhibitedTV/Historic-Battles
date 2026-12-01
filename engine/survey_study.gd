@@ -85,6 +85,11 @@ func _ready() -> void:
 			var detail = preload("res://woodland_detail.gd").new()
 			add_child(detail)
 			detail.populate(surface,seed_value)
+			var deadwood = preload("res://deadwood.gd").new()
+			add_child(deadwood)
+			if not deadwood.populate(surface,seed_value,bark_color,bark_normal,bark_roughness):
+				fail("Incomplete grounded deadwood study")
+				return
 	if study_actor_scene != null:
 		if not enhanced_woodland or study_cloth_texture == null:
 			fail("Character study needs enhanced woodland and explicit cloth")
