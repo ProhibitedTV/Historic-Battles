@@ -9,6 +9,7 @@ on:
       - 'tools/film_pipeline.py'
       - 'tools/production_quality.py'
       - 'tools/render_finish.py'
+      - 'tools/frame_audit.py'
       - 'tools/material_candidates.py'
       - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
