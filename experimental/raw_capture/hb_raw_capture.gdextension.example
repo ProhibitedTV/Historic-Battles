@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "hb_raw_capture_init"
+compatibility_minimum = "4.4"
+reloadable = false
+
+[libraries]
+linux.debug.x86_64 = "res://bin/libhb_raw_capture.linux.template_debug.x86_64.so"
+windows.debug.x86_64 = "res://bin/hb_raw_capture.windows.template_debug.x86_64.dll"

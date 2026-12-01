@@ -1,0 +1,11 @@
+#!/usr/bin/env python
+# Requires an explicitly supplied matching godot-cpp checkout, never downloads one.
+import os
+from SCons.Script import ARGUMENTS, SConscript, Glob, Default
+bindings=ARGUMENTS.pop("bindings",None)
+if not bindings or not os.path.isfile(os.path.join(bindings,"SConstruct")):
+    raise RuntimeError("Provide bindings=/absolute/path/to/matching/godot-cpp")
+env=SConscript(os.path.join(bindings,"SConstruct"))
+env.Append(CPPPATH=["src"])
+library=env.SharedLibrary("bin/hb_raw_capture"+env["suffix"]+env["SHLIBSUFFIX"],source=Glob("src/*.cpp"))
+Default(library)

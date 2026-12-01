@@ -1,0 +1,84 @@
+#include "raw_movie_writer.hpp"
+#include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/godot.hpp>
+
+using namespace godot;
+
+bool RawMovieWriter::_handles_file(const String &file) const {
+    return file.get_extension().to_lower() == "hbrgba";
+}
+
+Error RawMovieWriter::_write_begin(const Vector2i &movie_size, uint32_t fps, const String &base_path) {
+    if (output.is_valid() || movie_size.x <= 0 || movie_size.y <= 0 || movie_size.x > 8192 || movie_size.y > 8192 || fps != 30) return ERR_INVALID_PARAMETER;
+    path = base_path;
+    if (FileAccess::file_exists(path) || FileAccess::file_exists(path + ".complete")) return ERR_ALREADY_EXISTS;
+    dimensions = movie_size;
+    rate = fps;
+    frames = 0;
+    failed = false;
+    output = FileAccess::open(path, FileAccess::WRITE);
+    if (output.is_null()) return FileAccess::get_open_error();
+    // Fixed little-endian header: magic, width, height, fps, bytes/pixel.
+    output->store_buffer(String("HBRGBA01").to_utf8_buffer());
+    output->store_32(dimensions.x);
+    output->store_32(dimensions.y);
+    output->store_32(rate);
+    output->store_32(4);
+    if (output->get_error() != OK) { failed = true; return ERR_FILE_CANT_WRITE; }
+    return OK;
+}
+
+Error RawMovieWriter::_write_frame(const Ref<Image> &frame_image, const void *audio_frame_block) {
+    (void)audio_frame_block; // Mastered narration/music is external. No captured audio is claimed.
+    if (failed || output.is_null() || frame_image.is_null() || frame_image->get_size() != dimensions) { failed = true; return ERR_INVALID_DATA; }
+    Ref<Image> image = frame_image->duplicate();
+    if (image.is_null() || image->is_compressed() || image->has_mipmaps()) { failed = true; return ERR_INVALID_DATA; }
+    const auto format = image->get_format();
+    if (format != Image::FORMAT_RGB8 && format != Image::FORMAT_RGBA8) { failed = true; return ERR_INVALID_DATA; }
+    if (format == Image::FORMAT_RGB8) image->convert(Image::FORMAT_RGBA8);
+    PackedByteArray pixels = image->get_data();
+    if (pixels.size() != int64_t(dimensions.x) * dimensions.y * 4) { failed = true; return ERR_INVALID_DATA; }
+    output->store_buffer(pixels);
+    if (output->get_error() != OK) { failed = true; return ERR_FILE_CANT_WRITE; }
+    ++frames;
+    return OK;
+}
+
+void RawMovieWriter::_write_end() {
+    if (output.is_null()) return;
+    output->flush();
+    if (output->get_error() != OK) failed = true;
+    output->close();
+    output.unref();
+    if (failed || frames == 0) { UtilityFunctions::push_error("Raw capture incomplete; no completion marker"); return; }
+    Ref<FileAccess> receipt = FileAccess::open(path + ".complete", FileAccess::WRITE);
+    if (receipt.is_null()) { UtilityFunctions::push_error("Raw completion marker failed"); return; }
+    receipt->store_line(String::num_uint64(frames));
+    receipt->flush();
+    if (receipt->get_error() != OK) UtilityFunctions::push_error("Raw completion marker write failed");
+    receipt->close();
+}
+
+// Engine retains the MovieWriter registration. This prototype is loaded only in
+// an isolated capture fixture. Registration timing/ownership must be tested.
+static RawMovieWriter *writer = nullptr;
+static void initialize(ModuleInitializationLevel level) {
+    if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
+    GDREGISTER_CLASS(RawMovieWriter);
+    writer = memnew(RawMovieWriter);
+    MovieWriter::add_writer(writer);
+}
+static void terminate(ModuleInitializationLevel level) {
+    if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
+    // MovieWriter has no public remove_writer API. Do not unload this library
+    // from a live engine. Engine shutdown owns the registry lifecycle.
+    writer = nullptr;
+}
+extern "C" GDExtensionBool GDE_EXPORT hb_raw_capture_init(GDExtensionInterfaceGetProcAddress address, GDExtensionClassLibraryPtr library, GDExtensionInitialization *initialization) {
+    GDExtensionBinding::InitObject init(address, library, initialization);
+    init.register_initializer(initialize);
+    init.register_terminator(terminate);
+    init.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
+    return init.init();
+}
