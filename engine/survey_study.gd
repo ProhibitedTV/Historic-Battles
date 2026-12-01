@@ -216,12 +216,12 @@ func _ready() -> void:
 			print("NATIVE_HISTORICAL_SKY ",JSON.stringify(sky_receipt))
 		print("NATIVE_HISTORICAL_WEATHER ",JSON.stringify(receipt))
 	if not historical_bounce.is_empty():
-		if historical_weather.is_empty() or historical_bounce not in ["off","on"]:
+		if historical_weather.is_empty() or historical_bounce not in ["off","on","no-occlusion"]:
 			fail("Invalid historical bounce study")
 			return
 		var env: Environment=$Environment.environment
-		env.sdfgi_enabled=historical_bounce=="on"
-		env.sdfgi_use_occlusion=true
+		env.sdfgi_enabled=historical_bounce!="off"
+		env.sdfgi_use_occlusion=historical_bounce!="no-occlusion"
 		env.sdfgi_read_sky_light=true
 		env.sdfgi_cascades=4
 		env.sdfgi_min_cell_size=.25
