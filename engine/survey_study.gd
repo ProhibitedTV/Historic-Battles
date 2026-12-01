@@ -16,6 +16,7 @@ extends Node3D
 @export var enhanced_woodland := false
 @export var cinematic47 := false
 @export var sourced_fern_scene: PackedScene
+@export var diversity_scenes: Array[PackedScene] = []
 @export var preview_pacing := false
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
@@ -107,6 +108,12 @@ func _ready() -> void:
 			if not detail.populate(surface,seed_value,sourced_fern_scene):
 				fail("Ground detail placement failed")
 				return
+			if not diversity_scenes.is_empty():
+				var diversity = preload("res://botanical_diversity.gd").new()
+				add_child(diversity)
+				if not diversity.populate(surface,diversity_scenes,seed_value):
+					fail("Incomplete native botanical diversity")
+					return
 			var understory = preload("res://woodland_understory.gd").new()
 			add_child(understory)
 			var organic: Dictionary=understory.populate(surface,seed_value)
