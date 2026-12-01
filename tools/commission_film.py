@@ -24,6 +24,7 @@ def main():
     p.add_argument("--ffmpeg",default="ffmpeg");p.add_argument("--ffprobe",default="ffprobe")
     p.add_argument("--music-profile",choices=["legacy","studio","studio-4b-cpu"],default="studio")
     p.add_argument("--tts-revision");p.add_argument("--asr-revision");p.add_argument("--resolution",choices=["1080p","4k"],default="1080p")
+    p.add_argument("--job-id",default="teutoburg-film-pilot-001")
     p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true")
     a=p.parse_args()
     c={"schema":1,"episode":film_pipeline.EPISODE,"resolution":a.resolution,"music_profile":a.music_profile,"min_vram":6144}
@@ -38,7 +39,7 @@ def main():
         if studio.read(a.config)!=c:raise ValueError("Existing local config differs; use a new config path")
     else:
         a.config.parent.mkdir(parents=True,exist_ok=True);produce.write_json(a.config,c)
-    cmd=[sys.executable,str(studio.ROOT/"tools"/"film_pipeline.py"),"--config",str(a.config.resolve()),"--out",str(a.out.resolve())]
+    cmd=[sys.executable,str(studio.ROOT/"tools"/"film_pipeline.py"),"--config",str(a.config.resolve()),"--out",str(a.out.resolve()),"--job-id",studio.slug(a.job_id)]
     if a.launch:
         if not a.idle_confirmed:p.error("Confirm local GPU is idle")
         cmd+=["--launch","--idle-confirmed"]

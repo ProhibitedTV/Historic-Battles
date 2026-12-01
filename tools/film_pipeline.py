@@ -8,6 +8,25 @@ TOOLS=studio.ROOT/"tools"
 def command(args,env=None):
     print("RUN",*map(str,args),flush=True)
     subprocess.run(list(map(str,args)),check=True,env=env,stdin=subprocess.DEVNULL)
+def logged_command(args,log,env=None):
+    """Stream child output to console and durable per-stage log, including failed runs."""
+    cmd=list(map(str,args));log.parent.mkdir(parents=True,exist_ok=True)
+    with log.open("a",encoding="utf-8") as stream:
+        stream.write("\n=== "+datetime.datetime.now(datetime.timezone.utc).isoformat()+" "+repr(cmd)+" ===\n");stream.flush()
+        with subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace",bufsize=1) as child:
+            try:
+                for line in child.stdout:
+                    stream.write(line);stream.flush()
+                    print(line,end="",flush=True)
+                result=child.wait()
+            except BaseException:
+                child.terminate()
+                try:child.wait(timeout=10)
+                except subprocess.TimeoutExpired:child.kill();child.wait()
+                raise
+        stream.write("EXIT "+str(result)+"\n");stream.flush();os.fsync(stream.fileno())
+    if result:raise subprocess.CalledProcessError(result,cmd)
+
 def resolve_config(path):
     c=studio.read(path)
     if c["schema"]!=1 or c["episode"]!=EPISODE:raise ValueError("Unsupported pilot configuration")
@@ -96,7 +115,7 @@ def assemble(c,work,rows,music,w,h):
     return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(energy/total),"publication_approved":False}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");p.add_argument("--preflight",action="store_true");p.add_argument("--render-probe-only",action="store_true",help="Acquire visual sources and test the local renderer, then exit before TTS/music");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");p.add_argument("--preflight",action="store_true");p.add_argument("--render-probe-only",action="store_true",help="Acquire visual sources and test the local renderer, then exit before TTS/music");p.add_argument("--job-id",default="teutoburg-film-pilot-001");a=p.parse_args()
     c=resolve_config(a.config);data=produce.episodes()[EPISODE]
     print(json.dumps({"mode":"landscape-pilot","shots":len(data["shots"]),"resolution":c["resolution"],"narration":"Qwen3-TTS","music":"existing ACE-Step","output":str(a.out),"launch":a.launch,"publication_approved":False},indent=2))
     if a.preflight:
@@ -107,7 +126,7 @@ def main():
     runner,env=check_config(c)
     env["ANUBIS_MUSIC_HOME"]=str(Path(c["music_home"]).resolve())
     env["PATH"]=os.pathsep.join([str(Path(shutil.which(c["ffmpeg"])).parent),str(Path(shutil.which(c["ffprobe"])).parent),env["PATH"]])
-    work=a.out.resolve()/"teutoburg-film-pilot-001";work.mkdir(parents=True,exist_ok=True)
+    work=a.out.resolve()/studio.slug(a.job_id);work.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(work).free<15*1024**3:raise ValueError("Require at least 15 GiB free on output volume")
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
@@ -116,12 +135,12 @@ def main():
             f.write(json.dumps({"time":datetime.datetime.now(datetime.timezone.utc).isoformat(),"event":event,"stage":stage,**extra})+"\n");f.flush();os.fsync(f.fileno())
     def stage(name,python,script,params,gpu=False):
         log("start",name)
-        produce.write_json(work/"job-status.json",{"state":"running","stage":name,"publication_approved":False})
+        produce.write_json(work/"job-status.json",{"state":"running","stage":name,"log":"logs/"+name+".log","publication_approved":False})
         try:
             if gpu:
                 free=subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True)
                 if int(free.splitlines()[0].strip())<c["min_vram"]:raise ValueError("Insufficient free VRAM")
-            command([c[python],TOOLS/script,*params],env)
+            logged_command([c[python],TOOLS/script,*params],work/"logs"/(studio.slug(name)+".log"),env)
         except BaseException as e:log("failed",name,error=str(e));raise
         log("passed",name)
     try:
