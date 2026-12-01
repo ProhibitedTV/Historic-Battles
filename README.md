@@ -6,6 +6,8 @@ Local-first historical reconstruction films, rendered on Anubis. **Evidence dete
 
 Approximately **40,000 distinct human identities** across the completed film; the current illustrative identity roster totals 38,720. Historical headcounts remain uncertain and reusable body/head/clothing components are not counted as finished people. The current landscape pilot contains no human cast, and a separate native study has one candidate character. See [population and art budget](battles/rome/009-teutoburg-forest/research/cast.md).
 
+See [camera-resolved character budget](docs/character-render-budget.md) for foreground quality, background animation and provisional GPU limits. The 40,000-identity budget test is not a native cast render.
+
 ## Production commissioning on Anubis
 
 There is one mandatory visual policy: **cinema-v12-batched-forest**, with native 4K as the default and 1080p as the minimum deliberate delivery resolution. No lower-detail production edition. The current runnable production is the five-shot narrated landscape candidate; it is not the full historical film.
