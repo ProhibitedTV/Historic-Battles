@@ -166,6 +166,7 @@ def run(a):
                     report=studio.read(target/"acceptance.json")
                     # Measured gate for the next experiment, not a production scene budget.
                     if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                        errors["mixed-10000"]="Withheld by 1024 native headroom gate" if a.max_count>=10000 else "1024 headroom limit exceeded"
                         print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
                 if a.max_count==38720:
                     def distant_build(local):
@@ -184,6 +185,7 @@ def run(a):
                         report=studio.read(target/"acceptance.json")
                         if report["asset_triangle_inventory"]!=count*147:raise ValueError("Distant budget witness mismatch")
                         if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                            errors["distant-escalation"]="Withheld after "+str(count)+" instances by native headroom gate"
                             print("Distant escalation withheld by measured headroom",flush=True);break
             attempt("population",population)
         else:

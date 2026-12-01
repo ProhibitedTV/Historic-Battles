@@ -44,6 +44,14 @@ def validate_foreground(log):
         raise ValueError("Foreground skeletal performance or camera coverage missing")
     return f
 
+def native_command(godot,*args):
+    # The configured WSL bridge already translates explicit Windows paths.
+    # Also route direct Windows executables through the same adapter.
+    if os.name!="nt" and str(godot).lower().endswith(".exe"):
+        import godot_wsl_bridge as bridge
+        return [str(godot),*bridge.translated(list(map(str,args)),bridge.windows_path)]
+    return [str(godot),*map(str,args)]
+
 def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,foreground=None):
     if count not in (1024,10000,38720,40000) or (width,height) not in ((640,360),(1920,1080),(3840,2160)) or not math.isfinite(cell_m) or not 2<=cell_m<=64:
         raise ValueError("Invalid neutral study configuration")
@@ -66,17 +74,15 @@ def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,f
         if foreground_record:
             for name in ("candidate.glb","cloth.png","cloth-normal.png"):
                 shutil.copyfile(foreground/name,project/name)
-            with (out/"import.log").open("w",encoding="utf-8") as log:
-                subprocess.run([godot,"--path",str(project),"--rendering-method","forward_plus","--audio-driver","Dummy","--editor","--import"],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=timeout)
+            survey_cinematic.run(native_command(godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--editor","--import"),out/"import.log",timeout=timeout)
             if any(x in (out/"import.log").read_text(errors="replace") for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
                 raise ValueError("Native foreground import failed")
         produce.write_json(project/"crowd-study.json",{"count":count,"cell_m":cell_m,"foreground":bool(foreground_record),"distant":distant})
         (project/"fixture.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://fixture.gd" id="1"]\n[node name="Fixture" type="Node3D"]\nscript = ExtResource("1")\n')
         frames=root/"frames";frames.mkdir()
-        cmd=[godot,"--path",str(project),"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",str(frames/"frame.png"),"--fixed-fps","30","--quit-after","12","res://fixture.tscn"]
+        cmd=native_command(godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","12","res://fixture.tscn")
         started=time.monotonic()
-        with (out/"native.log").open("w",encoding="utf-8") as log:
-            subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=timeout)
+        survey_cinematic.run(cmd,out/"native.log",timeout=timeout)
         elapsed=time.monotonic()-started
         log=(out/"native.log").read_text(errors="replace")
         native=validate(log,record,count,cell_m)
