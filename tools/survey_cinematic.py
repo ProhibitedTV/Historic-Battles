@@ -180,12 +180,17 @@ far = 300.0
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
-        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None
+        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None
         if enhanced:
             atmosphere_witness=re.search(r"NATIVE_ATMOSPHERE (\{[^\n]+\})",stdout)
             if not atmosphere_witness:raise ValueError("Missing physical atmosphere witness")
             atmosphere=json.loads(atmosphere_witness[1])
             if atmosphere.get("sky")!="physical" or abs(atmosphere["turbidity"]-5.5)>0.001:raise ValueError("Incorrect physical atmosphere")
+            if not character_record:
+                composed=re.findall(r"NATIVE_CAMERA_COMPOSITION (\{[^\n]+\})",stdout)
+                if not composed:raise ValueError("Missing native camera composition witness")
+                composition=json.loads(composed[-1])
+                if composition["view"]!=view or composition["samples"]<frames_count-2 or composition["minimum_clearance_m"]<[8,14,3,6,18][view]-.001 or composition["travel_m"]<4:raise ValueError("Incomplete camera composition")
             if character_record:
                 focus_witness=re.search(r"NATIVE_PORTRAIT_FOCUS (\{[^\n]+\})",stdout)
                 if not focus_witness:raise ValueError("Missing portrait focus witness")
@@ -223,7 +228,7 @@ far = 300.0
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

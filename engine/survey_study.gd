@@ -154,12 +154,73 @@ func scatter() -> void:
 	if allow_candidate_vegetation and accepted.size()<8:
 		fail("Insufficient native tree placement witnesses")
 
+# Editorial camera paths in the illustrative woodland clearing. Not historical geography.
+const SHOT_NAMES = ["wide-reveal","elevated-drift","ground-dolly","compressed-pan","canopy-overview"]
+const SHOT_RANGES = [Vector2(0.10,0.84),Vector2(0.86,0.29),Vector2(0.27,0.52),Vector2(0.76,0.65),Vector2(0.15,0.67)]
+const SHOT_OFFSETS = [Vector2(0.0,1.4),Vector2(-1.2,1.1),Vector2(0.8,-0.6),Vector2(-0.8,-0.2),Vector2(1.5,0.0)]
+const SHOT_TARGETS_START = [Vector2(0.50,0.25),Vector2(0.43,0.30),Vector2(0.38,0.46),Vector2(0.32,0.34),Vector2(0.56,0.35)]
+const SHOT_TARGETS_END = [Vector2(0.65,0.29),Vector2(0.36,0.22),Vector2(0.52,0.46),Vector2(0.65,0.32),Vector2(0.52,0.30)]
+const SHOT_LENSES = [48.0,42.0,55.0,34.0,46.0]
+const SHOT_HEIGHTS = [8.0,14.0,3.0,6.0,18.0]
+var camera_first := Vector3.ZERO
+var camera_samples := 0
+var minimum_camera_clearance := INF
+
+func camera_path(t: float) -> Vector2:
+	var index := clampi(view_preset,0,4)
+	var route: Vector2 = SHOT_RANGES[index]
+	var side: Vector2 = SHOT_OFFSETS[index]
+	var u := lerpf(route.x,route.y,t)
+	return Vector2(surface.x0+lerpf(0.25,0.75,u)*(surface.cols-1),surface.z0+lerpf(0.75,0.56,u)*(surface.rows-1)+lerpf(side.x,side.y,t))
+
+func pose_enhanced(t: float) -> void:
+	var index := clampi(view_preset,0,4)
+	var point := camera_path(t)
+	var target: Vector2 = SHOT_TARGETS_START[index].lerp(SHOT_TARGETS_END[index],t)
+	var tx: float = surface.x0+target.x*(surface.cols-1)
+	var tz: float = surface.z0+target.y*(surface.rows-1)
+	var h: float = surface.elevation_at(point.x,point.y)
+	var th: float = surface.elevation_at(tx,tz)
+	if not is_finite(h) or not is_finite(th):
+		fail("Enhanced camera exceeds surveyed coverage")
+		return
+	# Smooth terrain-following height over a short spatial neighborhood, without
+	# lowering the camera below the authored minimum physical clearance.
+	var average := h
+	var sum_weight := 1.0
+	for offset in [-0.025,0.025]:
+		var neighbor := camera_path(clampf(t+float(offset),0.0,1.0))
+		var sample: float = surface.elevation_at(neighbor.x,neighbor.y)
+		if not is_finite(sample):
+			fail("Invalid camera lookahead sample")
+			return
+		average += sample
+		sum_weight += 1.0
+	var clearance: float = SHOT_HEIGHTS[index]
+	camera.fov = SHOT_LENSES[index]
+	camera.position = Vector3(point.x,maxf(h,average/sum_weight)+clearance,point.y)
+	camera.look_at(Vector3(tx,th+1.0,tz))
+	var actual := camera.position.y-h
+	if actual<clearance-0.001 or not is_finite(actual):
+		fail("Enhanced camera clearance violated")
+		return
+	minimum_camera_clearance = minf(minimum_camera_clearance,actual)
+	if camera_samples==0:
+		camera_first = camera.position
+		print("SURVEY_CAMERA_GROUND_CLEARANCE ",clearance)
+	camera_samples+=1
+	if elapsed>=seconds-0.067:
+		print("NATIVE_CAMERA_COMPOSITION ",JSON.stringify({"name":SHOT_NAMES[index],"view":index,"lens_fov_deg":camera.fov,"minimum_clearance_m":minimum_camera_clearance,"travel_m":camera_first.distance_to(camera.position),"samples":camera_samples,"start":[camera_first.x,camera_first.y,camera_first.z],"end":[camera.position.x,camera.position.y,camera.position.z]}))
+
 func pose(t: float) -> void:
 	if study_actor != null:
 		camera.fov = 36.0
 		var center := study_actor.position+Vector3(0,1.13,0)
 		camera.position = center+Vector3(0.28*sin(t*PI*0.5),0.15,2.8)
 		camera.look_at(center)
+		return
+	if enhanced_woodland:
+		pose_enhanced(t)
 		return
 	if view_preset == 1 or view_preset == 3:
 		t = 1.0-t

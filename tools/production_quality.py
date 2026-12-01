@@ -1,7 +1,7 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
 import studio,render_finish
-POLICY="cinema-v6-render-finishing"
+POLICY="cinema-v7-composition"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
 def config(c):
@@ -36,7 +36,10 @@ def validate(report,clip,frames,width,height):
     render_finish.validate_runtime(finish.get("runtime") or {})
     if finish.get("warmup_discarded")!=render_finish.WARMUP or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
     render_finish.verify_color(finish.get("color") or {})
-    return {"policy":POLICY,"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
+    if report.get("character_candidate") is None:
+        shot=report.get("composition") or {};view=report.get("view_preset")
+        if type(view) is not int or not 0<=view<=4 or shot.get("name")!=["wide-reveal","elevated-drift","ground-dolly","compressed-pan","canopy-overview"][view] or shot.get("view")!=view or shot.get("samples",0)<frames-2 or shot.get("minimum_clearance_m",0)<[8,14,3,6,18][view]-.001 or shot.get("travel_m",0)<4:raise ValueError("Missing mandatory camera composition evidence")
+    return {"policy":POLICY,"composition":report.get("composition"),"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
 
 def verify(clip,frames,width,height):
     return validate(studio.read(clip.parent/"acceptance.json"),clip,frames,width,height)

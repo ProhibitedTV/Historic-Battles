@@ -14,10 +14,12 @@ class ProductionQualityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             clip=Path(t)/"survey-study.mp4";clip.write_bytes(b"test-receipt-not-real-video")
             receipt={"resolution":[1920,1080],"frames":24,"video_sha256":studio.digest(clip),"quality_profile":"cinema","enhanced_woodland":True,"source_sha256":"e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe","material_candidate":scan("Ground053"),"forest_candidate":{"spec":{"bark":scan("Bark001"),"geometry_policy":"smooth-curved-leaf-v2"},"trees":[{"leaf_count":1800} for _ in range(6)]},"explicit_bark_bound":6,"tree_instances":177,"ground_detail_counts":[700,2300,450],"ground_contact":{"aligned_litter":2300,"min_gap_m":.004,"max_gap_m":.08},"atmosphere":{"sky":"physical","turbidity":5.5,"fog_density":.0025,"fog_anisotropy":.42,"ambient_inject":.28,"tonemap_white":4.0}}
+            receipt["view_preset"]=2
+            receipt["composition"]={"name":"ground-dolly","view":2,"samples":24,"minimum_clearance_m":3,"travel_m":16}
             receipt["render_finishing"]={"runtime":{"settings":render_finish.SETTINGS,"taa":True,"debanding":True,"warmup_frames":16},"warmup_discarded":16,"crf":12,"color":render_finish.COLOR}
             path=clip.parent/"acceptance.json";produce.write_json(path,receipt)
             self.assertEqual(q.verify(clip,24,1920,1080)["policy"],q.POLICY)
-            for k,v in (("enhanced_woodland",False),("tree_instances",149),("ground_detail_counts",[700,2300,449]),("explicit_bark_bound",2),("video_sha256","wrong"),("quality_profile","technical"),("material_candidate",None),("atmosphere",None),("render_finishing",None),("ground_contact",None),("ground_contact",{"aligned_litter":2300,"min_gap_m":.004,"max_gap_m":.12})):
+            for k,v in (("enhanced_woodland",False),("tree_instances",149),("ground_detail_counts",[700,2300,449]),("explicit_bark_bound",2),("video_sha256","wrong"),("quality_profile","technical"),("material_candidate",None),("atmosphere",None),("render_finishing",None),("composition",None),("composition",{"name":"ground-dolly","view":2,"samples":24,"minimum_clearance_m":2,"travel_m":16}),("ground_contact",None),("ground_contact",{"aligned_litter":2300,"min_gap_m":.004,"max_gap_m":.12})):
                 bad=copy.deepcopy(receipt);bad[k]=v;produce.write_json(path,bad)
                 with self.assertRaises(ValueError):q.verify(clip,24,1920,1080)
             produce.write_json(path,receipt)

@@ -13,10 +13,11 @@ def main(a):
     # Native rendering in five distinct camera presets; short technical clips, not a historical event replay.
     for i in range(5):
         ident=f"study-{i+1}";dest=out/"studies"/ident
-        survey_cinematic.main(a.source.resolve(),dest,a.godot,a.soil.resolve(),a.forest.resolve(),24,480,270,i)
+        survey_cinematic.main(a.source.resolve(),dest,a.godot,a.soil.resolve(),a.forest.resolve(),24,480,270,i,True)
         clip=dest/"survey-study.mp4"
         f.video_only(c,clip,24,480,270)
-        rows.append({"id":ident,"frames":24,"sha256":studio.digest(clip)})
+        receipt=studio.read(dest/"acceptance.json");rows.append({"id":ident,"frames":24,"sha256":studio.digest(clip),"composition":receipt["composition"]})
+    if len({r["composition"]["name"] for r in rows})!=5:raise ValueError("Expected five unique camera compositions")
     for name,hz,seconds in (("voice-test",440,0.3),("wind-test",300,2),("score-test",220,12)):
         f.command(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"sine=frequency={hz}:sample_rate=48000:duration={seconds}","-af","volume=2","-c:a","pcm_s16le",out/(name+".wav")])
     for r in rows:
