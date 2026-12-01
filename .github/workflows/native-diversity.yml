@@ -1,0 +1,34 @@
+name: Native botanical diversity
+on:
+  pull_request:
+    paths:
+      - 'engine/botanical_diversity.gd'
+      - '.github/workflows/native-diversity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  placement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+      - run: |
+          python tools/botanical_diversity_fixture.py "$RUNNER_TEMP/diversity"
+          cp engine/woodland_detail.gd engine/botanical_diversity.gd tests/botanical_diversity_fixture.gd "$RUNNER_TEMP/diversity/"
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/diversity" --editor --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path "$RUNNER_TEMP/diversity" --rendering-method forward_plus --audio-driver Dummy --quit-after 10 2>&1 | tee "$RUNNER_TEMP/native.log"
+          grep DIVERSITY_FIXTURE_COMPLETE "$RUNNER_TEMP/native.log"
+          grep NATIVE_BOTANICAL_DIVERSITY "$RUNNER_TEMP/native.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|ObjectDB instances leaked' "$RUNNER_TEMP/native.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-diversity-receipts
+          path: |
+            ${{ runner.temp }}/native.log
+            ${{ runner.temp }}/import.log

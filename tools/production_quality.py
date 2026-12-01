@@ -23,6 +23,7 @@ def validate(report,clip,frames,width,height):
     if report.get("quality_profile")!="cinema" or report.get("enhanced_woodland") is not True:raise ValueError("Production requires enhanced native cinema profile")
     if report.get("source_sha256")!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Unexpected surveyed terrain source")
     if report.get("photographic_comparison") is not None:raise ValueError("Photographic comparison requires separate review before promotion")
+    if report.get("botanical_diversity") is not None:raise ValueError("Experimental botanical diversity requires separate review")
     require_scan(report.get("material_candidate"),"Ground053")
     forest=report.get("forest_candidate") or {}
     require_scan(forest.get("spec",{}).get("bark"),"Bark001")

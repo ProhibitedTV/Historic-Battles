@@ -1,0 +1,3 @@
+# Native botanical diversity candidate
+
+Add 40 shrub_04, 160 shrub_03 and 480 grass_medium_02 placements to a separate illustrative woodland study. Exact original source geometry/materials, deterministic clustering, species spacing, slope rejection, terrain-root readback, 16m spatial cells, explicit AABBs and per-species geometry caps. No extra background copies; distant forest and procedural baseline remain unchanged. Native flat-surface placement tests precede actual survey rendering. This is not a historically verified botanical reconstruction. Production acceptance rejects the experimental diversity receipt by default.
