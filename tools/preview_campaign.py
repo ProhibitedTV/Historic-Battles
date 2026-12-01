@@ -1,6 +1,7 @@
 """Run the technical native probe then resumable preview using sealed existing assets."""
 import argparse,os,shutil
 from pathlib import Path
+import gpu_ownership
 import narrated_preview as preview,film_pipeline as fp,studio,produce,survey_cinematic as survey,production_quality as quality,render_finish
 
 def main(a):
@@ -40,8 +41,7 @@ def main(a):
     else:out.mkdir();produce.write_json(manifest,plan)
     scratch.mkdir(exist_ok=True)
     probe=out/"renderer-probe";clip=probe/"survey-study.mp4";key=produce.fingerprint(plan)
-    lock=Path.home()/".historic-battles-anubis.lock"
-    fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
+    lock=gpu_ownership.acquire()
     try:
         if not fp.reusable_study(c,clip,key,24,3840,2160):
             fp.preserve_failed_study(out,probe)
@@ -62,7 +62,7 @@ def main(a):
             if not fp.reusable_study(c,clip,key,24,3840,2160):raise ValueError("Probe acceptance failed")
             shutil.rmtree(local)
         print("TECHNICAL PROBE PASSED; SUBJECTIVE REVIEW STILL REQUIRED",flush=True)
-    finally:lock.unlink()
+    finally:gpu_ownership.release(lock)
     if fp.tracked_revision()!=revision:raise ValueError("Campaign revision changed")
     preview.run(argparse.Namespace(config=a.config,audio=audio,inputs=src,forest=forest,out=out/"preview",scratch=scratch/"preview",idle_confirmed=True))
     produce.write_json(out/"campaign-complete.json",{"revision":revision,"probe_sha256":studio.digest(clip),"preview_receipt_sha256":studio.digest(out/"preview/complete.json"),"publication_approved":False})

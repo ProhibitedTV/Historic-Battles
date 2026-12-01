@@ -3,6 +3,7 @@ No AI models or historical claims. Stages use a local Windows-visible scratch pr
 """
 import argparse,os,shutil,subprocess,sys
 from pathlib import Path
+import gpu_ownership
 import studio,produce,film_pipeline as fp,narrated_preview as preview
 import source_human,stage_character,vat,neutral_crowd_fixture as crowd
 import survey_cinematic as survey,production_quality as quality
@@ -28,7 +29,7 @@ def stage(root,scratch,name,key,action,headroom=False):
     dest=root/name
     if completed(dest,key):
         print("REUSE",name,flush=True);return dest
-    required=(3*1024**3+100*3840*2160*4) if ("physical" in name or "cinematic47" in name) else 4*1024**3
+    required=max(4*1024**3,3*1024**3+52*3840*2160*4) if ("portrait" in name or "woodland" in name or "baseline" in name) else 4*1024**3
     if headroom and (shutil.disk_usage(scratch).free<required or shutil.disk_usage(root).free<8*1024**3):raise ValueError("Insufficient stage headroom: "+name)
     recovery=root/"recovery"
     def archive(path,prefix):
@@ -68,8 +69,7 @@ def run(a):
         for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic,a.eyes,a.diversity,a.raw_delivery) if p]):
             if path==original or path in original.parents or original in path.parents:raise ValueError("Overlapping source/output")
     if shutil.disk_usage(scratch.parent).free<4*1024**3 or shutil.disk_usage(out.parent).free<8*1024**3:raise ValueError("Insufficient stage headroom")
-    lock=Path.home()/".historic-battles-anubis.lock"
-    fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
+    lock=gpu_ownership.acquire()
     try:
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
         soil=a.inputs/"sourced/forest-ground"
@@ -277,7 +277,7 @@ def run(a):
     except BaseException as exc:
         if out.exists():produce.write_json(out/"failure.json",{"error":str(exc),"preview_preserved":True})
         raise
-    finally:lock.unlink()
+    finally:gpu_ownership.release(lock)
     if a.raw_delivery:
         try:
             import raw_capture_after_preview

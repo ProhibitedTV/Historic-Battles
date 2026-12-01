@@ -1,0 +1,25 @@
+import datetime,sys,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
+import gpu_ownership as g,production_dispatch as d
+class ProductionDispatchTests(unittest.TestCase):
+    def test_nested_lock_and_foreign_lock(self):
+        with tempfile.TemporaryDirectory() as folder,patch.object(Path,"home",return_value=Path(folder)):
+            path=Path(folder)/".historic-battles-anubis.lock"
+            path.write_text("foreign")
+            with self.assertRaises(FileExistsError):g.acquire()
+            self.assertEqual(path.read_text(),"foreign")
+            path.unlink()
+            a=g.acquire();b=g.acquire()
+            try:
+                g.release(b)
+                self.assertTrue(path.exists())
+            finally:g.release(a)
+            self.assertFalse(path.exists())
+    def test_mountain_time_gate(self):
+        zone=ZoneInfo("America/Denver")
+        for hour in (7,12,18):
+            with self.assertRaises(ValueError):d.require_start(datetime.datetime(2026,12,1,hour,tzinfo=zone))
+        for hour in (0,6,19,23):d.require_start(datetime.datetime(2026,12,1,hour,tzinfo=zone))

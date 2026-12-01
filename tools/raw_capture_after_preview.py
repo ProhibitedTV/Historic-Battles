@@ -1,6 +1,7 @@
 """After-preview, isolated RTX capture experiment. Never promotes production capture."""
 import argparse,os,shutil,json
 from pathlib import Path
+import gpu_ownership
 import studio,produce,film_pipeline as fp,narrated_preview as preview,raw_native_fixture as fixture
 import supplemental_campaign as stages
 def run(a):
@@ -22,8 +23,7 @@ def run(a):
         if studio.digest(gl)!=delivery["gl_receipt_sha256"] or json.loads(gl.read_text(encoding="utf-8-sig")).get("pixel_exact") is not True:raise ValueError("Windows compatibility proof mismatch")
     if any(p==q or p in q.parents or q in p.parents for p,q in ((root,scratch),(root,a.campaign.resolve()),(scratch,a.campaign.resolve()),(root,dll),(scratch,dll))):raise ValueError("Separate scratch/archive/source")
     revision=fp.tracked_revision()
-    lock=Path.home()/".historic-battles-anubis.lock"
-    fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
+    lock=gpu_ownership.acquire()
     try:
         root.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
         key=produce.fingerprint([revision,studio.digest(receipt),studio.digest(godot),a.library_sha256,studio.digest(a.delivery),3840,2160,12])
@@ -38,7 +38,7 @@ def run(a):
                 shutil.rmtree(path/kind/".godot",ignore_errors=True)
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
         stages.stage(root,scratch,"windows-rtx-4k-equivalence",key,experiment)
-    finally:lock.unlink()
+    finally:gpu_ownership.release(lock)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","out","scratch","library"):p.add_argument("--"+name,type=Path,required=True)
