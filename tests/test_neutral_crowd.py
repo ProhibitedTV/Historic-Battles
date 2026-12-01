@@ -29,3 +29,11 @@ class CrowdWitnessTests(unittest.TestCase):
         r,a,b,m=self.fixture()
         m["draw_calls"]=0
         with self.assertRaises(ValueError):crowd.validate(self.log(a,b,m),r,40000,16.0)
+
+    def test_foreground_witness(self):
+        row={"actors":1,"bones":65,"changed_bones":4,"projected_height_px":400,"minimum_distance_m":3.2,"in_front_of_camera":True}
+        log="CHARACTER_CLOTH_BOUND 1\nCHARACTER_WEAVE_NORMAL_BOUND\nCHARACTER_SKIN_SCATTER_BOUND\n"
+        self.assertEqual(crowd.validate_foreground(log+"NEUTRAL_FOREGROUND "+json.dumps(row)),row)
+        row["changed_bones"]=0
+        with self.assertRaises(ValueError):crowd.validate_foreground(log+"NEUTRAL_FOREGROUND "+json.dumps(row))
+        with self.assertRaises(ValueError):crowd.validate_foreground("NEUTRAL_FOREGROUND "+json.dumps(row))

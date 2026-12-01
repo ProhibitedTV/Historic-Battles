@@ -87,6 +87,8 @@ jobs:
         run: xvfb-run -a python tools/multipart_vat_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/vat-render" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64"
       - name: Native 1024-instance neutral human candidate load study
         run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/crowd-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 640 --height 360 --idle-confirmed
+      - name: Native mixed skeletal foreground and animated background study
+        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/mixed-crowd-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
       - name: Acquire pinned environmental inputs for integrated portrait
         run: |
           python -m pip install numpy rasterio pillow
