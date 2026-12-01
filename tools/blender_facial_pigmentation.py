@@ -16,7 +16,7 @@ def apply(body,arm,height):
         front=smooth(.07,.115,-y)
         rear=max(0.0,min(1.0,(y-center.y+.025)/.075))
         hairline=height-.065-.09*rear
-        scalp=smooth(hairline-.006,hairline+.009,z)*smooth(-.30,.10,v.normal.z)
+        scalp=smooth(hairline-.004,hairline+.006,z)*smooth(-.31,-.12,v.normal.z)
         # Coordinates measured against the commissioned 1.66589m source
         # mesh and native eye centers. Scale vertically with source height.
         dx=ax-abs(eye.x)
@@ -26,7 +26,7 @@ def apply(body,arm,height):
         lip=front*smooth(.030,.022,ax)*math.exp(-((z-lip_z)/.0085)**4)*smooth(.135,.149,-y)
         cheek=front*math.exp(-((ax-.047)/.017)**2-((z-(eye.z-.039))/.022)**2)*.23
         rgb=[1.0,1.0,1.0]
-        for key,weight,tint in (("cheek",cheek,(1.0,.78,.75)),("lip",lip,(.77,.47,.49)),("scalp",scalp,(.24,.18,.13)),("brow",brow,(.29,.20,.14))):
+        for key,weight,tint in (("cheek",cheek,(1.0,.78,.75)),("lip",lip,(.83,.56,.55)),("scalp",scalp,(.12,.085,.055)),("brow",brow,(.29,.20,.14))):
             if weight>.35 if key!="cheek" else weight>.12:counts[key]+=1
             for i in range(3):rgb[i]*=1+(tint[i]-1)*weight
         layer.data[v.index].color=(*rgb,1.0)
@@ -34,4 +34,4 @@ def apply(body,arm,height):
     mat=mesh.materials[0];mat.use_nodes=True
     node=mat.node_tree.nodes.new("ShaderNodeVertexColor");node.layer_name=layer.name
     mat.node_tree.links.new(node.outputs["Color"],mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
-    return {"policy":"anatomically-localized-pigmentation-v1","vertices":len(mesh.vertices),"coverage":counts,"topology_changed":False,"visual_approved":False}
+    return {"policy":"anatomically-localized-pigmentation-v2","vertices":len(mesh.vertices),"coverage":counts,"topology_changed":False,"visual_approved":False}

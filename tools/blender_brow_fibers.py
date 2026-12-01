@@ -20,14 +20,14 @@ def build(body,arm):
             t=(j+rng.random())/320
             dx=-.019+t*.041
             x=side*(abs(eye.x)+dx)
-            z=eye.z+.020+.004*math.exp(-((dx+.005)/.015)**2)+rng.uniform(-.0018,.0018)*(1-.55*t)
+            z=eye.z+.020+.004*math.exp(-((dx+.005)/.015)**2)+rng.uniform(-.0024,.0024)*(1-.65*t)
             p,n=surface(x,z)
             nearest,_,_,error=tree.find_nearest(p)
             if nearest is None or error>.0005:raise ValueError("Brow root off face")
             max_root=max(max_root,error)
             start=len(verts)
-            length=rng.uniform(.0025,.0047)*(1-.4*t)
-            radius=rng.uniform(.000055,.00009)
+            length=rng.uniform(.0022,.0054)*(1-.48*t)
+            radius=rng.uniform(.000045,.000095)
             for k in range(5):
                 a=k/4
                 target_x=x+side*length*a*(.4+.5*t)

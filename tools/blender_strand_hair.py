@@ -49,7 +49,7 @@ def build(body,arm,height):
         tangent.normalize()
         side=normal.cross(tangent).normalized()
         length=rng.uniform(.026,.054)*(1-.22*frontal);lift=rng.uniform(.004,.012)*(1-.25*frontal)
-        radius=rng.uniform(.000065,.000145);curl=rng.uniform(-.004,.004)
+        radius=rng.uniform(.000095,.000185);curl=rng.uniform(-.0025,.0025)
         max_lift=max(max_lift,lift)
         path=[]
         for j in range(segments+1):
@@ -71,7 +71,7 @@ def build(body,arm,height):
             u=axis.cross(normal)
             if u.length<.001:u=axis.cross(side)
             u.normalize();v=axis.cross(u).normalized()
-            r=radius*(1-.93*j/segments)
+            r=radius*(1-.78*(j/segments)**2)
             for k in range(sides):
                 angle=math.tau*k/sides
                 verts.append(p+r*(u*math.cos(angle)+v*math.sin(angle)))
@@ -91,4 +91,4 @@ def build(body,arm,height):
     for poly,i in zip(data.polygons,material_ids):poly.material_index=i;poly.use_smooth=True
     group=obj.vertex_groups.new(name="head");group.add(list(range(len(verts))),1.0,"REPLACE")
     obj.parent=arm;mod=obj.modifiers.new("HairSkin","ARMATURE");mod.object=arm
-    return obj,{"strands":strands,"segments":segments,"sides":sides,"triangles":len(faces)*2,"scalp_area_m2":area,"maximum_root_error_m":max_root,"height_range_m":[min_z,max_z],"materials":4,"bone":"head","groom_policy":"stratified-low-profile-continuous-sweep-v2","frontal_roots":front_roots,"maximum_authored_lift_m":max_lift,"visual_approved":False}
+    return obj,{"strands":strands,"segments":segments,"sides":sides,"triangles":len(faces)*2,"scalp_area_m2":area,"maximum_root_error_m":max_root,"height_range_m":[min_z,max_z],"materials":4,"bone":"head","groom_policy":"stratified-low-profile-coverage-v3","frontal_roots":front_roots,"maximum_authored_lift_m":max_lift,"visual_approved":False}
