@@ -11,8 +11,44 @@ def run(cmd,log,timeout=240):
         raise RuntimeError("Native survey study failed; inspect log")
     return result.stdout
 
+def stage_tree(source,dest,texture_dir):
+    """Stage geometry-only GLB and shared explicit PBR textures, retaining source bytes."""
+    import struct
+    raw=source.read_bytes()
+    magic,version,total=struct.unpack_from("<4sII",raw)
+    if magic!=b"glTF" or version!=2 or total!=len(raw):raise ValueError("Invalid source GLB")
+    n,kind=struct.unpack_from("<I4s",raw,12)
+    if kind!=b"JSON":raise ValueError("Missing GLB JSON")
+    doc=json.loads(raw[20:20+n]);binary=raw[20+n:]
+    if not doc.get("images"):
+        shutil.copy2(source,dest);return False
+    length,kind=struct.unpack_from("<I4s",binary)
+    if kind!=b"BIN\x00" or length!=len(binary)-8:raise ValueError("Invalid GLB binary")
+    bark=doc["materials"][0];pbr=bark["pbrMetallicRoughness"]
+    refs={"basecolor.png":pbr["baseColorTexture"]["index"],"normal.png":bark["normalTexture"]["index"],"roughness.png":pbr["metallicRoughnessTexture"]["index"]}
+    texture_dir.mkdir(exist_ok=True)
+    for name,index in refs.items():
+        image=doc["images"][doc["textures"][index]["source"]]
+        view=doc["bufferViews"][image["bufferView"]]
+        if image["mimeType"]!="image/png" or view["buffer"]!=0:raise ValueError("Unsupported embedded texture")
+        start=8+view.get("byteOffset",0);data=binary[start:start+view["byteLength"]]
+        path=texture_dir/name
+        if path.exists() and path.read_bytes()!=data:raise ValueError("Inconsistent shared bark map")
+        path.write_bytes(data)
+    # Remove only image references; preserve all geometry accessors, UVs and source materials.
+    pbr.pop("baseColorTexture");pbr.pop("metallicRoughnessTexture");bark.pop("normalTexture")
+    for k in ("images","textures","samplers"):doc.pop(k,None)
+    # Drop trailing image-only buffer views and bytes if no geometry references them.
+    used={v["bufferView"] for v in doc["accessors"]}
+    last=max(used);end=max(v.get("byteOffset",0)+v["byteLength"] for v in doc["bufferViews"][:last+1])
+    payload=binary[8:8+end];payload+=b"\0"*(-len(payload)%4)
+    doc["bufferViews"]=doc["bufferViews"][:last+1];doc["buffers"][0]["byteLength"]=len(payload)
+    blob=json.dumps(doc,separators=(",",":")).encode();blob+=b" "*(-len(blob)%4)
+    dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
+    return True
+
 def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0):
-    if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
+    if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
     out.parent.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(out.parent).free<max(2*1024**3,frames_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
     path=source/"dgm1_32_438_5804_1_ni_2017.tif"
@@ -73,14 +109,18 @@ far = 300.0
             forest_record=studio.read(forest/"forest.json")
             if forest_record["status"]!="candidate" or not forest_record["trees"]:raise ValueError("Expected forest candidates")
             directory=project/"forest";directory.mkdir()
-            resources=[];refs=[]
+            resources=[];refs=[];bark_modes=[]
             for i,row in enumerate(forest_record["trees"]):
                 name=studio.relative(row["file"]).as_posix()
                 if "/" in name or studio.digest(forest/name)!=row["sha256"]:raise ValueError("Changed forest candidate")
-                shutil.copy2(forest/name,directory/name)
+                bark_modes.append(stage_tree(forest/name,directory/name,project/"bark"))
                 ident=str(20+i)
                 resources.append(f'[ext_resource type="PackedScene" path="res://forest/{name}" id="{ident}"]')
                 refs.append(f'ExtResource("{ident}")')
+            if any(bark_modes):
+                if not all(bark_modes):raise ValueError("Mixed bark asset modes")
+                for ident,name in (("91","basecolor.png"),("92","normal.png"),("93","roughness.png")):
+                    resources.append(f'[ext_resource type="Texture2D" path="res://bark/{name}" id="{ident}"]')
             # Deliberately illustrative uniform study mask, not an inferred historical vegetation map.
             Image.new("RGB",(64,64),(180,180,180)).save(directory/"study-mask.png")
             resources.append('[ext_resource type="Texture2D" path="res://forest/study-mask.png" id="90"]')
@@ -88,6 +128,8 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+len(resources)),scene,count=1)
             scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nallow_candidate_vegetation = true\ncandidate_tree_scenes = Array[PackedScene](['+",".join(refs)+'])\nplacement_mask = ExtResource("90")\ncandidate_tree_count = 100')
+            if all(bark_modes):
+                scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nbark_color = ExtResource("91")\nbark_normal = ExtResource("92")\nbark_roughness = ExtResource("93")')
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if frames_count!=12:
@@ -96,10 +138,10 @@ far = 300.0
         log=out/"native.log";log.write_text("")
         # GLB editor thumbnails require real texture storage; the dummy headless renderer
         # emits null texture errors after successful GLB import. Keep strict error checking.
-        import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","gl_compatibility","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
+        import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
-        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))
+        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))
         import re
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
         if not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
@@ -111,11 +153,17 @@ far = 300.0
             tree_instances=int(witness[1])
         paths=sorted(frames.glob("frame*.png"))
         if len(paths)!=frames_count:raise ValueError("Frame count mismatch")
+        from PIL import Image
+        for frame in (paths[0],paths[-1]):
+            with Image.open(frame) as image:
+                if image.size!=(width,height):raise ValueError("Native PNG size mismatch: "+str(image.size))
         a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
         if change<0.5:raise ValueError("Static survey footage")
         shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
-        run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-pix_fmt","yuv420p",out/"survey-study.mp4"],log)
+        run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709",out/"survey-study.mp4"],log)
+        stream=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-of","json",str(out/"survey-study.mp4")],text=True))["streams"][0]
+        if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
         report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":[8,14,3,6,18][view],"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")

@@ -18,7 +18,7 @@ def resolve_config(path):
     for key in ("afterhours_tools","music_home","music_checkpoint"):
         if not isinstance(c[key],str) or not c[key].strip():raise ValueError("Missing existing path "+key)
     if c["music_profile"] not in ("legacy","studio","studio-4b-cpu"):raise ValueError("Invalid music profile")
-    if c["resolution"] not in ("720p","1080p"):raise ValueError("Pilot supports 720p or 1080p")
+    if c["resolution"] not in ("720p","1080p","4k"):raise ValueError("Pilot supports 720p, 1080p or 4K")
     if type(c["min_vram"]) is not int or c["min_vram"]<6144:raise ValueError("At least 6144 MiB free VRAM")
     return c
 def check_config(c):
@@ -142,7 +142,7 @@ def main():
         if not (survey/"overview"/"terrain.json").exists():stage("survey","gis_python","official_survey_fixture.py",["--out",survey])
         raw=survey/"raw"/"dgm1_32_438_5804_1_ni_2017.tif"
         if studio.digest(raw)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Survey source pin mismatch")
-        w,h=(1280,720) if c["resolution"]=="720p" else (1920,1080)
+        w,h={"720p":(1280,720),"1080p":(1920,1080),"4k":(3840,2160)}[c["resolution"]]
         (work/"stems").mkdir(exist_ok=True)
         for i,r in enumerate(rows):
             dest=work/"studies"/r["id"];clip=dest/"survey-study.mp4";key=produce.fingerprint([plan,r,w,h,i,studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])

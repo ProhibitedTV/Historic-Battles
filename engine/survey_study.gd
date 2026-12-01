@@ -4,6 +4,9 @@ extends Node3D
 @export var candidate_tree_scenes: Array[PackedScene] = []
 @export var allow_candidate_vegetation := false
 @export var placement_mask: Texture2D
+@export var bark_color: Texture2D
+@export var bark_normal: Texture2D
+@export var bark_roughness: Texture2D
 @export var seed_value := 308
 @export var candidate_tree_count := 100
 @export var view_preset := 0
@@ -30,7 +33,22 @@ func _ready() -> void:
 				instance.free()
 				fail("Expected one native tree mesh per candidate scene")
 				return
-			reviewed_tree_meshes.append(meshes[0].mesh)
+			var mesh: Mesh = meshes[0].mesh
+			if bark_color != null:
+				if bark_normal == null or bark_roughness == null or mesh.get_surface_count() != 2:
+					instance.free()
+					fail("Incomplete explicit bark material")
+					return
+				var material := StandardMaterial3D.new()
+				material.albedo_texture = bark_color
+				material.normal_enabled = true
+				material.normal_texture = bark_normal
+				material.roughness_texture = bark_roughness
+				material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+				material.roughness = 1.0
+				mesh.surface_set_material(0,material)
+				print("EXPLICIT_BARK_BOUND")
+			reviewed_tree_meshes.append(mesh)
 			instance.free()
 	if not reviewed_tree_meshes.is_empty():
 		if placement_mask == null:
