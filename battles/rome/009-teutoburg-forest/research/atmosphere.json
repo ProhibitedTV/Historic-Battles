@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "period": "9 CE",
+  "evidence": [
+    {
+      "id": "dio",
+      "reference": "Roman History 56.20.3 and 56.21.3",
+      "url": "https://penelope.uchicago.edu/thayer/e/roman/texts/cassius_dio/56%2A.html",
+      "scope": "Later literary testimony of severe rain, wind and slippery woodland ground; not eyewitness meteorological observations."
+    },
+    {
+      "id": "landscape",
+      "reference": "Geoarchaeology, 10.1002/gea.22031",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "scope": "Ancient surface differs from modern terrain; no exact vegetation map or weather observation."
+    },
+    {
+      "id": "regional_vegetation",
+      "reference": "Vegetation and human dynamics during the first millennium AD in Brandenburg",
+      "url": "https://doi.org/10.1007/s00334-024-01032-5",
+      "scope": "Regional comparator only, geographically east and later than the event; mixed woods and human land use support avoiding homogeneous primeval forest, not exact Kalkriese species ratios."
+    },
+    {
+      "id": "local_geoarchaeology",
+      "reference": "Geoarchaeology 40(1), 10.1002/gea.22031",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/gea.22031",
+      "scope": "Local sediment and soil evidence shows long-term natural and agricultural modification. No exact ancient tree locations."
+    }
+  ],
+  "season_assumption": "Early autumn illustrative; exact date and hour unestablished. Retain mainly green foliage.",
+  "solar_assumption": "Representative 30 degree solar elevation and 160 degree azimuth clockwise from north, plausible for northern Germany in early autumn; not an event timestamp.",
+  "limitations": [
+    "No recovered cloud pattern, rainfall rate, wind direction, temperature or visibility distance.",
+    "Rain streaks and wet surface controls are illustrative; no measured ancient rain intensity, textile saturation or wind direction. Puddles use modern surveyed depressions, not recovered ancient pools.",
+    "Modern surveyed terrain remains illustrative."
+  ],
+  "profiles": {
+    "overcast": {
+      "cloud_cover": 0.85,
+      "sky_energy": 0.85,
+      "sun_energy": 0.25,
+      "sun_angular_distance": 12,
+      "fog_density": 0.006,
+      "wetness": 0.35,
+      "wind_strength": 0.07,
+      "seasonal_transition": 0.13,
+      "solar_elevation": 30,
+      "solar_azimuth": 160
+    },
+    "storm": {
+      "cloud_cover": 0.99,
+      "sky_energy": 0.58,
+      "sun_energy": 0.07,
+      "sun_angular_distance": 18,
+      "fog_density": 0.011,
+      "wetness": 0.9,
+      "wind_strength": 0.18,
+      "seasonal_transition": 0.13,
+      "solar_elevation": 30,
+      "solar_azimuth": 160
+    }
+  }
+}

@@ -9,6 +9,7 @@ uniform float secondary_scale = 0.47;
 uniform float moss_strength = 0.72;
 uniform float microdetail_strength = 0.55;
 uniform bool photographic_litter = false;
+uniform float historical_wetness : hint_range(0.0,1.0) = 0.0;
 uniform sampler2D litter_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D litter_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D litter_roughness : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -69,5 +70,13 @@ void fragment() {
         NORMAL_MAP=normalize(mix(NORMAL_MAP*2.0-1.0,texture(litter_normal,litter_uv).rgb*2.0-1.0,coverage))*0.5+0.5;
         ROUGHNESS=mix(ROUGHNESS,texture(litter_roughness,litter_uv).r,coverage);
     }
+    // Exposed mineral soil darkens non-uniformly; retain actual scan relief.
+    float mud=historical_wetness*smoothstep(.35,.80,wetness)*(1.0-moss);
+    ALBEDO=mix(ALBEDO,ALBEDO*vec3(.72,.65,.55),mud*.62);
+    ROUGHNESS=mix(ROUGHNESS,.44,mud*.55);
+    float rain_film=historical_wetness*mix(0.45,0.95,wetness);
+    ALBEDO*=mix(1.0,0.63,rain_film);
+    ROUGHNESS=mix(ROUGHNESS,0.30,rain_film*0.8);
+    NORMAL_MAP_DEPTH*=mix(1.0,0.83,rain_film);
     METALLIC=0.0;
 }

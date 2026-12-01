@@ -1,6 +1,17 @@
 """Validate isolated cinematic47 candidate without promoting it to production."""
 from pathlib import Path
 import studio,render_finish,frame_audit,produce
+
+def exposure_pixels(path):
+    from PIL import Image
+    import numpy as np
+    with Image.open(path) as im:
+        a=np.asarray(im.convert("RGB"),dtype=np.float32)/255.0
+    luma=a[:,:,0]*.2126+a[:,:,1]*.7152+a[:,:,2]*.0722
+    return {"median":float(np.median(luma)),"p95":float(np.quantile(luma,.95)),"highlights_fraction":float(np.mean(luma>=.95)),"shadows_fraction":float(np.mean(luma<=.03))}
+
+def require_portrait_exposure(rows):
+    if not rows or any(not .10<=r["median"]<=.68 or r["highlights_fraction"]>.05 or r["shadows_fraction"]>.25 for r in rows):raise ValueError("Physical portrait exposure outside review envelope")
 def verify(folder,frames,width,height,portrait):
     r=studio.read(folder/"acceptance.json");l=r.get("cinematic47") or {};finish=r.get("render_finishing") or {}
     if r.get("frames")!=frames or r.get("resolution")!=[width,height] or r.get("video_sha256")!=studio.digest(folder/"survey-study.mp4"):raise ValueError("Lighting candidate video mismatch")
@@ -8,7 +19,13 @@ def verify(folder,frames,width,height,portrait):
     if finish.get("warmup_discarded")!=64 or finish.get("crf")!=render_finish.CRF or finish.get("color")!=render_finish.COLOR:raise ValueError("Missing candidate finishing")
     render_finish.validate_runtime(finish["runtime"],64)
     frame_audit.validate(r["frame_audit"],folder/"survey-study.mp4",frames)
-    result={"status":"native-cinematic47-candidate","lighting":l,"visual_approved":False,"publication_approved":False,"video_sha256":r["video_sha256"]}
+    exposure=None
+    if portrait:
+        if l.get("exposure_policy")!="calibrated-portrait-v2" or abs(l["aperture"]-8)>.001 or l["iso"]!=100 or l["shutter_denominator"]!=180:raise ValueError("Obsolete portrait exposure calibration")
+        exposure=[exposure_pixels(folder/n) for n in ("first.png","last.png")]
+        print("PORTRAIT_EXPOSURE_PIXELS",exposure,flush=True)
+        require_portrait_exposure(exposure)
+    result={"exposure_pixels":exposure,"status":"native-cinematic47-candidate","lighting":l,"visual_approved":False,"publication_approved":False,"video_sha256":r["video_sha256"]}
     produce.write_json(folder/"lighting-review.json",result)
     return result
 

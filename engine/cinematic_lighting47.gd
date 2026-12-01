@@ -53,13 +53,13 @@ func configure(surface: Node, world: WorldEnvironment, cam: Camera3D, actor: Nod
 		fill.look_at(center+Vector3.UP*1.2)
 	var lens := CameraAttributesPhysical.new()
 	lens.auto_exposure_enabled=false
-	lens.exposure_sensitivity=200.0
-	lens.exposure_shutter_speed=125.0
-	lens.exposure_aperture=5.6 if actor!=null else 11.0
+	lens.exposure_sensitivity=100.0
+	lens.exposure_shutter_speed=180.0
+	lens.exposure_aperture=8.0 if actor!=null else 11.0
 	lens.frustum_focal_length=50.0 if actor!=null else 28.0
 	lens.frustum_focus_distance=3.0 if actor!=null else 24.0
 	lens.frustum_near=0.05
 	lens.frustum_far=300.0
 	cam.attributes=lens
 	if leaves!=null:leaves.set_shader_parameter("transmission_strength",0.48)
-	return {"engine":Engine.get_version_info()["string"],"sdfgi":env.sdfgi_enabled,"cascades":env.sdfgi_cascades,"cell_m":env.sdfgi_min_cell_size,"occlusion":env.sdfgi_use_occlusion,"fog_gi":env.volumetric_fog_gi_inject,"fog_volumes":fog_count,"probe_size":[probe.size.x,probe.size.y,probe.size.z],"probe_update_once":probe.update_mode==ReflectionProbe.UPDATE_ONCE,"sun_lux":sun.light_intensity_lux,"area_light":fill!=null,"area_size":[3,2] if fill!=null else [],"area_lumens":fill.light_intensity_lumens if fill!=null else 0,"physical_exposure":cam.attributes==lens,"aperture":lens.exposure_aperture,"iso":lens.exposure_sensitivity,"shutter_denominator":lens.exposure_shutter_speed,"focal_mm":lens.frustum_focal_length,"focus_m":lens.frustum_focus_distance,"transmission":leaves.get_shader_parameter("transmission_strength") if leaves!=null else 0.0}
+	return {"exposure_policy":"calibrated-portrait-v2","engine":Engine.get_version_info()["string"],"sdfgi":env.sdfgi_enabled,"cascades":env.sdfgi_cascades,"cell_m":env.sdfgi_min_cell_size,"occlusion":env.sdfgi_use_occlusion,"fog_gi":env.volumetric_fog_gi_inject,"fog_volumes":fog_count,"probe_size":[probe.size.x,probe.size.y,probe.size.z],"probe_update_once":probe.update_mode==ReflectionProbe.UPDATE_ONCE,"sun_lux":sun.light_intensity_lux,"area_light":fill!=null,"area_size":[3,2] if fill!=null else [],"area_lumens":fill.light_intensity_lumens if fill!=null else 0,"physical_exposure":cam.attributes==lens,"aperture":lens.exposure_aperture,"iso":lens.exposure_sensitivity,"shutter_denominator":lens.exposure_shutter_speed,"focal_mm":lens.frustum_focal_length,"focus_m":lens.frustum_focus_distance,"transmission":leaves.get_shader_parameter("transmission_strength") if leaves!=null else 0.0}

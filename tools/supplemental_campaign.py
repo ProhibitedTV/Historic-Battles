@@ -173,6 +173,19 @@ def run(a):
                     combined_woodland_review.compare(baseline,local,scans,plants)
                 return commission(out,scratch,"combined-organic-woodland",key("combined-organic-woodland",[scans,plants]),render)
             attempt("combined-organic-woodland",combined_woodland)
+        if a.natural_groves and a.photographic and a.diversity:
+            def historical_weather_study():
+                import historical_weather as hw
+                reference=out/"combined-organic-woodland"
+                if not (reference/"stage-complete.json").is_file():raise ValueError("Combined woodland reference unavailable")
+                for name in ("overcast","storm"):
+                    profile=hw.load(name)
+                    def render(local):
+                        preview.gpu_gate(c)
+                        survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,photographic=a.photographic,diversity=a.diversity,natural_groves=True,historical_weather=name)
+                        hw.compare(reference,local,name)
+                    attempt("historical-"+name+"-woodland",lambda:commission(out,scratch,"historical-"+name+"-woodland",key("historical-"+name+"-woodland",[profile,studio.digest(reference/"stage-complete.json")]),render))
+            attempt("historical-weather-comparisons",historical_weather_study)
         def build(local):
             local.mkdir()
             env=os.environ.copy()
@@ -234,6 +247,13 @@ def run(a):
                             cinematic47_review.verify(local,36,3840,2160,True)
                             cinematic47_review.compare(baseline,local)
                         attempt(name+"-physical",lambda:commission(out,scratch,name+"-physical",key(name+"-physical",studio.digest(alternative/"stage.json")),physical))
+                    if a.strand_hair and a.natural_groves:
+                        import historical_weather as hw
+                        def storm_portrait(local):
+                            preview.gpu_gate(c)
+                            survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternative,historical_weather="storm")
+                            hw.compare(baseline,local,"storm",36,3840,2160)
+                        attempt("historical-storm-portrait",lambda:commission(out,scratch,"historical-storm-portrait",key("historical-storm-portrait",[studio.digest(alternative/"stage.json"),hw.load("storm")]),storm_portrait))
                     return baseline
                 attempt("eye-woodland-portrait",eyes_study)
             if a.relaxed_portrait and not a.strand_hair:
