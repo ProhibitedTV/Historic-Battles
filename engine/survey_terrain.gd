@@ -29,7 +29,8 @@ func _ready() -> void:
 				var tex = layered.get_shader_parameter(name)
 				if not tex is Texture2D or tex.get_width()<256 or tex.get_height()<256:
 					push_error("Incomplete alternate photographic ground")
-					return false
+					get_tree().quit(1)
+					return
 				extra.append(name)
 			print("NATIVE_PHOTOGRAPHIC_GROUND ",JSON.stringify({"maps":extra,"tiles":terrain_tiles.size()}))
 		print("NATIVE_LAYERED_GROUND ",JSON.stringify({"shader":"survey_ground.gdshader","maps":maps,"macro_scale":layered.get_shader_parameter("macro_scale"),"secondary_scale":layered.get_shader_parameter("secondary_scale"),"moss_strength":layered.get_shader_parameter("moss_strength"),"microdetail_strength":layered.get_shader_parameter("microdetail_strength"),"tiles":terrain_tiles.size(),"geometry_displaced":false}))

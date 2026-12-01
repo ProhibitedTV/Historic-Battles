@@ -56,14 +56,14 @@ def run(a):
     out=a.out.resolve();scratch=a.scratch.resolve();source=a.source.resolve()
     if out==scratch or out in scratch.parents or scratch in out.parents:raise ValueError("Separate archive and scratch")
     for path in (out,scratch):
-        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic) if p]):
+        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic,a.eyes) if p]):
             if path==original or path in original.parents or original in path.parents:raise ValueError("Overlapping source/output")
     if shutil.disk_usage(scratch.parent).free<4*1024**3 or shutil.disk_usage(out.parent).free<8*1024**3:raise ValueError("Insufficient stage headroom")
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
-        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
+        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
@@ -137,6 +137,26 @@ def run(a):
                 attempt("cinematic47-portrait",lambda:commission(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting))
             elif a.lighting47:
                 errors["cinematic47-portrait"]="Baseline portrait unavailable"
+            if a.eyes:
+                def eyes_study():
+                    import source_eyes
+                    if not a.eyes.exists() and not a.acquire_eyes:raise ValueError("Pinned eye source absent")
+                    eye_source=source_eyes.acquire(a.eyes)
+                    def build_eyes(local):
+                        local.mkdir()
+                        env=os.environ.copy()
+                        for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+                        fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"eyes.glb","--animated","--clothed","--relaxed-cloth","--expressive-neutral","--eyes",a.eyes],local/"blender.log",env)
+                        report=stage_character.split(local/"eyes.glb",local/"staged")
+                        if report["eyes"]["sha256"]!=eye_source["files"]["brown_eye.png"]:raise ValueError("Eye texture differs from pinned source")
+                    rig_path=commission(out,scratch,"eye-character-assets",key("eye-character-assets",eye_source),build_eyes)
+                    alternative=rig_path/"staged"
+                    def eyes_portrait(local):
+                        preview.gpu_gate(c)
+                        survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternative)
+                        quality.verify(local/"survey-study.mp4",36,3840,2160)
+                    return commission(out,scratch,"eye-woodland-portrait",key("eye-woodland-portrait",studio.digest(alternative/"stage.json")),eyes_portrait)
+                attempt("eye-woodland-portrait",eyes_study)
             if a.relaxed_portrait:
                 def build_relaxed(local):
                     local.mkdir()
@@ -202,5 +222,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())
