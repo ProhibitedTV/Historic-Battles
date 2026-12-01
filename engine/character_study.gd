@@ -62,6 +62,13 @@ func _ready() -> void:
 				eye.clearcoat_enabled=true
 				eye.clearcoat=0.25
 				eye.clearcoat_roughness=0.12
+				# Native overcast portrait shows hard white eye highlights. Keep
+				# the exact sourced iris and alpha, but soften the reflection lobe.
+				if weather_wetness>0.0:
+					eye.metallic_specular=0.22
+					eye.roughness=0.36
+					eye.clearcoat=0.10
+					eye.clearcoat_roughness=0.32
 				eye.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				mesh.set_surface_override_material(i,eye)
 				eyes_bound+=1
@@ -112,8 +119,12 @@ func _ready() -> void:
 					print("CHARACTER_FACIAL_PIGMENT_BOUND ",tinted)
 				if weather_wetness>0.0:
 					skin.clearcoat_enabled=true
-					skin.clearcoat=.18*weather_wetness
-					skin.clearcoat_roughness=.32
+					# A uniform sharp wet coat reads as a pale forehead patch in
+					# the completed overcast candidate. Reserve stronger wet sheen
+					# for storm conditions and keep broad, subdued skin reflections.
+					skin.clearcoat=.08*weather_wetness if weather_wetness<.7 else .18*weather_wetness
+					skin.clearcoat_roughness=.55 if weather_wetness<.7 else .40
+					skin.metallic_specular=.22 if weather_wetness<.7 else .35
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
 	if eye_texture!=null:

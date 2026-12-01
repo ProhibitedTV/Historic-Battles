@@ -7,6 +7,7 @@ on:
       - 'tools/survey_cinematic.py'
       - 'engine/botanical_diversity.gd'
       - 'engine/survey_study.gd'
+      - 'engine/character_study.gd'
       - '.github/workflows/directed-woodland-sequence.yml'
   workflow_dispatch:
 permissions:
