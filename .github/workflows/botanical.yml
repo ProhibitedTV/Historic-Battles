@@ -1,0 +1,23 @@
+name: Botanical source commissioning
+on:
+  pull_request:
+    paths:
+      - 'tools/source_botanical.py'
+      - 'engine/woodland_detail.gd'
+      - '.github/workflows/botanical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tests -p test_source_botanical.py -v
+      - run: python tools/source_botanical.py --asset fern_02 --out "$RUNNER_TEMP/fern" --download
+      - run: python tools/source_botanical.py --out "$RUNNER_TEMP/fern"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sourced-fern-02
+          path: ${{ runner.temp }}/fern/

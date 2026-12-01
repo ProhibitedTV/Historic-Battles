@@ -63,7 +63,56 @@ func litter() -> ArrayMesh:
 	mesh.surface_set_material(0,material(Color.WHITE,true))
 	return mesh
 
-func populate(surface: Node, seed_value: int) -> void:
+func sourced_variants(packed: PackedScene) -> Array[Mesh]:
+	var result: Array[Mesh]=[]
+	var root := packed.instantiate()
+	add_child(root)
+	var meshes := root.find_children("*","MeshInstance3D",true,false)
+	if root is MeshInstance3D:meshes.push_front(root)
+	for child in meshes:
+		var item := child as MeshInstance3D
+		if item.mesh==null:continue
+		var raw := item.mesh
+		var transform := global_transform.affine_inverse()*item.global_transform
+		var aabb := transform*raw.get_aabb()
+		var center := Vector3(aabb.get_center().x,aabb.position.y,aabb.get_center().z)
+		if aabb.size.y<0.05 or aabb.size.y>2.0 or maxf(aabb.size.x,aabb.size.z)>4.0:continue
+		var mesh := ArrayMesh.new()
+		var valid := true
+		for i in range(raw.get_surface_count()):
+			var mat := item.get_active_material(i) as StandardMaterial3D
+			if mat==null or mat.albedo_texture==null:
+				valid=false
+				break
+			var arrays := raw.surface_get_arrays(i)
+			var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+			if normals.size()!=vertices.size():
+				valid=false
+				break
+			var normal_basis := transform.basis.inverse().transposed()
+			for j in range(vertices.size()):
+				vertices[j]=transform*vertices[j]-center
+				normals[j]=(normal_basis*normals[j]).normalized()
+			arrays[Mesh.ARRAY_VERTEX]=vertices
+			arrays[Mesh.ARRAY_NORMAL]=normals
+			var tangents: PackedFloat32Array=arrays[Mesh.ARRAY_TANGENT]
+			if tangents.size()==vertices.size()*4:
+				for j in range(vertices.size()):
+					var t := (transform.basis*Vector3(tangents[j*4],tangents[j*4+1],tangents[j*4+2])).normalized()
+					tangents[j*4]=t.x
+					tangents[j*4+1]=t.y
+					tangents[j*4+2]=t.z
+					if transform.basis.determinant()<0:tangents[j*4+3]*=-1.0
+				arrays[Mesh.ARRAY_TANGENT]=tangents
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+			mesh.surface_set_material(i,mat)
+		if valid and mesh.get_surface_count()>0:result.append(mesh)
+	remove_child(root)
+	root.free()
+	return result
+
+func populate(surface: Node, seed_value: int, sourced: PackedScene=null) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value+4021
 	var stone := SphereMesh.new()
@@ -72,6 +121,10 @@ func populate(surface: Node, seed_value: int) -> void:
 	stone.radial_segments = 7
 	stone.rings = 4
 	stone.material = material(Color(0.28,0.27,0.23),false)
+	var variants: Array[Mesh]=[]
+	if sourced!=null:
+		variants=sourced_variants(sourced)
+		if variants.is_empty():return false
 	var prototypes: Array[Mesh] = [fern(),litter(),stone]
 	var quotas: Array[int] = [700,2300,450]
 	var totals: Array[int] = []
@@ -127,6 +180,27 @@ func populate(surface: Node, seed_value: int) -> void:
 			var tone := rng.randf_range(0.75,1.0)
 			colors.append(Color(tone,tone,tone,1))
 		if transforms.is_empty(): continue
+		if kind==0 and not variants.is_empty():
+			var total := 0
+			var error := 0.0
+			for v in range(variants.size()):
+				var batch := MultiMesh.new()
+				batch.transform_format=MultiMesh.TRANSFORM_3D
+				batch.mesh=variants[v]
+				var entries: Array[Transform3D]=[]
+				for i in range(v,transforms.size(),variants.size()):entries.append(transforms[i])
+				batch.instance_count=entries.size()
+				for i in range(entries.size()):
+					batch.set_instance_transform(i,entries[i])
+					error=maxf(error,batch.get_instance_transform(i).origin.distance_to(entries[i].origin))
+				var node := MultiMeshInstance3D.new()
+				node.multimesh=batch
+				add_child(node)
+				total+=batch.instance_count
+			if total!=quotas[0] or error>.001:return false
+			totals.append(total)
+			print("NATIVE_SOURCED_FERNS ",JSON.stringify({"instances":total,"textured_variants":variants.size(),"maximum_root_error_m":error}))
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -141,3 +215,4 @@ func populate(surface: Node, seed_value: int) -> void:
 		totals.append(transforms.size())
 	print("WOODLAND_DETAIL_COUNTS ",JSON.stringify(totals))
 	print("WOODLAND_GROUND_CONTACT ",JSON.stringify({"aligned_litter":aligned,"max_gap_m":max_litter_gap,"min_gap_m":litter_minimum}))
+	return totals==quotas
