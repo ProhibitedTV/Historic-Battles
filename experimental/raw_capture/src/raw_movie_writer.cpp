@@ -1,4 +1,5 @@
 #include "raw_movie_writer.hpp"
+#include <cstdlib>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/godot.hpp>
@@ -68,6 +69,9 @@ static RawMovieWriter *writer = nullptr;
 static void initialize(ModuleInitializationLevel level) {
     if (level != MODULE_INITIALIZATION_LEVEL_SERVERS) return;
     GDREGISTER_CLASS(RawMovieWriter);
+    // Register only in an explicitly commissioned capture process, never in editor import.
+    const char *enabled = std::getenv("HB_RAW_CAPTURE_RUN");
+    if (!enabled || enabled[0] != '1' || enabled[1] != '\0') return;
     writer = memnew(RawMovieWriter);
     MovieWriter::add_writer(writer);
 }

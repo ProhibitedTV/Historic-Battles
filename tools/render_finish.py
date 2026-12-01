@@ -21,8 +21,8 @@ FILTER="format=gbrp,zscale=matrixin=gbr:transferin=iec61966-2-1:primariesin=709:
 COLOR={"pix_fmt":"yuv420p","color_range":"tv","color_space":"bt709","color_transfer":"bt709","color_primaries":"bt709"}
 def settings_text():
     return "\n"+"\n".join(k+"="+str(v).lower() for k,v in SETTINGS.items())+"\n"
-def validate_runtime(witness):
-    if witness.get("settings")!=SETTINGS or witness.get("taa") is not True or witness.get("debanding") is not True or witness.get("warmup_frames")!=WARMUP:raise ValueError("Native renderer settings not satisfied")
+def validate_runtime(witness,warmup=WARMUP):
+    if witness.get("settings")!=SETTINGS or witness.get("taa") is not True or witness.get("debanding") is not True or witness.get("warmup_frames")!=warmup:raise ValueError("Native renderer settings not satisfied")
 def encode_args(ffmpeg,frames,output,count,start):
     return [ffmpeg,"-nostdin","-v","error","-y","-framerate","30","-start_number",str(start),"-i",frames,"-frames:v",str(count),"-vf",FILTER,"-c:v","libx264","-preset","slow","-crf",str(CRF),"-pix_fmt","yuv420p","-color_range","tv","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709","-movflags","+faststart",output]
 def verify_color(stream):

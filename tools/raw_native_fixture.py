@@ -22,7 +22,9 @@ def run(godot,out,renderer="gl_compatibility",library=None):
         commands=[[str(godot),"--verbose","--headless","--path",str(project),"--editor","--import"],([] if os.name=="nt" else ["xvfb-run","-a"])+[str(godot),"--verbose","--path",str(project),"--rendering-method",renderer,"--audio-driver","Dummy","--write-movie",str(capture),"--fixed-fps","30","--quit-after",str(COUNT)]]
         for i,cmd in enumerate(commands):
             start=time.monotonic()
-            result=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180)
+            env=os.environ.copy();env.pop("HB_RAW_CAPTURE_RUN",None)
+            if kind=="raw" and i==1:env["HB_RAW_CAPTURE_RUN"]="1"
+            result=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180,env=env)
             (project/f"native-{i}.log").write_text(result.stdout)
             print(result.stdout,flush=True)
             if result.returncode or any(x in result.stdout for x in ("SCRIPT ERROR","ERROR:","ObjectDB instances leaked","resources still in use")):raise RuntimeError(f"Native capture fixture failed: {kind}, step={i}, returncode={result.returncode}, log={project}/native-{i}.log")
