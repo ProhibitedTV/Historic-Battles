@@ -6,8 +6,9 @@ def load(name):
     r=studio.read(PATH)
     if name not in r["profiles"]:raise ValueError("Uncommissioned weather profile")
     return {"id":name,"source_sha256":studio.digest(PATH),"render":r["profiles"][name],"historical_approved":False}
-def validate_native(profile,native):
-    if native.get("sky_shader")!="res://historical_overcast.gdshader" or native.get("sky_ambient") is not True:raise ValueError("Missing weather sky/radiance")
+def validate_native(profile,native,*,panorama=False):
+    expected="" if panorama else "res://historical_overcast.gdshader"
+    if native.get("sky_shader")!=expected or (panorama and native.get("sky_mode")!="panorama") or native.get("sky_ambient") is not True:raise ValueError("Missing weather sky/radiance")
     for k,v in profile["render"].items():
         if not isinstance(native.get(k),(float,int)) or not math.isfinite(native[k]) or abs(native[k]-v)>0.001:raise ValueError("Weather parameter differs: "+k)
     if abs(native.get("leaf_wetness",-1)-profile["render"]["wetness"])>.001:raise ValueError("Missing wet foliage")
@@ -21,6 +22,8 @@ def validate_native(profile,native):
     if pools["count"] and pools.get("minimum_rim_clearance_m",0)<.0049:raise ValueError("Puddle rim not contained")
 def compare(baseline,candidate,name,frames=24,width=3840,height=2160):
     b=studio.read(baseline/"acceptance.json");c=studio.read(candidate/"acceptance.json")
+    if b.get("historical_sky") or c.get("historical_sky"):raise ValueError("Use separate matched sky review")
+    if b.get("historical_bounce") or c.get("historical_bounce"):raise ValueError("Use separate matched bounce review")
     for folder,r in ((baseline,b),(candidate,c)):
         quality.validate(r,folder/"survey-study.mp4",frames,width,height,photographic_review=True,diversity_review=True,grove_review=True,weather_review=folder==candidate)
     keys=("source_sha256","bounds","resolution","frames","view_preset","forest_candidate","material_candidate","context_terrain","photographic_comparison","botanical_diversity","grove_distribution","character_candidate")

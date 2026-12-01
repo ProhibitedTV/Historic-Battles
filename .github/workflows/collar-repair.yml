@@ -1,0 +1,39 @@
+name: Isolated collar surface refinement
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_collar_repair.py'
+      - '.github/workflows/collar-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy pillow
+      - run: python tools/source_human.py --out "$RUNNER_TEMP/human" --download
+      - run: python tools/source_eyes.py --out "$RUNNER_TEMP/eyes"
+      - name: Build independent full-detail candidate
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/collar"
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human" --out "$RUNNER_TEMP/collar/repair.glb" --animated --clothed --relaxed-cloth --expressive-neutral --strand-hair --eyes "$RUNNER_TEMP/eyes" --repair-collar | tee "$RUNNER_TEMP/collar/blender.log"
+          python tools/stage_character.py --source "$RUNNER_TEMP/collar/repair.glb" --out "$RUNNER_TEMP/staged"
+      - name: Pinned engine and actual closeup
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/staged" --out "$RUNNER_TEMP/collar/closeup" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --closeup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-collar-refinement
+          path: ${{ runner.temp }}/collar/

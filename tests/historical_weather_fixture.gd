@@ -55,7 +55,7 @@ func _ready() -> void:
 	weather=preload("res://historical_weather.gd").new()
 	add_child(weather)
 	var receipt: Dictionary=weather.configure(profiles.overcast,world,sun,ground,leaves,surface,camera)
-	if receipt.is_empty() or receipt.rain_instances!=0:
+	if receipt.is_empty() or receipt.rain_instances!=0 or abs(float(receipt.fog_ambient_inject)-.55)>.001:
 		fail("Overcast fixture failed")
 		return
 	print("NATIVE_WEATHER_FIXTURE_OVERCAST ",JSON.stringify(receipt))
@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 	if frame==24:
 		if not capture("overcast.png"):return
 		var receipt: Dictionary=weather.configure(profiles.storm,world,sun,ground,leaves,surface,camera)
-		if receipt.is_empty() or receipt.rain_instances!=3200 or receipt.puddles.count<1 or receipt.shared_gust!=true or abs(float(receipt.rain_sky_energy)-float(profiles.storm.sky_energy))>.001:
+		if receipt.is_empty() or receipt.rain_instances!=3200 or receipt.puddles.count<1 or receipt.shared_gust!=true or abs(float(receipt.fog_ambient_inject)-.28)>.001 or abs(float(receipt.rain_sky_energy)-float(profiles.storm.sky_energy))>.001:
 			fail("Storm fixture failed")
 			return
 		print("NATIVE_WEATHER_FIXTURE_STORM ",JSON.stringify(receipt))

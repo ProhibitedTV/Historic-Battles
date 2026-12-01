@@ -1,0 +1,50 @@
+name: Matched historical woodland indirect illumination
+on:
+  pull_request:
+    paths:
+      - 'tools/woodland_bounce_review.py'
+      - '.github/workflows/woodland-bounce.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Acquire exact woodland inputs
+        run: |
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+          for asset in forest_leaves_02 tree_bark_03; do
+            python tools/source_photo_scans.py --asset "$asset" --out "$RUNNER_TEMP/photos/$asset" --download
+          done
+          for asset in shrub_04 shrub_03 grass_medium_02; do
+            python tools/source_botanical.py --asset "$asset" --out "$RUNNER_TEMP/plants/$asset" --download
+          done
+      - name: Pinned engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Matched overcast woodland, fixed exposure
+        run: |
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather overcast)
+          for mode in off on; do
+            xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --historical-bounce "$mode" --out "$RUNNER_TEMP/woodland-gi/$mode"
+          done
+          python tools/woodland_bounce_review.py "$RUNNER_TEMP/woodland-gi/off" "$RUNNER_TEMP/woodland-gi/on"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-woodland-bounce
+          path: ${{ runner.temp }}/woodland-gi/

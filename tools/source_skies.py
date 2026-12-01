@@ -4,6 +4,7 @@ from pathlib import Path
 import studio,produce,source_botanical as provider
 ASSETS=("overcast_soil_puresky","kloofendal_overcast_puresky")
 LIMIT=96*1024**2
+PINS={"overcast_soil_puresky":"717958e9dfd092fcead82ff4691f3d615088803dd1888bb638ba948669021140","kloofendal_overcast_puresky":"77ade807bd208195073a51b970dea574fa70cd80cf666aeedf5cd416ab5c8abd"}
 def select(metadata):
     row=metadata["hdri"]["4k"]["hdr"]
     provider.trusted(row["url"])
@@ -22,6 +23,7 @@ def verify(out,asset):
     if r["asset"]!=asset or r["license"]!="CC0-1.0" or r["production_approved"] is not False or studio.digest(meta)!=r["metadata_sha256"]:raise ValueError("Changed sky receipt")
     row=select(studio.read(meta));data=path.read_bytes()
     if len(data)!=row["size"] or hashlib.md5(data).hexdigest()!=row["md5"].lower() or hashlib.sha256(data).hexdigest()!=r["sha256"] or dimensions(data)!=r["dimensions"]:raise ValueError("Changed sky bytes")
+    if r['sha256']!=PINS[asset]:raise ValueError('HDR differs from independently reviewed 4K source')
     return r
 def acquire(out,asset):
     if asset not in ASSETS:raise ValueError("Uncommissioned sky asset")
