@@ -17,6 +17,11 @@ def require_scan(record,asset):
     material_pins.verify(record,asset)
     if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
 
+def validate_finishing(finish,expected_warmup=render_finish.WARMUP):
+    if expected_warmup not in (render_finish.WARMUP,64):raise ValueError("Uncommissioned warmup")
+    render_finish.validate_runtime(finish.get("runtime") or {},expected_warmup)
+    if finish.get("warmup_discarded")!=expected_warmup or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
+
 def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False,sky_review=False):
     if report.get("historical_sky") is not None and not sky_review:raise ValueError("Photographic sky requires separate matched review")
     if report.get('historical_bounce') is not None and not bounce_review:raise ValueError('Historical bounce requires separate matched review')
@@ -63,9 +68,9 @@ def validate(report,clip,frames,width,height,*,photographic_review=False,diversi
     if report.get("seam_normals")!="shared-context-grid" or not 0<distant.get("submitted_triangles",0)<=30_000_000:raise ValueError("Missing shared-grid seam or background geometry budget")
     if context.get("bounds")!=[438308,5804308,438693,5804693] or context.get("mesh_stride_m")!=1 or len(context.get("tiles",[]))!=9 or context.get("surface")!="modern-survey" or context.get("inputs")!=[{"file":"dgm1_32_438_5804_1_ni_2017.tif","sha256":report["source_sha256"]}]:raise ValueError("Missing matched surrounding survey")
     finish=report.get("render_finishing") or {}
-    render_finish.validate_runtime(finish.get("runtime") or {})
+    expected_warmup=64 if (bounce_review and report.get("historical_bounce")) or (sky_review and report.get("historical_sky")) else render_finish.WARMUP
+    validate_finishing(finish,expected_warmup)
     if report.get("cinematic47") is not None:raise ValueError("Experimental lighting requires independent review")
-    if finish.get("warmup_discarded")!=(64 if (bounce_review and report.get("historical_bounce")) or (sky_review and report.get("historical_sky")) else render_finish.WARMUP) or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
     render_finish.verify_color(finish.get("color") or {})
     if report.get("character_candidate") is None:
         shot=report.get("composition") or {};view=report.get("view_preset")

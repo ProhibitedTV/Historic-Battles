@@ -26,9 +26,10 @@ def compare(off,on,frames=12,width=1920,height=1080):
     if np.count_nonzero(mask)<1000:raise ValueError("Insufficient shadow samples")
     delta=float(np.median((z-a)[mask]));mean=float(np.mean(np.abs(z-a)))
     clipping=float(np.mean(z>.95))
-    if delta<=.002 or mean<=.002 or clipping>.05:raise ValueError(f"Unacceptable woodland bounce: {delta}, {mean}, {clipping}")
-    result={"status":"matched-historical-woodland-bounce-candidate","shadow_samples":int(np.count_nonzero(mask)),"shadow_median_gain":delta,"mean_luma_delta":mean,"highlight_fraction":clipping,"off_sha256":b["video_sha256"],"on_sha256":c["video_sha256"],"native":c["historical_bounce"],"visual_approved":False,"production_approved":False}
+    accepted=delta>.002 and mean>.002 and clipping<=.05
+    result={"status":"matched-historical-woodland-bounce-candidate" if accepted else "rejected-historical-woodland-bounce-candidate","photometric_gate_passed":accepted,"shadow_samples":int(np.count_nonzero(mask)),"shadow_median_gain":delta,"mean_luma_delta":mean,"highlight_fraction":clipping,"off_sha256":b["video_sha256"],"on_sha256":c["video_sha256"],"native":c["historical_bounce"],"visual_approved":False,"production_approved":False}
     produce.write_json(on/"bounce-review.json",result)
+    if not accepted:raise ValueError(f"Unacceptable woodland bounce: {delta}, {mean}, {clipping}")
     return result
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("off",type=Path);p.add_argument("on",type=Path);a=p.parse_args();print(compare(a.off,a.on))
