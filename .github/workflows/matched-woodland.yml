@@ -1,0 +1,62 @@
+name: Matched native woodland comparison
+on:
+  pull_request:
+    paths:
+      - 'tools/photographic_review.py'
+      - 'tools/diversity_review.py'
+      - 'tools/grove_review.py'
+      - 'tools/combined_woodland_review.py'
+      - 'engine/botanical_diversity.gd'
+      - 'engine/survey_study.gd'
+      - '.github/workflows/matched-woodland.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Acquire exact sources
+        run: |
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+          for asset in forest_leaves_02 tree_bark_03; do
+            python tools/source_photo_scans.py --asset "$asset" --out "$RUNNER_TEMP/photos/$asset" --download
+          done
+          for asset in shrub_04 shrub_03 grass_medium_02; do
+            python tools/source_botanical.py --asset "$asset" --out "$RUNNER_TEMP/plants/$asset" --download
+          done
+      - name: Exact production engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Render matched native 1080p material and diversity comparisons
+        run: |
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2)
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/review/baseline"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --photographic "$RUNNER_TEMP/photos" --out "$RUNNER_TEMP/review/photographic"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import photographic_review as p;p.compare(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/photographic" "$RUNNER_TEMP/photos"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --diversity "$RUNNER_TEMP/plants" --out "$RUNNER_TEMP/review/diversity"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import diversity_review as d,source_botanical as s;d.compare(Path(sys.argv[1]),Path(sys.argv[2]),{n:s.verify(Path(sys.argv[3])/n) for n in d.EXPECTED},12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/diversity" "$RUNNER_TEMP/plants"
+      - name: Render surveyed organic grove candidate
+        run: |
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --out "$RUNNER_TEMP/review/groves"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import grove_review as g;g.compare(Path(sys.argv[1]),Path(sys.argv[2]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/groves"
+      - name: Combined photographic botanical and organic woodland
+        run: |
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --out "$RUNNER_TEMP/review/combined"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import combined_woodland_review as c,source_photo_scans as s,source_botanical as b;bdir,cd,p,d=map(Path,sys.argv[1:]);c.compare(bdir,cd,{n:s.verify(p/n,n) for n in sorted(s.ASSETS)},{n:b.verify(d/n) for n in ("shrub_04","shrub_03","grass_medium_02")},12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/combined" "$RUNNER_TEMP/photos" "$RUNNER_TEMP/plants"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-native-woodland-comparisons
+          path: ${{ runner.temp }}/review/

@@ -158,7 +158,7 @@ far = 300.0
             import re
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+2),scene,count=1)
             scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Shader" path="res://survey_ground.gdshader" id="9"]\n[ext_resource type="Texture2D" path="res://soil/height.png" id="10"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
-            scene=re.sub(r'\[sub_resource type="StandardMaterial3D" id="Ground"\][\s\S]*?(?=\[node name="SurveyStudy")','[sub_resource type="ShaderMaterial" id="Ground"]\nshader = ExtResource("9")\nshader_parameter/base_color = ExtResource("6")\nshader_parameter/normal_map = ExtResource("7")\nshader_parameter/roughness_map = ExtResource("8")\nshader_parameter/height_map = ExtResource("10")\nshader_parameter/macro_scale = 0.17\nshader_parameter/secondary_scale = 0.47\n',scene,count=1)
+            scene=re.sub(r'\[sub_resource type="StandardMaterial3D" id="Ground"\][\s\S]*?(?=\[node name="SurveyStudy")','[sub_resource type="ShaderMaterial" id="Ground"]\nshader = ExtResource("9")\nshader_parameter/base_color = ExtResource("6")\nshader_parameter/normal_map = ExtResource("7")\nshader_parameter/roughness_map = ExtResource("8")\nshader_parameter/height_map = ExtResource("10")\nshader_parameter/macro_scale = 0.17\nshader_parameter/secondary_scale = 0.47\nshader_parameter/moss_strength = 0.72\nshader_parameter/microdetail_strength = 0.55\n',scene,count=1)
             scene=scene.replace('ground_material = SubResource("Ground")','ground_material = SubResource("Ground")\nrequire_layered_surface = true')
         forest_record=None
         if forest is not None:
@@ -352,6 +352,10 @@ far = 300.0
                 focus_witness=re.search(r"NATIVE_PORTRAIT_FOCUS (\{[^\n]+\})",stdout)
                 if not focus_witness:raise ValueError("Missing portrait focus witness")
                 portrait_focus=json.loads(focus_witness[1])
+                composition_rows=re.findall(r"NATIVE_PORTRAIT_COMPOSITION (\{[^\n]+\})",stdout)
+                if not composition_rows:raise ValueError("Missing actual portrait composition")
+                composition=json.loads(composition_rows[-1])
+                if composition["physical"]!=cinematic47 or composition["ground_clearance_m"]<.3 or not 2.7<=composition["camera_distance_m"]<=3.1 or not all(0<=v<=1 for v in composition["head_uv"]):raise ValueError("Invalid native portrait framing")
                 if portrait_focus["far_enabled"] is not True or abs(portrait_focus["distance_m"]-4.2)>0.001:raise ValueError("Portrait focus mismatch")
             witness=re.search(r"WOODLAND_DETAIL_COUNTS (\[[^\n]+\])",stdout)
             if not witness:raise ValueError("Missing detail placement witness")
@@ -395,7 +399,11 @@ far = 300.0
         if botanical_record:
             botanical_native=native_record("NATIVE_SOURCED_FERNS")
             if botanical_native.get("instances")!=700 or botanical_native.get("textured_variants",0)<1 or botanical_native.get("maximum_root_error_m",1)>.001:raise ValueError("Missing native sourced fern witness")
-        if photographic_records and stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")!=3:raise ValueError("Incomplete alternate bark binding")
+        photographic_native=None
+        if photographic_records:
+            if stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")!=3:raise ValueError("Incomplete alternate bark binding")
+            photographic_native=native_record("NATIVE_PHOTOGRAPHIC_GROUND")
+            if photographic_native.get("maps")!=["litter_color","litter_normal","litter_roughness","litter_height"] or photographic_native.get("tiles")!=9:raise ValueError("Missing native photographic ground witness")
         if character_record and character_record.get("eyes") and ("CHARACTER_SOURCED_EYES_BOUND 1" not in stdout or "CHARACTER_EYE_SOURCE_ALPHA_BOUND 0.5" not in stdout):raise ValueError("Missing native source-alpha eye material witness")
         if character_record and character_record.get("facial_pigmentation") and "CHARACTER_FACIAL_PIGMENT_BOUND " not in stdout:raise ValueError("Missing native facial pigmentation")
         if character_record and character_record.get("brow_witness") and "CHARACTER_BROW_FIBERS_BOUND "+str(character_record["brow_witness"]["triangles"]) not in stdout:raise ValueError("Missing native geometric eyebrow witness")
@@ -408,9 +416,10 @@ far = 300.0
             if len(rows)!=1:raise ValueError("Missing native diversity receipt")
             diversity_native=json.loads(rows[0])
             if [x["instances"] for x in diversity_native]!=[40,160,480] or [x["asset"] for x in diversity_native]!=list(diversity_records):raise ValueError("Diversity inventory mismatch")
+            if [x.get("camera_corridor_allocated") for x in diversity_native]!=[20,80,240]:raise ValueError("Native camera-corridor allocation missing")
         grove_native=native_record("NATIVE_GROVE_DISTRIBUTION") if natural_groves else None
         if grove_native and (grove_native["instances"]!=177 or grove_native["nearest_min_m"]<2.65 or grove_native["nearest_p90_m"]-grove_native["nearest_p10_m"]<1):raise ValueError("Invalid native grove distribution")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

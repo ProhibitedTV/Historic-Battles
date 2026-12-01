@@ -3,6 +3,7 @@ Never claims final film, historical reconstruction, score approval or publicatio
 """
 import argparse,array,math,os,re,shutil,subprocess,wave
 from pathlib import Path
+import gpu_ownership
 import film_pipeline as fp
 import picture_integrity,produce,production_quality as quality,render_finish,studio,survey_cinematic
 
@@ -182,8 +183,7 @@ def run(a):
     if not Path(c["godot"]).is_file() and not shutil.which(c["godot"]):raise ValueError("Godot executable missing")
     for name in ("ffmpeg","ffprobe"):
         if not shutil.which(c[name]):raise ValueError("Missing executable: "+name)
-    lock=Path.home()/".historic-battles-anubis.lock"
-    fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
+    lock=gpu_ownership.acquire()
     try:
         plan_path=out/"plan.json"
         if plan_path.exists():
@@ -227,7 +227,7 @@ def run(a):
     except BaseException as exc:
         if (out/"plan.json").exists():produce.write_json(out/"job-status.json",{"state":"failed","error":str(exc),"publication_approved":False})
         raise
-    finally:lock.unlink()
+    finally:gpu_ownership.release(lock)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

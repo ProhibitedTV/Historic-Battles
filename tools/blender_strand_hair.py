@@ -64,6 +64,11 @@ def build(body,arm,height):
                 clearance=.0004+lift*math.sin(t*math.pi*.85)
                 signed=(p-point).dot(n)
                 if signed<.0003 or signed>clearance:p=point+n*clearance
+                # Keep the frontal tips inside the authored scalp envelope.
+                rear_tip=max(0.0,min(1.0,(point.y-center.y+.025)/.075))
+                hairline=height-.065-.09*rear_tip
+                if point.z<hairline and frontal>.5:
+                    p=path[-1]+normal*.0001 if path else root+normal*.0004
             path.append(p);min_z=min(min_z,p.z);max_z=max(max_z,p.z)
         start=len(verts)
         for j,p in enumerate(path):
@@ -91,4 +96,4 @@ def build(body,arm,height):
     for poly,i in zip(data.polygons,material_ids):poly.material_index=i;poly.use_smooth=True
     group=obj.vertex_groups.new(name="head");group.add(list(range(len(verts))),1.0,"REPLACE")
     obj.parent=arm;mod=obj.modifiers.new("HairSkin","ARMATURE");mod.object=arm
-    return obj,{"strands":strands,"segments":segments,"sides":sides,"triangles":len(faces)*2,"scalp_area_m2":area,"maximum_root_error_m":max_root,"height_range_m":[min_z,max_z],"materials":4,"bone":"head","groom_policy":"stratified-low-profile-coverage-v3","frontal_roots":front_roots,"maximum_authored_lift_m":max_lift,"visual_approved":False}
+    return obj,{"strands":strands,"segments":segments,"sides":sides,"triangles":len(faces)*2,"scalp_area_m2":area,"maximum_root_error_m":max_root,"height_range_m":[min_z,max_z],"materials":4,"bone":"head","groom_policy":"stratified-low-profile-coverage-v4","frontal_roots":front_roots,"maximum_authored_lift_m":max_lift,"visual_approved":False}

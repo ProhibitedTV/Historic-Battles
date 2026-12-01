@@ -17,14 +17,14 @@ def require_scan(record,asset):
     material_pins.verify(record,asset)
     if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
 
-def validate(report,clip,frames,width,height):
+def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False):
     if (width,height) not in RESOLUTIONS.values():raise ValueError("Technical resolution cannot be delivered")
     if report.get("resolution")!=[width,height] or report.get("frames")!=frames or report.get("video_sha256")!=studio.digest(clip):raise ValueError("Native shot receipt does not match media")
     if report.get("quality_profile")!="cinema" or report.get("enhanced_woodland") is not True:raise ValueError("Production requires enhanced native cinema profile")
     if report.get("source_sha256")!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Unexpected surveyed terrain source")
-    if report.get("photographic_comparison") is not None:raise ValueError("Photographic comparison requires separate review before promotion")
-    if report.get("botanical_diversity") is not None:raise ValueError("Experimental botanical diversity requires separate review")
-    if report.get("grove_distribution") is not None:raise ValueError("Experimental grove distribution requires separate review")
+    if report.get("photographic_comparison") is not None and not photographic_review:raise ValueError("Photographic comparison requires separate review before promotion")
+    if report.get("botanical_diversity") is not None and not diversity_review:raise ValueError("Experimental botanical diversity requires separate review")
+    if report.get("grove_distribution") is not None and not grove_review:raise ValueError("Experimental grove distribution requires separate review")
     require_scan(report.get("material_candidate"),"Ground053")
     forest=report.get("forest_candidate") or {}
     require_scan(forest.get("spec",{}).get("bark"),"Bark001")
@@ -43,7 +43,7 @@ def validate(report,clip,frames,width,height):
     atmosphere=report.get("atmosphere") or {}
     if atmosphere.get("sky")!="physical" or abs(atmosphere.get("turbidity",0)-5.5)>0.001 or abs(atmosphere.get("fog_density",0)-.0045)>0.0001 or abs(atmosphere.get("fog_anisotropy",0)-.33)>0.001 or abs(atmosphere.get("ambient_inject",0)-.38)>0.001 or abs(atmosphere.get("tonemap_white",0)-4.0)>0.001:raise ValueError("Missing physical atmosphere acceptance")
     layered=report.get("layered_ground") or {}
-    if layered.get("shader")!="survey_ground.gdshader" or layered.get("maps")!=["base_color","normal_map","roughness_map","height_map"] or layered.get("geometry_displaced") is not False or layered.get("tiles",0)<1 or abs(layered.get("macro_scale",0)-.17)>.001 or abs(layered.get("secondary_scale",0)-.47)>.001 or abs(layered.get("moss_strength",0)-.72)>.001 or abs(layered.get("microdetail_strength",0)-.55)>.001 or layered.get("tiles")!=9:raise ValueError("Missing native layered ground acceptance")
+    if layered.get("shader")!="survey_ground.gdshader" or layered.get("maps")!=["base_color","normal_map","roughness_map","height_map"] or layered.get("geometry_displaced") is not False or layered.get("tiles",0)<1 or abs(layered.get("macro_scale",0)-.17)>.001 or abs(layered.get("secondary_scale",0)-.47)>.001 or not isinstance(layered.get("moss_strength"),(int,float)) or abs(layered["moss_strength"]-.72)>.001 or not isinstance(layered.get("microdetail_strength"),(int,float)) or abs(layered["microdetail_strength"]-.55)>.001 or layered.get("tiles")!=9:raise ValueError("Missing native layered ground acceptance")
     organic=report.get("understory") or {}
     counts=[4200,720,160,4200]
     if organic.get("families")!=["grass","shrub","sapling","leaf_litter"] or organic.get("counts")!=counts or organic.get("grounded_roots")!=5080 or organic.get("aligned_leaf_litter")!=4200 or not 0<=organic.get("max_root_offset_m",1)<=.013 or not 0<organic.get("max_leaf_gap_m",1)<=.091 or organic.get("cell_m")!=16 or not 0<organic.get("batches",0)<sum(counts):raise ValueError("Missing V4 grounded understory")
