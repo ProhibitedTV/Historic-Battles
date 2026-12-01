@@ -1,0 +1,60 @@
+name: Replay independent tunic material comparison
+on:
+  pull_request:
+    paths:
+      - 'tools/textile_microdetail.py'
+      - 'tests/test_textile_microdetail.py'
+      - '.github/workflows/tunic-material-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_textile_microdetail.py -v
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install pillow numpy
+      - name: Retrieve exact previously validated draped garment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15542737443/zip" -o "$RUNNER_TEMP/tunic.zip"
+          echo '345362bbaf784b06923d273c9e697b7959f66a199aae1e2956b58fb90b377a7b  '"$RUNNER_TEMP/tunic.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/tunic.zip" -d "$RUNNER_TEMP/controls"
+          echo '8d6bb5ee65509ef1df22f7a9a9e163a45f34fa358257b4606f7d544518c3c4e1  '"$RUNNER_TEMP/controls/draped/tunic.glb" | sha256sum -c -
+          python tools/stage_character.py --source "$RUNNER_TEMP/controls/draped/tunic.glb" --out "$RUNNER_TEMP/control-stage"
+          python tools/stage_character.py --source "$RUNNER_TEMP/controls/draped/tunic.glb" --out "$RUNNER_TEMP/material-stage" --fine-textile
+          cmp "$RUNNER_TEMP/control-stage/candidate.glb" "$RUNNER_TEMP/material-stage/candidate.glb"
+          cmp "$RUNNER_TEMP/control-stage/eyes.png" "$RUNNER_TEMP/material-stage/eyes.png"
+          mkdir "$RUNNER_TEMP/replay"
+          cp "$RUNNER_TEMP/material-stage/stage.json" "$RUNNER_TEMP/replay/material-stage.json"
+          cp "$RUNNER_TEMP/control-stage/stage.json" "$RUNNER_TEMP/replay/control-stage.json"
+          cp "$RUNNER_TEMP/material-stage/cloth.png" "$RUNNER_TEMP/material-stage/cloth-normal.png" "$RUNNER_TEMP/replay/"
+      - name: Pinned native engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Native material-only candidate (reuse previous images as controls)
+        run: |
+          set -euo pipefail
+          xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/material-stage" --out "$RUNNER_TEMP/replay/full" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
+          xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/material-stage" --out "$RUNNER_TEMP/replay/close" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --closeup
+          for view in full close; do
+            cp "$RUNNER_TEMP/controls/draped/$view/first.png" "$RUNNER_TEMP/replay/control-$view.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-tunic-material-only-evidence
+          path: ${{ runner.temp }}/replay/

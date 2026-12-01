@@ -18,7 +18,7 @@ def weave_normal(size=256):
             rows.extend(round((v*.5+.5)*255) for v in (nx,ny,nz))
     return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(rows,9))+chunk(b"IEND",b"")
 
-def split(source,out):
+def split(source,out,*,fine_textile=False):
     report=studio.read(source.with_suffix(".json"))
     if report["output_sha256"]!=studio.digest(source) or not report["cloth_witness"]:raise ValueError("Expected verified clothed candidate")
     raw=source.read_bytes();magic,version,total=struct.unpack_from("<4sII",raw)
@@ -63,11 +63,18 @@ def split(source,out):
     if path.exists() or texture.exists():raise ValueError("Preserve existing staged character")
     blob=json.dumps(doc,separators=(",",":")).encode();blob+=b" "*(-len(blob)%4)
     path.write_bytes(struct.pack("<4sII",b"glTF",2,20+len(blob)+len(binary))+struct.pack("<I4s",len(blob),b"JSON")+blob+binary)
-    texture.write_bytes(png)
-    normal=out/"cloth-normal.png";normal.write_bytes(weave_normal())
+    normal=out/"cloth-normal.png"
+    if fine_textile:
+        import textile_microdetail
+        if report["cloth_witness"].get("pattern",{}).get("drape_policy")!="authored-gravity-inspired-v1":raise ValueError("Fine textile is commissioned only for the independent draped candidate")
+        albedo,normal_map=textile_microdetail.maps()
+        texture.write_bytes(albedo);normal.write_bytes(normal_map)
+    else:
+        texture.write_bytes(png);normal.write_bytes(weave_normal())
     native=art.glb(path)
     if native["skins"]<1 or native["animations"]<1:raise ValueError("Staged rig incomplete")
     result={"status":"technical-character-stage","original_sha256":studio.digest(source),"geometry_sha256":studio.digest(path),"cloth_sha256":studio.digest(texture),"cloth_normal_sha256":studio.digest(normal),"cloth_material":material["name"],"original_binary_sha256":__import__("hashlib").sha256(binary).hexdigest(),"publication_approved":False}
+    if fine_textile:result["textile_candidate"]={"policy":"irregular-low-contrast-weave-v1","source_glb_sha256":report["output_sha256"],"visual_approved":False,"production_approved":False}
     if eye_png is not None:
         (out/"eyes.png").write_bytes(eye_png)
         result["eyes"]={"sha256":studio.digest(out/"eyes.png"),"material":eye_material,"source_witness":report["eye_witness"]}
@@ -81,4 +88,4 @@ def split(source,out):
     produce.write_json(out/"stage.json",result);return result
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args();print(json.dumps(split(a.source,a.out)))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--fine-textile",action="store_true");a=p.parse_args();print(json.dumps(split(a.source,a.out,fine_textile=a.fine_textile)))
