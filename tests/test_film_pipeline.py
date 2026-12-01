@@ -10,11 +10,17 @@ class FilmPipelineTests(unittest.TestCase):
             p=Path(t);c={"ffmpeg":"ffmpeg","ffprobe":"ffprobe"};rows=[]
             for i in range(2):
                 ident="shot-"+str(i);d=p/"studies"/ident;d.mkdir(parents=True)
-                f.command(["ffmpeg","-v","error","-y","-f","lavfi","-i","color=c=blue:s=320x180:r=30:d=6","-c:v","libx264","-pix_fmt","yuv420p",d/"survey-study.mp4"])
+                f.command(["ffmpeg","-v","error","-y","-f","lavfi","-i","color=c="+["blue","red"][i]+":s=320x180:r=30:d=6","-c:v","libx264","-pix_fmt","yuv420p",d/"survey-study.mp4"])
                 f.video_only(c,d/"survey-study.mp4",180,320,180);rows.append({"id":ident,"frames":180})
             for name,hz,seconds in (("voice",440,2),("bed",300,3),("music",220,13)):
                 f.command(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"sine=frequency={hz}:sample_rate=48000:duration={seconds}","-c:a","pcm_s16le",p/(name+".wav")])
             (p/"stems").mkdir()
             for r in rows:f.exact_audio(c,p/"voice.wav",p/"bed.wav",p/"stems"/(r["id"]+".wav"),r["frames"])
             report=f.assemble(c,p,rows,p/"music.wav",320,180)
-            self.assertEqual(report["frames"],360);self.assertFalse(report["publication_approved"]);self.assertTrue((p/"film.mp4").exists())
+            self.assertEqual(report["picture_integrity"]["status"],"decoded-picture-identical");self.assertEqual(report["picture_integrity"]["frames"],360);self.assertEqual(report["frames"],360);self.assertFalse(report["publication_approved"]);self.assertTrue((p/"film.mp4").exists())
+
+            # Same total duration, dimensions, codec and frame count cannot hide a reordered shot.
+            with self.assertRaisesRegex(ValueError,"Final picture differs"):
+                f.picture_integrity.verify(p/"film.mp4",p,list(reversed(rows)))
+            with self.assertRaises(ValueError):
+                f.picture_integrity.verify(p/"film.mp4",p,rows[:1])

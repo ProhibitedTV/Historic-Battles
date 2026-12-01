@@ -1,7 +1,7 @@
 """Single-command end-to-end narrated landscape pilot. Never claims historical or publication approval."""
 import argparse,datetime,json,math,os,re,shutil,subprocess,sys,wave
 from pathlib import Path
-import studio,produce,score,asr,production_quality,render_finish
+import studio,produce,score,asr,production_quality,render_finish,picture_integrity
 
 EPISODE="009-teutoburg-forest"
 TOOLS=studio.ROOT/"tools"
@@ -111,8 +111,9 @@ def assemble(c,work,rows,music,w,h):
             a=array.array("h");a.frombytes(raw);total+=len(a);energy+=sum(x*x for x in a)
         if proc.wait():raise ValueError("Audio RMS decode failed")
     if not total or math.sqrt(energy/total)<100:raise ValueError("Silent final mix")
+    picture=picture_integrity.verify(tmp,work,rows,c["ffmpeg"])
     tmp.replace(final);dry.unlink()
-    return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(energy/total),"publication_approved":False}
+    return {"frames":frames,"seconds":seconds,"resolution":[w,h],"picture_integrity":picture,"video_sha256":studio.digest(final),"audio_rms":math.sqrt(energy/total),"publication_approved":False}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");p.add_argument("--preflight",action="store_true");p.add_argument("--render-probe-only",action="store_true",help="Acquire visual sources and test the local renderer, then exit before TTS/music");p.add_argument("--job-id",default="teutoburg-film-pilot-001");a=p.parse_args()

@@ -7,6 +7,7 @@ on:
       - 'tools/survey_cinematic.py'
       - 'tools/native_film_fixture.py'
       - 'tools/film_pipeline.py'
+      - 'tools/picture_integrity.py'
       - 'tools/production_quality.py'
       - 'tools/render_finish.py'
       - 'tools/frame_audit.py'
