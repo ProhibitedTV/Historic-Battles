@@ -11,3 +11,8 @@ class ForestTests(unittest.TestCase):
             self.assertGreater(r["trees"][0]["triangles"],1000)
             self.assertEqual(r,forest_candidates.build(p,2,100))
             self.assertNotEqual(r["trees"][0]["sha256"],r["trees"][1]["sha256"])
+    def test_uvs(self):
+        wood,leaves=forest_candidates.tree(308,10,100)
+        for s in (wood,leaves):
+            self.assertEqual(len(s.p),len(s.uv))
+        self.assertGreater(max(v[1] for v in wood.uv),1)

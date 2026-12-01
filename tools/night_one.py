@@ -76,7 +76,9 @@ def run(args):
         stage("cast-inventory","cast_plan.py",[EPISODE,"--out",out/"cast"])
         stage("character-orders","character_orders.py",[EPISODE,"--out",out/"art"])
         stage("soil-material","material_candidates.py",[EPISODE,"--out",out/"materials","--size",batch["material_size"]])
-        stage("forest-meshes","forest_candidates.py",["--out",out/"forest"])
+        if args.sourced:
+            stage("sourced-bark","source_materials.py",["--out",out/"sourced","--asset","tree-bark","--download"])
+        stage("forest-meshes","forest_candidates.py",["--out",out/"forest"]+(["--bark",out/"sourced"/"tree-bark"] if args.sourced else []))
         stage("ambience","sound_candidates.py",[EPISODE,"--out",out/"sounds","--seconds",batch["sound_seconds"]])
         if args.sourced:
             stage("sourced-ground","source_materials.py",["--out",out/"sourced","--asset","forest-ground","--download"])

@@ -16,10 +16,10 @@ def basis(axis):
     return u,cross(axis,u)
 
 class Surface:
-    def __init__(self):self.p=[];self.n=[];self.c=[]
-    def tri(self,a,b,c,color):
+    def __init__(self):self.p=[];self.n=[];self.c=[];self.uv=[]
+    def tri(self,a,b,c,color,uv=((0,0),(1,0),(0,1))):
         normal=unit(cross(sub(b,a),sub(c,a)))
-        self.p.extend((a,b,c));self.n.extend((normal,)*3);self.c.extend((color,)*3)
+        self.p.extend((a,b,c));self.n.extend((normal,)*3);self.c.extend((color,)*3);self.uv.extend(uv)
     def tube(self,points,radii,sides,rng,color):
         rings=[]
         ridge=[rng.uniform(.86,1.14) for _ in range(sides)]
@@ -30,13 +30,20 @@ class Surface:
                 angle=2*math.pi*j/sides
                 ring.append(add(point,mul(add(mul(u,math.cos(angle)),mul(v,math.sin(angle))),radius*ridge[j])))
             rings.append(ring)
+        distance=0.0
         for i in range(len(rings)-1):
+            next_distance=distance+math.sqrt(sum(v*v for v in sub(points[i+1],points[i])))
+            # Longitudinal bark pattern repeats in physical metre units; seam wraps at circumference.
+            repeats=max(1,round(math.tau*max(radii)/0.5))
             for j in range(sides):
                 k=(j+1)%sides
                 shade=rng.uniform(.77,1.15)
                 c=tuple(min(1,x*shade) for x in color)
                 a,b,c1,d=rings[i][j],rings[i][k],rings[i+1][j],rings[i+1][k]
-                self.tri(a,b,c1,c);self.tri(b,d,c1,c)
+                u0=j*repeats/sides;u1=(j+1)*repeats/sides
+                v0=distance;v1=next_distance
+                self.tri(a,b,c1,c,((u0,v0),(u1,v0),(u0,v1)));self.tri(b,d,c1,c,((u1,v0),(u1,v1),(u0,v1)))
+            distance=next_distance
     def leaf(self,point,rng):
         axis=unit((rng.uniform(-1,1),rng.uniform(-.9,.9),rng.uniform(-1,1)))
         side,_=basis(axis);length=rng.uniform(.065,.14);width=length*rng.uniform(.25,.46)
@@ -68,15 +75,16 @@ def tree(seed,height,leaf_count=2400):
         leaves.leaf(p,rng)
     return wood,leaves
 
-def glb(path,surfaces):
+def glb(path,surfaces,bark=None):
     blob=bytearray();views=[];accessors=[];primitives=[]
     for i,s in enumerate(surfaces):
         attributes={}
-        for key,values in (("POSITION",s.p),("NORMAL",s.n),("COLOR_0",s.c)):
+        colors=[(1.0,1.0,1.0)]*len(s.p) if bark and i==0 else s.c
+        for key,values in (("POSITION",s.p),("NORMAL",s.n),("COLOR_0",colors),("TEXCOORD_0",s.uv)):
             offset=len(blob)
-            for v in values:blob.extend(struct.pack("<3f",*v))
+            for v in values:blob.extend(struct.pack("<"+"f"*len(v),*v))
             views.append({"buffer":0,"byteOffset":offset,"byteLength":len(blob)-offset,"target":34962})
-            acc={"bufferView":len(views)-1,"componentType":5126,"count":len(values),"type":"VEC3"}
+            acc={"bufferView":len(views)-1,"componentType":5126,"count":len(values),"type":"VEC2" if key=="TEXCOORD_0" else "VEC3"}
             if key=="POSITION":
                 acc.update(min=[min(v[k] for v in values) for k in range(3)],max=[max(v[k] for v in values) for k in range(3)])
             accessors.append(acc);attributes[key]=len(accessors)-1
@@ -84,13 +92,28 @@ def glb(path,surfaces):
     doc={"asset":{"version":"2.0","generator":"Historic Battles original procedural candidates"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],"meshes":[{"primitives":primitives}],
          "materials":[{"name":"Bark","pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.94}},{"name":"Foliage","doubleSided":True,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.82}}],
          "buffers":[{"byteLength":len(blob)}],"bufferViews":views,"accessors":accessors}
+    if bark:
+        images=[];textures=[]
+        for name in ("basecolor.png","normal.png","roughness.png"):
+            raw=(bark/name).read_bytes();offset=len(blob);blob.extend(raw)
+            views.append({"buffer":0,"byteOffset":offset,"byteLength":len(raw)})
+            blob.extend(b"\0"*(-len(blob)%4))
+            images.append({"bufferView":len(views)-1,"mimeType":"image/png"});textures.append({"source":len(images)-1,"sampler":0})
+        doc["images"]=images;doc["textures"]=textures;doc["samplers"]=[{"wrapS":10497,"wrapT":10497}]
+        doc["materials"][0]["pbrMetallicRoughness"].update(baseColorTexture={"index":0},metallicRoughnessTexture={"index":2},roughnessFactor=1.0)
+        doc["materials"][0]["normalTexture"]={"index":1}
+        doc["buffers"][0]["byteLength"]=len(blob)
     data=json.dumps(doc,separators=(",",":")).encode();data+=b" "*(-len(data)%4)
     path.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(data)+8+len(blob))+struct.pack("<I4s",len(data),b"JSON")+data+struct.pack("<I4s",len(blob),b"BIN\x00")+blob)
 
-def build(out,count=3,leaf_count=2400):
+def build(out,count=3,leaf_count=2400,bark=None):
     if not 1<=count<=12 or not 100<=leaf_count<=10000:raise ValueError("Invalid candidate budget")
     out.mkdir(parents=True,exist_ok=True);manifest=out/"forest.json"
-    spec={"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
+    bark_record=None
+    if bark:
+        bark_record=studio.read(bark/"material.json")
+        if bark_record["source"]["license"]!="CC0-1.0" or any(studio.digest(bark/name)!=h for name,h in bark_record["files"].items()):raise ValueError("Unverified bark source")
+    spec={"bark":bark_record,"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
     if manifest.exists():
         record=studio.read(manifest)
         if record["spec"]!=spec or any(studio.digest(out/r["file"])!=r["sha256"] for r in record["trees"]):raise ValueError("Existing forest differs; preserve candidate version")
@@ -99,10 +122,10 @@ def build(out,count=3,leaf_count=2400):
     rows=[]
     for i in range(count):
         height=9.5+i%4*1.75;surfaces=tree(308+i,height,leaf_count)
-        path=out/f"deciduous-{i+1:02d}.glb";tmp=path.with_suffix(".tmp.glb");glb(tmp,surfaces);art.glb(tmp);tmp.replace(path)
+        path=out/f"deciduous-{i+1:02d}.glb";tmp=path.with_suffix(".tmp.glb");glb(tmp,surfaces,bark);art.glb(tmp);tmp.replace(path)
         rows.append({"file":path.name,"sha256":studio.digest(path),"nominal_height_m":height,"triangles":sum(len(s.p)//3 for s in surfaces),"leaf_count":leaf_count})
     result={"status":"candidate","spec":spec,"trees":rows,"note":"Original procedural temperate deciduous geometry; not species-validated, scanned or historical ecology evidence."}
     art.record(manifest,result);return result
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=3);p.add_argument("--leaf-count",type=int,default=2400);a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=3);p.add_argument("--leaf-count",type=int,default=2400);p.add_argument("--bark",type=Path);a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count,a.bark),indent=2))
