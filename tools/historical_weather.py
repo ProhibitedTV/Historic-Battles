@@ -21,6 +21,7 @@ def validate_native(profile,native):
     if pools["count"] and pools.get("minimum_rim_clearance_m",0)<.0049:raise ValueError("Puddle rim not contained")
 def compare(baseline,candidate,name,frames=24,width=3840,height=2160):
     b=studio.read(baseline/"acceptance.json");c=studio.read(candidate/"acceptance.json")
+    if b.get("historical_bounce") or c.get("historical_bounce"):raise ValueError("Use separate matched bounce review")
     for folder,r in ((baseline,b),(candidate,c)):
         quality.validate(r,folder/"survey-study.mp4",frames,width,height,photographic_review=True,diversity_review=True,grove_review=True,weather_review=folder==candidate)
     keys=("source_sha256","bounds","resolution","frames","view_preset","forest_candidate","material_candidate","context_terrain","photographic_comparison","botanical_diversity","grove_distribution","character_candidate")
