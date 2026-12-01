@@ -21,7 +21,8 @@ def stage(root,scratch,name,key,action,headroom=False):
     dest=root/name
     if completed(dest,key):
         print("REUSE",name,flush=True);return dest
-    if headroom and (shutil.disk_usage(scratch).free<4*1024**3 or shutil.disk_usage(root).free<8*1024**3):raise ValueError("Insufficient stage headroom: "+name)
+    required=(3*1024**3+100*3840*2160*4) if ("physical" in name or "cinematic47" in name) else 4*1024**3
+    if headroom and (shutil.disk_usage(scratch).free<required or shutil.disk_usage(root).free<8*1024**3):raise ValueError("Insufficient stage headroom: "+name)
     recovery=root/"recovery"
     def archive(path,prefix):
         if not path.exists():return
@@ -56,14 +57,14 @@ def run(a):
     out=a.out.resolve();scratch=a.scratch.resolve();source=a.source.resolve()
     if out==scratch or out in scratch.parents or scratch in out.parents:raise ValueError("Separate archive and scratch")
     for path in (out,scratch):
-        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic,a.eyes) if p]):
+        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve(),*[p.resolve() for p in (a.botanical,a.photographic,a.eyes,a.diversity) if p]):
             if path==original or path in original.parents or original in path.parents:raise ValueError("Overlapping source/output")
     if shutil.disk_usage(scratch.parent).free<4*1024**3 or shutil.disk_usage(out.parent).free<8*1024**3:raise ValueError("Insufficient stage headroom")
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
-        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
+        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic,"diversity_path":str(a.diversity.resolve()) if a.diversity else None,"acquire_diversity":a.acquire_diversity}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
@@ -105,6 +106,22 @@ def run(a):
                     photographic_review.compare(reference,local,a.photographic)
                 return commission(out,scratch,"photographic-woodland",key("photographic-woodland",records),alternative)
             attempt("photographic-woodland",photographic_study)
+        if a.diversity:
+            def diversity_study():
+                import source_botanical,diversity_review
+                species=("shrub_04","shrub_03","grass_medium_02")
+                records={name:source_botanical.acquire(a.diversity/name,name) if a.acquire_diversity else source_botanical.verify(a.diversity/name) for name in species}
+                def baseline(local):
+                    preview.gpu_gate(c)
+                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True)
+                    quality.verify(local/"survey-study.mp4",24,3840,2160)
+                reference=commission(out,scratch,"photographic-baseline",key("photographic-baseline"),baseline)
+                def candidate(local):
+                    preview.gpu_gate(c)
+                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,diversity=a.diversity)
+                    diversity_review.compare(reference,local,records)
+                return commission(out,scratch,"botanical-diversity-woodland",key("botanical-diversity-woodland",records),candidate)
+            attempt("botanical-diversity-woodland",diversity_study)
         def build(local):
             local.mkdir()
             env=os.environ.copy()
@@ -126,7 +143,7 @@ def run(a):
                 preview.gpu_gate(c)
                 survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged)
                 quality.verify(local/"survey-study.mp4",36,3840,2160)
-            portrait_path=attempt("woodland-portrait",lambda:commission(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait))
+            portrait_path=None if a.strand_hair else attempt("woodland-portrait",lambda:commission(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait))
             if a.lighting47 and portrait_path is not None:
                 import cinematic47_review
                 def lighting(local):
@@ -135,7 +152,7 @@ def run(a):
                     cinematic47_review.verify(local,36,3840,2160,True)
                     cinematic47_review.compare(portrait_path,local)
                 attempt("cinematic47-portrait",lambda:commission(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting))
-            elif a.lighting47:
+            elif a.lighting47 and not a.strand_hair:
                 errors["cinematic47-portrait"]="Baseline portrait unavailable"
             if a.eyes:
                 def eyes_study():
@@ -168,7 +185,7 @@ def run(a):
                         attempt(name+"-physical",lambda:commission(out,scratch,name+"-physical",key(name+"-physical",studio.digest(alternative/"stage.json")),physical))
                     return baseline
                 attempt("eye-woodland-portrait",eyes_study)
-            if a.relaxed_portrait:
+            if a.relaxed_portrait and not a.strand_hair:
                 def build_relaxed(local):
                     local.mkdir()
                     env=os.environ.copy()
@@ -233,7 +250,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    p.add_argument("--diversity",type=Path);p.add_argument("--acquire-diversity",action="store_true");p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     a=p.parse_args()
     if a.strand_hair and not a.eyes:p.error("--strand-hair requires --eyes source")
     run(a)
