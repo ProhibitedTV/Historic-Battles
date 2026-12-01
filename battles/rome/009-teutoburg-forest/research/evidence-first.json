@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "period": "9 CE, Augustan Roman world and early Roman Iron Age northern Europe",
+  "focus": "Complete this film before commissioning subsequent battles.",
+  "sources": [
+    {
+      "id": "velleius",
+      "kind": "ancient_account",
+      "title": "Velleius Paterculus, Roman History 2.117–120 (c. AD 30)",
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "scope": "Near-contemporary Roman account; Roman perspective, not a complete independent record.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "tacitus",
+      "kind": "ancient_account",
+      "title": "Tacitus, Annals 1.55–71 (early second century)",
+      "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/1D%2A.html",
+      "scope": "Later Roman historical memory and aftermath; not direct observation of the AD 9 event.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "dio",
+      "kind": "ancient_account",
+      "title": "Cassius Dio, Roman History 56 (early third century)",
+      "url": "https://penelope.uchicago.edu/thayer/e/roman/texts/cassius_dio/56%2A.html",
+      "scope": "Much later literary testimony; weather descriptions are not instrumental records.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "ancient-source-review",
+      "kind": "scholarly_synthesis",
+      "title": "Wiley Encyclopedia of War, Teutoburg Forest, Battle of (9 CE)",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1002/9781444338232.wbeow624",
+      "scope": "Bibliographic cross-check including Florus; not an independent eyewitness account.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "schroeder",
+      "kind": "local_archaeology",
+      "title": "Uta Schröder, Kalkriese – Ort der Varusschlacht? (2025), Reichert",
+      "url": "https://medialibrary.reichert-verlag.de/en/9783752003796_kalkriese_ort_der_varusschlacht/",
+      "scope": "Publisher describes critical synthesis of approximately 5,400 small finds; full catalogue must be consulted before object-level reproduction.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "project2026",
+      "kind": "institutional_summary",
+      "title": "Kalkriese interdisciplinary project completion, 30 January 2026",
+      "url": "https://www.research-in-germany.org/idw-news/en_US/2026/1/2026-01-30_Research_project__Kalkriese_as_the_site_of_the_Battle_of_the_Teutoburg_Forest____an_ongoing_controversy__.html",
+      "scope": "Metal analyses strengthen association with nineteenth legion; archaeological identification not definitive; no women/children evidenced in analysed assemblage, not proof of absence.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "metal2026",
+      "kind": "institutional_summary",
+      "title": "TH Georg Agricola, Römische 19. Legion in Kalkriese identifiziert, January 2026",
+      "url": "https://www.thga.de/hochschule/neuigkeiten/meldung/roemische-19-legion-in-kalkriese-identifiziert",
+      "scope": "Elemental material research; same interdisciplinary project, not independent confirmation of entire event.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "geo",
+      "kind": "local_archaeology",
+      "title": "Härtling et al., Germanic Rampart or Roman Encampment? Geoarchaeology",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "scope": "Ancient surface evidence and later sedimentation; competing interpretations; modern elevation grid is not an ancient terrain map.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "rost",
+      "kind": "local_archaeology",
+      "title": "Rost and Wilbers-Rost, Archaeology of Kalkriese",
+      "url": "https://www.academia.edu/129958208/Archaeology_of_Kalkriese",
+      "scope": "Local material assemblage including personal and everyday objects; preservation and recovery bias.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "landscape",
+      "kind": "local_archaeology",
+      "title": "Rost and Wilbers-Rost, The Ancient Conflict Landscape of Kalkriese",
+      "url": "https://www.academia.edu/91681316/The_Ancient_Conflict_Landscape_of_Kalkriese_Varian_Disaster_9_CE_New_Insights_into_the_Course_of_the_Battle_and_the_Post_Battle_Processes",
+      "scope": "Regional settlement and material context; post-depositional processes; do not infer a precise historical scene layout.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "museum",
+      "kind": "museum",
+      "title": "Museum und Park Kalkriese, Varus Battle Exhibition",
+      "url": "https://www.kalkriese-varusschlacht.de/en/museum-park/exhibitions/the-varus-battle-exhibition.html",
+      "scope": "Museum interpretation and object reference discovery; obtain accession numbers, dating and image permissions.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "coins",
+      "kind": "local_catalogue",
+      "title": "Oxford Coin Hoards of the Roman Empire, Kalkriese 1987, hoard 5449",
+      "url": "https://chre.ashmus.ox.ac.uk/hoard/5449",
+      "scope": "Dated coin catalogue; supports material culture, not precise event date or individual possession.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "equine",
+      "kind": "local_archaeology",
+      "title": "Wilbers-Rost and Rost, Bones and Equipment of Horses and Mules on the Ancient Battlefield of Kalkriese (2009)",
+      "url": "https://e-journals.ku.lt/journal/AB/article/1153/info",
+      "scope": "Local equine remains and logistical material evidence; no individual assignment or population ratio.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "loenne",
+      "kind": "regional_comparator",
+      "title": "University of Copenhagen Centre for Textile Research, Lønne Hede project",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/loennehede/",
+      "scope": "Western Jutland early Roman Iron Age AD 1–150 wool and skin costume fragments; regional comparator, not local costume assignment.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "textile_later",
+      "kind": "later_comparator",
+      "title": "Centre for Textile Research, Textiles for War / Möller-Wiering 2011",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/previous-programmes-and-projects/danish_textiles_costume/textiles_in_war/",
+      "scope": "Third- and fourth-century textiles; useful for technique comparison only, not AD 9 garment approval.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "jar",
+      "kind": "regional_comparator",
+      "title": "London Museum, Roman pottery jar, 179BHS89[325]<871>",
+      "url": "https://www.londonmuseum.org.uk/collections/v/object-535293/pottery-vessel-jar/",
+      "scope": "Roman object dimensional comparator used by existing art branch; geographically remote and not proven AD 9.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "settlement",
+      "kind": "regional_comparator",
+      "title": "Habermehl et al., regional early Roman frontier architecture",
+      "url": "https://journals.ub.uni-heidelberg.de/index.php/germania/article/view/99108",
+      "scope": "Architectural reference lead for post-built structures; full publication and dating needed before historical approval.",
+      "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "pollen",
+      "kind": "regional_comparator",
+      "title": "Vegetation and human dynamics during the first millennium AD in Brandenburg",
+      "url": "https://doi.org/10.1007/s00334-024-01032-5",
+      "scope": "Eastern regional vegetation comparator, broad chronology; not exact site flora or canopy ratios.",
+      "access": "reference identified; object-level verification and rights pending"
+    }
+  ],
+  "commissions": [
+    {
+      "id": "site-landscape",
+      "source_ids": [
+        "geo",
+        "landscape",
+        "pollen"
+      ],
+      "research": "Local sediment and soil evidence; compare vegetation and human land use; preserve measured modern survey separately.",
+      "deliverable": "Matched native scenes with damp soil, plausible plant communities, organic vegetation, restrained atmospheric depth; explicitly label hypotheses.",
+      "status": "commissioned_not_approved"
+    },
+    {
+      "id": "roman-personal-culture",
+      "source_ids": [
+        "schroeder",
+        "rost",
+        "museum",
+        "coins",
+        "metal2026"
+      ],
+      "research": "Catalogue dated personal objects, brooches, belts, textiles, footwear, coins and noncombat domestic material; avoid later imperial stereotypes.",
+      "deliverable": "Review each object's silhouette, scale, wear, material and source date; never assume universal issue or owner identity.",
+      "status": "commissioned_not_approved"
+    },
+    {
+      "id": "germanic-personal-culture",
+      "source_ids": [
+        "loenne",
+        "landscape",
+        "textile_later"
+      ],
+      "research": "Prioritize contemporary regional textile and domestic evidence; no homogeneous tribal costume, later Viking imagery or generic barbarian styling.",
+      "deliverable": "Original garments and personal objects with observable weave, seams, drape, individual variation; later comparators cannot approve date-specific appearance.",
+      "status": "commissioned_not_approved"
+    },
+    {
+      "id": "domestic-architecture",
+      "source_ids": [
+        "landscape",
+        "settlement",
+        "jar"
+      ],
+      "research": "Review existing chest, ceramic, textile and post-built building as regional hypotheses, not actual recovered houses at the site.",
+      "deliverable": "Coherent interior with period-plausible joinery, daub, thatch and storage; require dated regional plans before specific attribution.",
+      "status": "commissioned_not_approved"
+    },
+    {
+      "id": "logistical-life",
+      "source_ids": [
+        "equine",
+        "rost",
+        "museum"
+      ],
+      "research": "Research equine anatomy, noncombat travel and personal possessions; separate physical remains from inferred use.",
+      "deliverable": "Natural animal proportions, grounded surfaces, source-reviewed material and realistic ordinary-life sound.",
+      "status": "commissioned_not_approved"
+    },
+    {
+      "id": "historical-narration",
+      "source_ids": [
+        "velleius",
+        "tacitus",
+        "dio",
+        "ancient-source-review",
+        "project2026",
+        "schroeder"
+      ],
+      "research": "Cross-check broad historical context, Roman defeat, memory and archaeological uncertainty; distinguish source testimony from modern interpretation.",
+      "deliverable": "Attribute disputed claims and avoid invented historical dialogue, exact action chronology, locations or inferred private reactions.",
+      "status": "commissioned_not_approved"
+    },
+    {
+      "id": "environmental-sound",
+      "source_ids": [
+        "geo",
+        "dio",
+        "pollen"
+      ],
+      "research": "Weather is illustrative, not measured ancient meteorology; retain authorized licensed original recordings and exact hashes.",
+      "deliverable": "Regional modern nature analogues only, remove anachronistic sounds by listening review; synchronize ordinary visible contact events to picture.",
+      "status": "commissioned_not_approved"
+    }
+  ],
+  "approval_policy": {
+    "direct_local": "documented object or material evidence only; not automatically exact event attribution",
+    "regional_comparator": "date and geography explicitly stated",
+    "later_comparator": "technique reference only; cannot authorize period-specific reconstruction",
+    "interpretation": "label as illustrative; no undocumented exact event staging, routes or chronology",
+    "asset_record_required": [
+      "source_ids",
+      "accession_or_publication_locator",
+      "date_range",
+      "region",
+      "measured_dimensions_or_explicit_assumptions",
+      "material_evidence",
+      "image_or_model_rights",
+      "native_visual_review",
+      "historical_review"
+    ],
+    "population": "38,720 is an engineering target, not a historical census",
+    "publication_approved": false
+  },
+  "review_date": "2026-12-01"
+}
