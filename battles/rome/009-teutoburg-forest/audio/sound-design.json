@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "policy": "illustrative sound design; no claim of recovered historical sounds; no combat timing, no invented dialogue",
+  "sample_rate": 48000,
+  "shots": [
+    {
+      "shot": "opening-relief",
+      "seconds": 30,
+      "environment": "overcast-day",
+      "bed": [
+        "wind",
+        "foliage"
+      ],
+      "foley_review": [],
+      "evidence_label": "Modern survey — not ancient ground surface",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "woodland-life",
+      "seconds": 35,
+      "environment": "soft-day",
+      "bed": [
+        "wind",
+        "foliage",
+        "water"
+      ],
+      "foley_review": [
+        "cloth"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "roman-presence",
+      "seconds": 35,
+      "environment": "overcast-day",
+      "bed": [
+        "wind"
+      ],
+      "foley_review": [
+        "cloth",
+        "leather",
+        "wood"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "frontier-context",
+      "seconds": 35,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "varus-portrait",
+      "seconds": 40,
+      "environment": "soft-day",
+      "bed": [],
+      "foley_review": [
+        "cloth"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "arminius-portrait",
+      "seconds": 40,
+      "environment": "soft-day",
+      "bed": [
+        "wind"
+      ],
+      "foley_review": [
+        "cloth"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "roman-ordinary-life",
+      "seconds": 35,
+      "environment": "soft-day",
+      "bed": [],
+      "foley_review": [
+        "cloth",
+        "leather",
+        "metal"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "source-perspectives",
+      "seconds": 30,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "army-count",
+      "seconds": 40,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Nominal numerical illustration",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "human-scale",
+      "seconds": 40,
+      "environment": "overcast-day",
+      "bed": [
+        "wind"
+      ],
+      "foley_review": [
+        "footstep",
+        "cloth",
+        "leather"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "materials-life",
+      "seconds": 35,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [
+        "cloth",
+        "metal",
+        "leather"
+      ],
+      "evidence_label": "Archaeological evidence — interpretation qualified",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "animals-life",
+      "seconds": 40,
+      "environment": "soft-day",
+      "bed": [],
+      "foley_review": [
+        "wood",
+        "leather"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "regional-landscape",
+      "seconds": 35,
+      "environment": "overcast-day",
+      "bed": [
+        "wind",
+        "foliage",
+        "water"
+      ],
+      "foley_review": [],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "conflict-introduction",
+      "seconds": 40,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "storm-world",
+      "seconds": 45,
+      "environment": "rain-overcast",
+      "bed": [
+        "rain",
+        "wind",
+        "foliage"
+      ],
+      "foley_review": [],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "conflict-tableau",
+      "seconds": 40,
+      "environment": "rain-overcast",
+      "bed": [
+        "rain",
+        "wind"
+      ],
+      "foley_review": [],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "human-impact",
+      "seconds": 45,
+      "environment": "rain-overcast",
+      "bed": [
+        "rain",
+        "wind"
+      ],
+      "foley_review": [
+        "cloth"
+      ],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "historical-uncertainty",
+      "seconds": 35,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "survey-return",
+      "seconds": 40,
+      "environment": "overcast-day",
+      "bed": [
+        "wind",
+        "foliage"
+      ],
+      "foley_review": [],
+      "evidence_label": "Modern survey — not ancient ground surface",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "artifact-witness",
+      "seconds": 40,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Archaeological evidence — interpretation qualified",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "ancient-surface",
+      "seconds": 40,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Archaeological evidence — interpretation qualified",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "interpretation",
+      "seconds": 35,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Archaeological evidence — interpretation qualified",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "roman-response",
+      "seconds": 40,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "quiet-landscape",
+      "seconds": 40,
+      "environment": "soft-day",
+      "bed": [
+        "wind",
+        "foliage"
+      ],
+      "foley_review": [],
+      "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "closing-reflection",
+      "seconds": 35,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    },
+    {
+      "shot": "credits",
+      "seconds": 40,
+      "environment": "neutral-studio",
+      "bed": [],
+      "foley_review": [],
+      "evidence_label": "Documented historical context",
+      "foley_sync": "requires-picture-event-witness",
+      "approved": false
+    }
+  ],
+  "approved": false
+}
