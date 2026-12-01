@@ -1,0 +1,45 @@
+"""Derive a texture-free character GLB and explicit cloth map from verified source.
+Preserve binary geometry, animation accessors, skins, and every node transform."""
+import argparse,struct,json,copy
+from pathlib import Path
+import studio,produce,art
+
+def split(source,out):
+    report=studio.read(source.with_suffix(".json"))
+    if report["output_sha256"]!=studio.digest(source) or not report["cloth_witness"]:raise ValueError("Expected verified clothed candidate")
+    raw=source.read_bytes();magic,version,total=struct.unpack_from("<4sII",raw)
+    if (magic,version,total)!=(b"glTF",2,len(raw)):raise ValueError("Invalid GLB")
+    n,kind=struct.unpack_from("<I4s",raw,12)
+    if kind!=b"JSON":raise ValueError("Missing GLB JSON")
+    doc=json.loads(raw[20:20+n]);binary=raw[20+n:]
+    length,kind=struct.unpack_from("<I4s",binary)
+    if kind!=b"BIN\x00" or length!=len(binary)-8:raise ValueError("Invalid GLB binary")
+    original=copy.deepcopy(doc)
+    materials=[m for m in doc["materials"] if "Woven cloth engineering study" in m.get("name","")]
+    if len(materials)!=1:raise ValueError("Expected single cloth material")
+    material=materials[0];pbr=material["pbrMetallicRoughness"]
+    idx=pbr.pop("baseColorTexture")["index"];image=doc["images"][doc["textures"][idx]["source"]]
+    view=doc["bufferViews"][image["bufferView"]]
+    if image["mimeType"]!="image/png" or view["buffer"]!=0:raise ValueError("Expected embedded PNG")
+    start=8+view.get("byteOffset",0);png=binary[start:start+view["byteLength"]]
+    if not png.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("Invalid PNG signature")
+    if len(doc["images"])!=1 or len(doc["textures"])!=1:raise ValueError("Unexpected additional texture maps")
+    for k in ("images","textures","samplers"):doc.pop(k,None)
+    pbr["baseColorFactor"]=[.55,.46,.33,1]
+    # Keep all buffer views and bytes, even unreferenced image bytes, to guarantee
+    # that every animation and skin accessor offset remains identical.
+    for k in ("nodes","skins","animations","accessors","bufferViews","meshes"):
+        if doc[k]!=original[k]:raise ValueError("Changed rig or geometry metadata")
+    out.mkdir(parents=True,exist_ok=True)
+    path=out/"candidate.glb";texture=out/"cloth.png"
+    if path.exists() or texture.exists():raise ValueError("Preserve existing staged character")
+    blob=json.dumps(doc,separators=(",",":")).encode();blob+=b" "*(-len(blob)%4)
+    path.write_bytes(struct.pack("<4sII",b"glTF",2,20+len(blob)+len(binary))+struct.pack("<I4s",len(blob),b"JSON")+blob+binary)
+    texture.write_bytes(png)
+    native=art.glb(path)
+    if native["skins"]<1 or native["animations"]<1:raise ValueError("Staged rig incomplete")
+    result={"status":"technical-character-stage","original_sha256":studio.digest(source),"geometry_sha256":studio.digest(path),"cloth_sha256":studio.digest(texture),"cloth_material":material["name"],"original_binary_sha256":__import__("hashlib").sha256(binary).hexdigest(),"publication_approved":False}
+    produce.write_json(out/"stage.json",result);return result
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args();print(json.dumps(split(a.source,a.out)))

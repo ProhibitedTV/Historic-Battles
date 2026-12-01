@@ -1,0 +1,65 @@
+"""Native Forward+ portrait-scale character study using an explicitly staged cloth map."""
+import argparse,json,shutil,tempfile,subprocess
+from pathlib import Path
+import studio,produce,survey_cinematic,forward_fixture
+
+def main(source,out,godot):
+    record=studio.read(source/"stage.json")
+    if studio.digest(source/"candidate.glb")!=record["geometry_sha256"] or studio.digest(source/"cloth.png")!=record["cloth_sha256"]:raise ValueError("Staged character changed")
+    out.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as t:
+        p=Path(t);project=p/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
+        conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920","640").replace("1080","360"))
+        for name in ("candidate.glb","cloth.png"):shutil.copy2(source/name,project/name)
+        scenes=project/"scenes";scenes.mkdir()
+        (scenes/"character-study.tscn").write_text('''[gd_scene load_steps=7 format=3]
+[ext_resource type="Script" path="res://character_study.gd" id="1"]
+[ext_resource type="PackedScene" path="res://candidate.glb" id="2"]
+[ext_resource type="Texture2D" path="res://cloth.png" id="3"]
+[ext_resource type="Script" path="res://atmosphere.gd" id="4"]
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.16,0.18,0.15,1)
+roughness = 0.95
+[sub_resource type="PlaneMesh" id="Floor"]
+material = SubResource("FloorMaterial")
+size = Vector2(12,12)
+[node name="CharacterStudy" type="Node3D"]
+script = ExtResource("1")
+actor_scene = ExtResource("2")
+cloth_texture = ExtResource("3")
+[node name="Environment" type="WorldEnvironment" parent="."]
+script = ExtResource("4")
+fog_density = 0.001
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-40,-35,0)
+light_energy = 1.25
+shadow_enabled = true
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("Floor")
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0,1.12,2.9)
+current = true
+fov = 38
+[node name="CandidateLabel" type="CanvasLayer" parent="."]
+[node name="Label" type="Label" parent="CandidateLabel"]
+offset_left = 12
+offset_top = 12
+text = "COSTUME / ANIMATION ENGINEERING STUDY"
+''')
+        log=out/"native.log";log.write_text("")
+        survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"],log)
+        frames=p/"frames";frames.mkdir()
+        stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution","640x360","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log)
+        if "CHARACTER_CLOTH_BOUND 1" not in stdout:raise ValueError("Missing native cloth witness")
+        paths=sorted(frames.glob("frame*.png"))
+        if len(paths)!=36:raise ValueError("Unexpected frame sequence")
+        first,a=forward_fixture.pixels(paths[0],"ffmpeg");last,b=forward_fixture.pixels(paths[-1],"ffmpeg")
+        change=sum(abs(x-y) for x,y in zip(first,last))/len(first)
+        if change<0.05:raise ValueError("No character movement in fixed camera")
+        for name,path in (("first.png",paths[0]),("last.png",paths[-1])):shutil.copy2(path,out/name)
+        video=out/"character-study.mp4"
+        survey_cinematic.run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-crf","17","-pix_fmt","yuv420p",video],log)
+        result={"status":"native-character-study","frames":36,"resolution":[640,360],"mean_pixel_delta":change,"first":a,"last":b,"source":record,"video_sha256":studio.digest(video),"historical_approved":False}
+    produce.write_json(out/"acceptance.json",result);print(json.dumps(result))
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);a=p.parse_args();main(a.source,a.out,a.godot)

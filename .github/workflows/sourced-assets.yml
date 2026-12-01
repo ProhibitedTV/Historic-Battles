@@ -7,6 +7,9 @@ on:
       - 'tools/source_human.py'
       - 'tools/blender_human_core.py'
       - 'tests/native_human_animation.gd'
+      - 'tools/stage_character.py'
+      - 'tools/character_fixture.py'
+      - 'engine/character_study.gd'
       - 'tools/forest_candidates.py'
       - '.github/workflows/sourced-assets.yml'
 permissions:
@@ -39,7 +42,7 @@ jobs:
           python-version: '3.11'
       - run: python tools/source_human.py --out "$RUNNER_TEMP/human-core" --download
       - name: Install Blender for native rig conversion
-        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
       - name: Convert and deform source anatomy
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb" --animated
       - name: Manufacture separate animated cloth study
@@ -56,15 +59,17 @@ jobs:
           unzip -q godot.zip
           chmod +x Godot_v4.4.1-stable_linux.x86_64
           mkdir -p "$RUNNER_TEMP/rig-project"
-          printf 'config_version=5\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > "$RUNNER_TEMP/rig-project/project.godot"
-          cp "$RUNNER_TEMP/human-core/clothed.glb" "$RUNNER_TEMP/rig-project/candidate.glb"
+          printf 'config_version=5\n[rendering]\nrenderer/rendering_method="forward_plus"\n' > "$RUNNER_TEMP/rig-project/project.godot"
+          python tools/stage_character.py --source "$RUNNER_TEMP/human-core/clothed.glb" --out "$RUNNER_TEMP/rig-project"
           cp tests/native_human_animation.gd "$RUNNER_TEMP/rig-project/"
           set -o pipefail
-          xvfb-run -a ./Godot_v4.4.1-stable_linux.x86_64 --audio-driver Dummy --path "$RUNNER_TEMP/rig-project" --editor --import 2>&1 | tee "$RUNNER_TEMP/human-core/godot-import.log"
+          xvfb-run -a ./Godot_v4.4.1-stable_linux.x86_64 --audio-driver Dummy --rendering-method forward_plus --path "$RUNNER_TEMP/rig-project" --editor --import 2>&1 | tee "$RUNNER_TEMP/human-core/godot-import.log"
           if grep -E "ERROR:|SCRIPT ERROR|ObjectDB instances leaked" "$RUNNER_TEMP/human-core/godot-import.log"; then exit 1; fi
           set -o pipefail
           ./Godot_v4.4.1-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/rig-project" --script res://native_human_animation.gd | tee "$RUNNER_TEMP/human-core/godot-animation.log"
           grep NATIVE_GODOT_ANIMATION_PASS "$RUNNER_TEMP/human-core/godot-animation.log"
+      - name: Render animated clothed character in native Forward+
+        run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/character-render" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
