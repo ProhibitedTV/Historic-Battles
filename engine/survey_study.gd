@@ -19,6 +19,9 @@ var warmup_remaining := 0
 @export var study_actor_scene: PackedScene
 @export var study_cloth_texture: Texture2D
 @export var study_cloth_normal: Texture2D
+@export var study_skin_color: Texture2D
+@export var study_skin_normal: Texture2D
+@export var study_skin_roughness: Texture2D
 var study_actor: Node3D
 @onready var surface = $Surface
 @onready var camera: Camera3D = $Camera
@@ -167,6 +170,9 @@ func place_study_actor() -> bool:
 		study_actor.actor_scene = study_actor_scene
 		study_actor.cloth_texture = study_cloth_texture
 		study_actor.cloth_normal = study_cloth_normal
+		study_actor.skin_color = study_skin_color
+		study_actor.skin_normal = study_skin_normal
+		study_actor.skin_roughness = study_skin_roughness
 		study_actor.warmup_remaining = render_warmup_frames
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)

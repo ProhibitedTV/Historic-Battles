@@ -65,13 +65,13 @@ def run(a):
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
         if not (source/"source.json").exists() and not a.acquire_human:raise ValueError("Pinned human source absent; explicitly authorize acquisition")
         source_human.acquire(source)
-        plan={"revision":revision,"source":studio.digest(source/"source.json"),"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"botanical_source":studio.digest(a.botanical/"source.json") if a.botanical else None}
+        if a.acquire_botanical and a.botanical:
+            import source_botanical
+            source_botanical.acquire(a.botanical,"fern_02")
+        plan={"revision":revision,"source":studio.digest(source/"source.json"),"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"botanical_source":studio.digest(a.botanical/"source.json") if a.botanical and (a.botanical/"source.json").exists() else None,"acquire_botanical":a.acquire_botanical}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
-        if a.botanical:
-            import source_botanical
-            source_botanical.verify(a.botanical)
         def key(name,extra=None):return produce.fingerprint([plan,name,extra])
         def build(local):
             local.mkdir()
@@ -156,7 +156,7 @@ def run(a):
                     env=os.environ.copy()
                     for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
                     fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
-                    if vat.verify(local/"distant-vat")["triangles"]>160:raise ValueError("Distant budget exceeded")
+                    if vat.verify(local/"distant-vat")["triangles"]!=147:raise ValueError("Distant representation differs from validated 147-triangle candidate")
                 distant=stage(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
                 def distant_render(local,count):
                     preview.gpu_gate(c)
@@ -165,7 +165,7 @@ def run(a):
                 for count in (1024,10000,38720):
                     target=stage(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
                     report=studio.read(target/"acceptance.json")
-                    if report["asset_triangle_inventory"]>count*160:raise ValueError("Distant budget witness mismatch")
+                    if report["asset_triangle_inventory"]!=count*147:raise ValueError("Distant budget witness mismatch")
                     if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
                         print("Distant escalation withheld by measured headroom",flush=True);break
         attempt("population",population)
@@ -181,5 +181,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())
