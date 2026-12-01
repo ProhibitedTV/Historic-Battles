@@ -59,7 +59,7 @@ class VATTests(unittest.TestCase):
         self.assertEqual(r["unique_vertices"],6)
     def test_compaction_never_welds_source_groups(self):
         d=sample()
-        d["vertices"]+=d["vertices"];d["normals"]+=d["normals"];d["indices"]+= [3,4,5]
+        d["vertices"]=d["vertices"]*2;d["normals"]=d["normals"]*2;d["indices"]+= [3,4,5]
         for frame in d["frames"]:
             frame["positions"]=frame["positions"]*2;frame["normals"]=frame["normals"]*2
         _,r=vat.compact_samples(d,list(range(6)))
