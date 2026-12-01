@@ -21,7 +21,10 @@ permissions:
 jobs:
   comparison:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Seven 28-frame captures at <=75s/frame plus downloads/import/encoding.
+    timeout-minutes: 330
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
