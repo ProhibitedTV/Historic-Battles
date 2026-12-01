@@ -16,5 +16,5 @@
   "music_profile": "studio",
   "resolution": "4k",
   "min_vram": 6144,
-  "visual_policy": "cinema-v5-physical-atmosphere"
+  "visual_policy": "cinema-v6-render-finishing"
 }

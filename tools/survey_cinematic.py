@@ -1,7 +1,7 @@
 """Render a source-pinned modern Kalkriese regional survey crop with real height-following camera."""
 import argparse,json,shutil,subprocess,tempfile,math
 from pathlib import Path
-import studio,terrain,forward_fixture
+import studio,terrain,forward_fixture,render_finish
 PIN="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe"
 def run(cmd,log,timeout=240):
     result=subprocess.run(list(map(str,cmd)),capture_output=True,text=True,timeout=timeout)
@@ -49,8 +49,10 @@ def stage_tree(source,dest,texture_dir):
 
 def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None):
     if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
+    warmup=render_finish.WARMUP if enhanced and width>=1920 else 0
+    capture_count=frames_count+warmup
     out.parent.mkdir(parents=True,exist_ok=True)
-    if shutil.disk_usage(out.parent).free<max(2*1024**3,frames_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
+    if shutil.disk_usage(out.parent).free<max(2*1024**3,capture_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
     path=source/"dgm1_32_438_5804_1_ni_2017.tif"
     if studio.digest(path)!=PIN:raise ValueError("Official tile changed; preserve accepted source")
     out.mkdir(parents=True,exist_ok=True)
@@ -58,7 +60,7 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
         temp=Path(tmp);project=temp/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
         conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
         if width>=1920:
-            with conf.open("a",encoding="utf-8") as f:f.write("\nanti_aliasing/quality/use_taa=true\ntextures/default_filters/anisotropic_filtering_level=3\nlights_and_shadows/directional_shadow/size=4096\n")
+            with conf.open("a",encoding="utf-8") as f:f.write(render_finish.settings_text())
         # Technical crop inside the verified regional sample, no claim about historic events.
         record=terrain.build([path],project/"survey",2026,1,128,bounds=[438436,5804436,438565,5804565],acquisition=source/"acquisition.json")
         scenes=project/"scenes";scenes.mkdir()
@@ -148,6 +150,8 @@ far = 300.0
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
         if enhanced:
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.002")
+        if warmup:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nrender_warmup_frames = '+str(warmup))
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if width>=1920:
@@ -162,7 +166,7 @@ far = 300.0
         import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
-        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))
+        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(360,capture_count*15))
         import re
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
         if character_record:
@@ -195,8 +199,14 @@ far = 300.0
             ground_contact=json.loads(contact[1])
             if ground_contact["aligned_litter"]!=detail_counts[1] or not 0<=ground_contact["min_gap_m"]<=0.006 or not 0<ground_contact["max_gap_m"]<=0.0951:raise ValueError("Invalid native litter contact")
             if len(detail_counts)!=3 or min(detail_counts)<100 or tree_instances<80:raise ValueError("Insufficient enhanced woodland placement")
+        runtime=None
+        if warmup:
+            settings_witness=re.search(r"NATIVE_RENDER_SETTINGS (\{[^\n]+\})",stdout)
+            if not settings_witness or "NATIVE_RENDER_WARMUP_COMPLETE" not in stdout:raise ValueError("Missing renderer warmup/settings evidence")
+            runtime=json.loads(settings_witness[1]);render_finish.validate_runtime(runtime)
         paths=sorted(frames.glob("frame*.png"))
-        if len(paths)!=frames_count:raise ValueError("Frame count mismatch")
+        if [f.name for f in paths]!=[f"frame{i:08d}.png" for i in range(capture_count)]:raise ValueError("Frame sequence mismatch")
+        paths=paths[warmup:]
         from PIL import Image
         for frame in (paths[0],paths[-1]):
             with Image.open(frame) as image:
@@ -205,11 +215,15 @@ far = 300.0
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
         if change<(0.05 if character_record else 0.5):raise ValueError("Static survey footage")
         shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
-        run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709",out/"survey-study.mp4"],log)
+        if warmup:
+            run(render_finish.encode_args("ffmpeg",frames/"frame%08d.png",out/"survey-study.mp4",frames_count,warmup),log,timeout=max(240,frames_count*10))
+        else:
+            run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709",out/"survey-study.mp4"],log)
         stream=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-of","json",str(out/"survey-study.mp4")],text=True))["streams"][0]
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
+        finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

@@ -11,6 +11,8 @@ extends Node3D
 @export var candidate_tree_count := 100
 @export var view_preset := 0
 @export var enhanced_woodland := false
+@export var render_warmup_frames := 0
+var warmup_remaining := 0
 @export var study_actor_scene: PackedScene
 @export var study_cloth_texture: Texture2D
 @export var study_cloth_normal: Texture2D
@@ -25,6 +27,7 @@ func _ready() -> void:
 	if not surface.load_surface():
 		fail("Native survey surface load failed")
 		return
+	warmup_remaining = render_warmup_frames
 	seconds = maxf(float(get_meta("shot_seconds",1.0)),0.001)
 	if not candidate_tree_scenes.is_empty():
 		if not allow_candidate_vegetation or not reviewed_tree_meshes.is_empty():
@@ -83,6 +86,11 @@ func _ready() -> void:
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
 	pose(0.0)
+	if render_warmup_frames>0:
+		var settings := {}
+		for name in ["anti_aliasing/quality/use_taa","anti_aliasing/quality/use_debanding","textures/default_filters/anisotropic_filtering_level","lights_and_shadows/directional_shadow/size","lights_and_shadows/directional_shadow/soft_shadow_filter_quality","environment/volumetric_fog/volume_size","environment/volumetric_fog/volume_depth","environment/ssao/half_size","environment/ssao/quality","environment/ssil/half_size","environment/ssil/quality","environment/subsurface_scattering/subsurface_scattering_quality"]:
+			settings[name] = ProjectSettings.get_setting("rendering/"+name)
+		print("NATIVE_RENDER_SETTINGS ",JSON.stringify({"settings":settings,"taa":get_viewport().use_taa,"debanding":get_viewport().use_debanding,"warmup_frames":render_warmup_frames}))
 
 func place_study_actor() -> bool:
 	# Neutral portrait-scale staging inside the illustrative camera clearing.
@@ -99,6 +107,7 @@ func place_study_actor() -> bool:
 		study_actor.actor_scene = study_actor_scene
 		study_actor.cloth_texture = study_cloth_texture
 		study_actor.cloth_normal = study_cloth_normal
+		study_actor.warmup_remaining = render_warmup_frames
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)
 		print("WOODLAND_ACTOR_GROUND_OFFSET ",study_actor.position.y-h)
@@ -172,6 +181,10 @@ func pose(t: float) -> void:
 		print("SURVEY_CAMERA_GROUND_CLEARANCE ",camera.position.y-h)
 
 func _process(delta: float) -> void:
+	if warmup_remaining>0:
+		warmup_remaining -= 1
+		if warmup_remaining==0:print("NATIVE_RENDER_WARMUP_COMPLETE")
+		return
 	elapsed += delta
 	if foliage_material != null:
 		foliage_material.set_shader_parameter("wind_seconds",elapsed)

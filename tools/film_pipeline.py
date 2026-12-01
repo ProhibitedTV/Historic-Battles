@@ -1,7 +1,7 @@
 """Single-command end-to-end narrated landscape pilot. Never claims historical or publication approval."""
 import argparse,datetime,json,math,os,re,shutil,subprocess,sys,wave
 from pathlib import Path
-import studio,produce,score,asr,production_quality
+import studio,produce,score,asr,production_quality,render_finish
 
 EPISODE="009-teutoburg-forest"
 TOOLS=studio.ROOT/"tools"
@@ -62,6 +62,7 @@ def check_config(c):
     command([c["godot"],"--version"],env)
     command([c["ffmpeg"],"-version"],env)
     command([c["ffprobe"],"-version"],env)
+    render_finish.preflight(c["ffmpeg"])
     # Verify backend imports, profile and pinned on-disk checkpoint data before TTS.
     music_check="import sys,json; sys.path.insert(0,sys.argv[1]); import nightgrid_music_batch as b; p=sys.argv[2]; assert b.HOME.is_dir(); b.check_profile_ram(p); assert b.checkpoint_record(b.PROFILES[p],p)==json.load(open(sys.argv[3],encoding='utf-8')), 'checkpoint ledger mismatch'"
     command([c["music_python"],"-c",music_check,str(runner.parent),c["music_profile"],str(Path(c["music_checkpoint"]).resolve())],env)
@@ -184,7 +185,7 @@ def main():
         stage("asr-review","asr_python","asr.py",[EPISODE,vwork,"--revision",c["asr_revision"]])
         rows=[{"id":s["id"],"frames":produce.shot_frames(s,produce.duration(vwork/"audio"/(s["id"]+".wav")))} for s in data["shots"]]
         produce.write_json(work/"timing.json",rows)
-        scratch=max(2*1024**3,max(r["frames"] for r in rows)*w*h*4)
+        scratch=max(2*1024**3,(max(r["frames"] for r in rows)+render_finish.WARMUP)*w*h*4)
         if shutil.disk_usage(work).free<scratch+10*1024**3:raise ValueError("Insufficient output scratch for largest shot plus music/asset reserve: "+str(scratch+10*1024**3))
         stage("ace-step-score","music_python","generate_score.py",[EPISODE,"--out",work/"music","--afterhours-tools",Path(c["afterhours_tools"]).resolve(),"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",Path(c["music_checkpoint"]).resolve(),"--profile",c["music_profile"],"--cue","frontier-suite","--takes","1","--launch"],True)
         music=work/"music"/EPISODE/"frontier-suite-take-01.wav"
@@ -207,6 +208,8 @@ def main():
             r["video_sha256"]=studio.digest(clip)
             exact_audio(c,vwork/"audio"/(r["id"]+".wav"),work/"sounds"/EPISODE/"woodland-wind.wav",work/"stems"/(r["id"]+".wav"),r["frames"])
         report=assemble(c,work,rows,music,w,h)
+        final_video=next(v for v in produce.probe(argparse.Namespace(ffprobe=c["ffprobe"]),work/"film.mp4")["streams"] if v["codec_type"]=="video")
+        report["final_color"]=render_finish.verify_color(final_video)
         captions=[];offset=0;transcript=studio.read(vwork/"asr.json")
         for shot,row in zip(data["shots"],rows):
             cues=asr.cues(shot,transcript["shots"][shot["id"]],offset)

@@ -1,7 +1,7 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
-import studio
-POLICY="cinema-v5-physical-atmosphere"
+import studio,render_finish
+POLICY="cinema-v6-render-finishing"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
 def config(c):
@@ -32,7 +32,11 @@ def validate(report,clip,frames,width,height):
     if contact.get("aligned_litter")!=2300 or not 0<=contact.get("min_gap_m",-1)<=0.006 or not 0<contact.get("max_gap_m",1)<=0.0951:raise ValueError("Missing native ground contact acceptance")
     atmosphere=report.get("atmosphere") or {}
     if atmosphere.get("sky")!="physical" or abs(atmosphere.get("turbidity",0)-5.5)>0.001 or abs(atmosphere.get("fog_density",0)-.0025)>0.0001 or abs(atmosphere.get("fog_anisotropy",0)-.42)>0.001 or abs(atmosphere.get("ambient_inject",0)-.28)>0.001 or abs(atmosphere.get("tonemap_white",0)-4.0)>0.001:raise ValueError("Missing physical atmosphere acceptance")
-    return {"policy":POLICY,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
+    finish=report.get("render_finishing") or {}
+    render_finish.validate_runtime(finish.get("runtime") or {})
+    if finish.get("warmup_discarded")!=render_finish.WARMUP or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
+    render_finish.verify_color(finish.get("color") or {})
+    return {"policy":POLICY,"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
 
 def verify(clip,frames,width,height):
     return validate(studio.read(clip.parent/"acceptance.json"),clip,frames,width,height)

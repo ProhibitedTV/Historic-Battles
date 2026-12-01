@@ -6,6 +6,7 @@ extends Node3D
 var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
+var warmup_remaining := 0
 func _ready() -> void:
 	var actor := actor_scene.instantiate()
 	add_child(actor)
@@ -53,6 +54,9 @@ func _ready() -> void:
 	print("CHARACTER_CLOTH_BOUND ",bound)
 func _process(delta: float) -> void:
 	if player == null or clip.is_empty():return
+	if warmup_remaining>0:
+		warmup_remaining -= 1
+		return
 	elapsed += delta
 	player.seek(minf(elapsed,player.get_animation(clip).length),true)
 func fail(message: String) -> void:

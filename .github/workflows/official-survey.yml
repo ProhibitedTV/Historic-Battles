@@ -8,6 +8,7 @@ on:
       - 'tools/native_film_fixture.py'
       - 'tools/film_pipeline.py'
       - 'tools/production_quality.py'
+      - 'tools/render_finish.py'
       - 'tools/material_candidates.py'
       - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
@@ -21,7 +22,7 @@ permissions:
 jobs:
   official-survey:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
