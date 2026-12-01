@@ -19,13 +19,13 @@ def run(godot,out,renderer="gl_compatibility",library=None):
             shutil.copyfile(libs[0],project/"bin"/libs[0].name)
             (project/"capture.gdextension").write_text('[configuration]\nentry_symbol = "hb_raw_capture_init"\ncompatibility_minimum = "4.4"\nreloadable = false\n[libraries]\n'+('windows' if os.name=='nt' else 'linux')+'.debug.x86_64 = "res://bin/'+libs[0].name+'"\n')
         capture=project/("frame.png" if kind=="png" else "frame.hbrgba")
-        commands=[[str(godot),"--headless","--path",str(project),"--editor","--import"],([] if os.name=="nt" else ["xvfb-run","-a"])+[str(godot),"--path",str(project),"--rendering-method",renderer,"--audio-driver","Dummy","--write-movie",str(capture),"--fixed-fps","30","--quit-after",str(COUNT)]]
+        commands=[[str(godot),"--verbose","--headless","--path",str(project),"--editor","--import"],([] if os.name=="nt" else ["xvfb-run","-a"])+[str(godot),"--verbose","--path",str(project),"--rendering-method",renderer,"--audio-driver","Dummy","--write-movie",str(capture),"--fixed-fps","30","--quit-after",str(COUNT)]]
         for i,cmd in enumerate(commands):
             start=time.monotonic()
             result=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180)
             (project/f"native-{i}.log").write_text(result.stdout)
             print(result.stdout,flush=True)
-            if result.returncode or any(x in result.stdout for x in ("SCRIPT ERROR","ERROR:","ObjectDB instances leaked","resources still in use")):raise RuntimeError("Native capture fixture failed: "+kind)
+            if result.returncode or any(x in result.stdout for x in ("SCRIPT ERROR","ERROR:","ObjectDB instances leaked","resources still in use")):raise RuntimeError(f"Native capture fixture failed: {kind}, step={i}, returncode={result.returncode}, log={project}/native-{i}.log")
             if i==1:times[kind]=time.monotonic()-start
     report=verify_raw_capture.verify(out/"raw/frame.hbrgba",out/"png",COUNT)
     report["wall_seconds"]=times
