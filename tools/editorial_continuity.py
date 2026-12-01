@@ -8,6 +8,8 @@ def validate_cut(wide,medium,portrait,frames):
     if shot.get("paced") is not True or wide.get("preview_pacing") is not True or not 4<=shot.get("travel_m",0)<=6 or not 4<=shot.get("path_distance_m",0)<=8 or abs(shot.get("duration_s",0)-frames/30)>.001:
         raise ValueError("Unmotivated establishing camera pace")
     a=medium.get("directed_anchor");b=portrait.get("directed_anchor")
+    layout=wide.get("botanical_diversity_native")
+    if layout is not None and (len(layout)!=3 or any(len(v.get("layout_sha256",""))!=64 for v in layout) or layout!=medium.get("botanical_diversity_native") or layout!=portrait.get("botanical_diversity_native")):raise ValueError("Botanical layout changed across edit")
     if not isinstance(a,dict) or a!=b:raise ValueError("Actor anchor changed across cut")
     v=a.get("position_m",[])
     if len(v)!=3 or any(type(x) not in (int,float) or not math.isfinite(x) for x in v):raise ValueError("Invalid surveyed actor position")

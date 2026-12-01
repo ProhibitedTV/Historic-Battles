@@ -20,7 +20,7 @@ def validate_shots(out):
         if report["historical_weather"]["id"]!="overcast" or report.get("historical_bounce") or report.get("historical_sky") or report.get("cinematic47"):raise ValueError("Uncommissioned lighting")
         reports.append(report)
     wide,medium,portrait=reports
-    for k in ("source_sha256","bounds","context_terrain","forest_candidate","material_candidate","photographic_comparison","botanical_diversity","grove_distribution","historical_weather"):
+    for k in ("source_sha256","bounds","context_terrain","forest_candidate","material_candidate","photographic_comparison","botanical_diversity","botanical_diversity_native","grove_distribution","historical_weather"):
         if wide.get(k)!=portrait.get(k) or wide.get(k)!=medium.get(k):raise ValueError("Changed scene source "+k)
     if medium.get("character_candidate")!=portrait.get("character_candidate"):raise ValueError("Character source changed across edit")
     import survey_cinematic
