@@ -58,6 +58,7 @@ def validate(report,clip,frames,width,height):
     if context.get("bounds")!=[438308,5804308,438693,5804693] or context.get("mesh_stride_m")!=1 or len(context.get("tiles",[]))!=9 or context.get("surface")!="modern-survey" or context.get("inputs")!=[{"file":"dgm1_32_438_5804_1_ni_2017.tif","sha256":report["source_sha256"]}]:raise ValueError("Missing matched surrounding survey")
     finish=report.get("render_finishing") or {}
     render_finish.validate_runtime(finish.get("runtime") or {})
+    if report.get("cinematic47") is not None:raise ValueError("Experimental lighting requires independent review")
     if finish.get("warmup_discarded")!=render_finish.WARMUP or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
     render_finish.verify_color(finish.get("color") or {})
     if report.get("character_candidate") is None:
