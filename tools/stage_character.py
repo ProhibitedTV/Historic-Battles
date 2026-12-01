@@ -71,6 +71,7 @@ def split(source,out):
     if eye_png is not None:
         (out/"eyes.png").write_bytes(eye_png)
         result["eyes"]={"sha256":studio.digest(out/"eyes.png"),"material":eye_material,"source_witness":report["eye_witness"]}
+    if report.get("hair_witness"):result["hair_witness"]=report["hair_witness"]
     result["skin_microdetail"]=skin_microdetail.write(out)
     produce.write_json(out/"stage.json",result);return result
 

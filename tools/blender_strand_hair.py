@@ -1,0 +1,78 @@
+"""Original scalp-rooted geometric short hair study; not a historical hairstyle claim."""
+import math,random,bisect
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+def build(body,arm,height):
+    rng=random.Random(701832)
+    mesh=body.data
+    mesh.calc_loop_triangles()
+    # The source faces forward along -Y. Keep the front hairline high, allow a
+    # lower rear/side hairline. Sample actual source scalp triangles by area.
+    center=arm.data.bones["head"].head_local
+    candidates=[];cumulative=[];area=0.0
+    for tri in mesh.loop_triangles:
+        pts=[mesh.vertices[i].co.copy() for i in tri.vertices]
+        c=sum(pts,Vector())/3
+        rear=max(0.0,min(1.0,(c.y-center.y+.025)/.075))
+        if min(p.z for p in pts)<height-.065-.09*rear or tri.normal.z<-.28:continue
+        if max(abs(p.x) for p in pts)>.12 or max(p.z for p in pts)>height+.002:continue
+        if tri.area<=1e-10:continue
+        area+=tri.area;cumulative.append(area);candidates.append((pts,tri.normal.copy()))
+    if area<.005 or len(candidates)<20:raise ValueError("Insufficient sampled scalp")
+    tree=BVHTree.FromPolygons([v.co for v in mesh.vertices],[tuple(t.vertices) for t in mesh.loop_triangles],all_triangles=True)
+    verts=[];faces=[];material_ids=[];max_root=0.0;min_z=height;max_z=0.0
+    strands=9000;segments=7;sides=4
+    for strand in range(strands):
+        pts,normal=candidates[min(len(candidates)-1,bisect.bisect_left(cumulative,rng.random()*area))]
+        a=math.sqrt(rng.random());b=rng.random()
+        root=pts[0]*(1-a)+pts[1]*(a*(1-b))+pts[2]*(a*b)
+        nearest,_,_,distance=tree.find_nearest(root)
+        if nearest is None or distance>.0005:raise ValueError("Hair root off scalp: "+str((tuple(root),distance)))
+        max_root=max(max_root,distance)
+        normal=normal.normalized()
+        # Swept backward and sideways from a gently offset part.
+        direction=Vector((.45 if root.x>.018 else -.65,.95,-.12))
+        tangent=direction-normal*direction.dot(normal)
+        if tangent.length<.001:tangent=normal.cross(Vector((1,0,0)))
+        tangent.normalize()
+        side=normal.cross(tangent).normalized()
+        length=rng.uniform(.025,.067);lift=rng.uniform(.008,.022)
+        radius=rng.uniform(.000065,.000145);curl=rng.uniform(-.007,.007)
+        path=[]
+        for j in range(segments+1):
+            t=j/segments
+            p=root+normal*(.0004+lift*math.sin(t*math.pi*.72))+tangent*(length*t)+side*(curl*math.sin(t*math.pi))
+            # Keep each sampled center outside the source scalp, including
+            # curved tips near the head silhouette.
+            point,n,_,dist=tree.find_nearest(p)
+            if point is not None and (p-point).dot(n)<.0003:p=point+n*.0004
+            path.append(p);min_z=min(min_z,p.z);max_z=max(max_z,p.z)
+        start=len(verts)
+        for j,p in enumerate(path):
+            axis=(path[min(j+1,segments)]-path[max(j-1,0)]).normalized()
+            u=axis.cross(normal)
+            if u.length<.001:u=axis.cross(side)
+            u.normalize();v=axis.cross(u).normalized()
+            r=radius*(1-.93*j/segments)
+            for k in range(sides):
+                angle=math.tau*k/sides
+                verts.append(p+r*(u*math.cos(angle)+v*math.sin(angle)))
+        shade=rng.choices((0,1,2,3),(38,42,17,3))[0]
+        for j in range(segments):
+            for k in range(sides):
+                i=start+j*sides+k;n=start+j*sides+(k+1)%sides
+                faces.append((i,n,n+sides,i+sides));material_ids.append(shade)
+    if min_z<height-.23 or max_z>height+.085 or max_root>.0005:raise ValueError("Hair envelope exceeds scalp study bounds")
+    data=bpy.data.meshes.new("ScalpRootedStrandHair");data.from_pydata(verts,[],faces);data.update()
+    if data.validate():raise ValueError("Invalid strand mesh")
+    obj=bpy.data.objects.new("ScalpRootedStrandHair",data);bpy.context.collection.objects.link(obj)
+    for i,color in enumerate(((.018,.011,.007),(.033,.020,.012),(.052,.031,.017),(.078,.048,.026))):
+        mat=bpy.data.materials.new("Strand hair fiber "+str(i));mat.use_nodes=True
+        bsdf=mat.node_tree.nodes.get("Principled BSDF");bsdf.inputs["Base Color"].default_value=(*color,1);bsdf.inputs["Roughness"].default_value=.39
+        data.materials.append(mat)
+    for poly,i in zip(data.polygons,material_ids):poly.material_index=i;poly.use_smooth=True
+    group=obj.vertex_groups.new(name="head");group.add(list(range(len(verts))),1.0,"REPLACE")
+    obj.parent=arm;mod=obj.modifiers.new("HairSkin","ARMATURE");mod.object=arm
+    return obj,{"strands":strands,"segments":segments,"sides":sides,"triangles":len(faces)*2,"scalp_area_m2":area,"maximum_root_error_m":max_root,"height_range_m":[min_z,max_z],"materials":4,"bone":"head","visual_approved":False}

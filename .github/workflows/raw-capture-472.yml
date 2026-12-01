@@ -81,6 +81,41 @@ jobs:
           if ($lib.Count -ne 1) { throw 'Expected exactly one DLL' }
           python tools/raw_native_fixture.py --godot "$env:HB_GODOT" --out "$env:RUNNER_TEMP/raw-fixture-gl" --renderer gl_compatibility --library "$($lib[0].FullName)"
           if ($LASTEXITCODE -ne 0) { throw 'GL diagnostic failed' }
+      - name: Seal Windows experimental DLL delivery after GL exact comparison
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $lib=@(Get-ChildItem experimental/raw_capture/bin -Filter '*.dll')
+          if ($lib.Count -ne 1) { throw 'Expected exactly one DLL' }
+          $result=Get-Content "$env:RUNNER_TEMP/raw-fixture-gl/receipt.json" -Raw | ConvertFrom-Json
+          if (!$result.pixel_exact -or $result.frames -ne 12) { throw 'Windows GL equivalence absent' }
+          $dest=Join-Path $env:RUNNER_TEMP 'raw-windows-delivery'
+          New-Item -ItemType Directory $dest | Out-Null
+          Copy-Item $lib[0].FullName $dest
+          Copy-Item "$env:RUNNER_TEMP/raw-fixture-gl/receipt.json" "$dest/gl-equivalence.json"
+          $receipt=[ordered]@{
+            revision=(git rev-parse HEAD)
+            pull_request_head="${{ github.event.pull_request.head.sha }}"
+            run_id="$env:GITHUB_RUN_ID"
+            run_attempt="$env:GITHUB_RUN_ATTEMPT"
+            engine_version='4.7.2-stable'
+            engine_sha256=(Get-FileHash $env:HB_GODOT -Algorithm SHA256).Hash.ToLower()
+            api_sha256=(Get-FileHash "$env:RUNNER_TEMP/extension_api.json" -Algorithm SHA256).Hash.ToLower()
+            godot_cpp_revision='327ba4aadfd28837d46d7524e8e69283b9af0c62'
+            library=$lib[0].Name
+            library_sha256=(Get-FileHash $lib[0].FullName -Algorithm SHA256).Hash.ToLower()
+            gl_receipt_sha256=(Get-FileHash "$dest/gl-equivalence.json" -Algorithm SHA256).Hash.ToLower()
+            forward_plus_approved=$false
+            production_approved=$false
+          }
+          $receipt | ConvertTo-Json | Set-Content "$dest/delivery.json" -Encoding utf8
+          Get-Content "$dest/delivery.json"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: experimental-windows-472-delivery
+          path: ${{ runner.temp }}/raw-windows-delivery/
+          if-no-files-found: error
       - name: Windows binary and native Forward+ comparison
         if: runner.os == 'Windows'
         shell: pwsh
