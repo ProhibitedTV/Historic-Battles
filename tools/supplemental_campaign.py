@@ -8,11 +8,14 @@ import studio,produce,film_pipeline as fp,narrated_preview as preview
 import source_human,stage_character,vat,neutral_crowd_fixture as crowd
 import survey_cinematic as survey,production_quality as quality
 
-def inventory(folder):
+def inventory(folder,ignore_cache=False):
     if folder.is_symlink():raise ValueError("Stage root is a symlink")
     result={}
     for p in sorted(folder.rglob("*")):
         if p.is_symlink():raise ValueError("Symlink in stage inventory: "+str(p))
+        if ".godot" in p.relative_to(folder).parts:
+            if ignore_cache:continue
+            raise ValueError("Unexpected import cache in sealed stage")
         if p.is_file() and p!=folder/"stage-complete.json":
             result[p.relative_to(folder).as_posix()]=studio.digest(p)
         elif not p.is_dir() and not p.is_file():raise ValueError("Unexpected stage entry")
@@ -39,7 +42,7 @@ def stage(root,scratch,name,key,action,headroom=False):
         while (recovery/f"{prefix}-{i:04d}").exists():i+=1
         target=recovery/f"{prefix}-{i:04d}"
         survey.copy_tree_bytes(path,target)
-        if inventory(path)!=inventory(target):raise ValueError("Recovery copy mismatch")
+        if inventory(path,ignore_cache=True)!=inventory(target):raise ValueError("Recovery copy mismatch")
         shutil.rmtree(path)
     archive(dest,name+"-archive")
     local=scratch/name
@@ -87,7 +90,9 @@ def run(a):
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
         def key(name,extra=None):return produce.fingerprint([plan,name,extra])
-        def commission(root,scratch,name,key,action):return stage(root,scratch,name,key,action,headroom=True)
+        def commission(root,scratch,name,key,action):
+            gpu_ownership.assert_owned()
+            return stage(root,scratch,name,key,action,headroom=True)
         errors={}
         def attempt(name,action):
             gpu_ownership.assert_owned()

@@ -18,7 +18,8 @@ func _ready() -> void:
 	add_child(surface)
 	var layer = preload("res://botanical_diversity.gd").new()
 	add_child(layer)
-	if not layer.populate(surface,sources,308):
+	var focus: Array[Vector2] = [Vector2(-18,-12),Vector2(0,0),Vector2(18,12)]
+	if not layer.populate(surface,sources,308,focus):
 		push_error("Diversity fixture failed")
 		get_tree().quit(1)
 		return

@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/blender_strand_hair.py'
       - 'tools/blender_eyelid_fit.py'
+      - 'tools/blender_garment_fit.py'
+      - 'tools/blender_human_core.py'
       - 'tools/blender_facial_pigmentation.py'
       - 'tools/blender_brow_fibers.py'
       - 'tools/character_fixture.py'
