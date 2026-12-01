@@ -16,5 +16,5 @@
   "music_profile": "studio",
   "resolution": "4k",
   "min_vram": 6144,
-  "visual_policy": "cinema-v8-frame-audit"
+  "visual_policy": "cinema-v9-layered-ground"
 }

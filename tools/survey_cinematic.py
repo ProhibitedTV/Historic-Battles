@@ -107,6 +107,13 @@ far = 300.0
                 if studio.digest(soil/name)!=h:raise ValueError("Changed material candidate: "+name)
                 shutil.copy2(soil/name,material_dir/name)
             scene=scene.replace("load_steps=7","load_steps=10").replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Texture2D" path="res://soil/basecolor.png" id="6"]\n[ext_resource type="Texture2D" path="res://soil/normal.png" id="7"]\n[ext_resource type="Texture2D" path="res://soil/roughness.png" id="8"]\n[sub_resource type="StandardMaterial3D" id="Ground"]').replace("albedo_color = Color(0.29,0.25,0.17,1)\nroughness = 0.92","albedo_color = Color(1,1,1,1)\nalbedo_texture = ExtResource(\"6\")\nroughness = 1.0\nroughness_texture = ExtResource(\"8\")\nroughness_texture_channel = 0\nnormal_enabled = true\nnormal_texture = ExtResource(\"7\")")
+        if enhanced:
+            if material_record is None:raise ValueError("Enhanced woodland requires complete soil maps")
+            import re
+            scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+2),scene,count=1)
+            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Shader" path="res://survey_ground.gdshader" id="9"]\n[ext_resource type="Texture2D" path="res://soil/height.png" id="10"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
+            scene=re.sub(r'\[sub_resource type="StandardMaterial3D" id="Ground"\][\s\S]*?(?=\[node name="SurveyStudy")','[sub_resource type="ShaderMaterial" id="Ground"]\nshader = ExtResource("9")\nshader_parameter/base_color = ExtResource("6")\nshader_parameter/normal_map = ExtResource("7")\nshader_parameter/roughness_map = ExtResource("8")\nshader_parameter/height_map = ExtResource("10")\nshader_parameter/macro_scale = 0.17\nshader_parameter/secondary_scale = 0.47\n',scene,count=1)
+            scene=scene.replace('ground_material = SubResource("Ground")','ground_material = SubResource("Ground")\nrequire_layered_surface = true')
         forest_record=None
         if forest is not None:
             from PIL import Image
@@ -130,7 +137,8 @@ far = 300.0
             resources.append('[ext_resource type="Texture2D" path="res://forest/study-mask.png" id="90"]')
             import re
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+len(resources)),scene,count=1)
-            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="Ground"]')
+            ground_marker='[sub_resource type="'+("ShaderMaterial" if enhanced else "StandardMaterial3D")+'" id="Ground"]'
+            scene=scene.replace(ground_marker,"\n".join(resources)+"\n"+ground_marker)
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nallow_candidate_vegetation = true\ncandidate_tree_scenes = Array[PackedScene](['+",".join(refs)+'])\nplacement_mask = ExtResource("90")\ncandidate_tree_count = 100')
             if all(bark_modes):
                 scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nbark_color = ExtResource("91")\nbark_normal = ExtResource("92")\nbark_roughness = ExtResource("93")')
@@ -146,7 +154,7 @@ far = 300.0
                 shutil.copy2(character/name,project/name)
             import re
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
-            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
+            scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
         if enhanced:
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.002")
@@ -180,8 +188,12 @@ far = 300.0
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
-        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None
+        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None;layered_ground=None
         if enhanced:
+            ground_witness=re.search(r"NATIVE_LAYERED_GROUND (\{[^\n]+\})",stdout)
+            if not ground_witness:raise ValueError("Missing layered ground witness")
+            layered_ground=json.loads(ground_witness[1])
+            if layered_ground["maps"]!=["base_color","normal_map","roughness_map","height_map"] or layered_ground["geometry_displaced"] is not False:raise ValueError("Incomplete layered ground")
             atmosphere_witness=re.search(r"NATIVE_ATMOSPHERE (\{[^\n]+\})",stdout)
             if not atmosphere_witness:raise ValueError("Missing physical atmosphere witness")
             atmosphere=json.loads(atmosphere_witness[1])
@@ -233,7 +245,7 @@ far = 300.0
             frame_audit.validate(image_audit,out/"survey-study.mp4",frames_count)
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

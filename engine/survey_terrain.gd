@@ -2,12 +2,28 @@ extends Node3D
 ## Imported surveyed tiles are already in one local metre-coordinate frame.
 @export var terrain_tiles: Array[Mesh] = []
 @export var ground_material: Material
+@export var require_layered_surface := false
 
 func _ready() -> void:
 	if terrain_tiles.is_empty() or ground_material == null:
 		push_error("Survey terrain requires catalogued meshes and reviewed ground material")
 		get_tree().quit(1)
 		return
+	if require_layered_surface:
+		var layered := ground_material as ShaderMaterial
+		if layered == null or layered.shader == null or layered.shader.resource_path != "res://survey_ground.gdshader":
+			push_error("Missing mandatory layered survey shader")
+			get_tree().quit(1)
+			return
+		var maps: Array[String] = []
+		for uniform_name in ["base_color","normal_map","roughness_map","height_map"]:
+			var texture = layered.get_shader_parameter(uniform_name)
+			if not texture is Texture2D:
+				push_error("Missing ground shader texture: "+uniform_name)
+				get_tree().quit(1)
+				return
+			maps.append(uniform_name)
+		print("NATIVE_LAYERED_GROUND ",JSON.stringify({"shader":"survey_ground.gdshader","maps":maps,"macro_scale":layered.get_shader_parameter("macro_scale"),"secondary_scale":layered.get_shader_parameter("secondary_scale"),"tiles":terrain_tiles.size(),"geometry_displaced":false}))
 	for tile in terrain_tiles:
 		if tile == null:
 			push_error("Missing terrain tile")

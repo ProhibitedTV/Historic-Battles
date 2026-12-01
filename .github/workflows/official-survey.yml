@@ -14,6 +14,8 @@ on:
       - 'tools/material_candidates.py'
       - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
+      - 'engine/survey_terrain.gd'
+      - 'engine/survey_ground.gdshader'
       - 'engine/survey_study.gd'
       - 'engine/woodland_detail.gd'
       - 'engine/foliage_wind.gdshader'
