@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tools/source_materials.py'
+      - 'tools/source_human.py'
       - '.github/workflows/sourced-assets.yml'
 permissions:
   contents: read
@@ -23,3 +24,17 @@ jobs:
         with:
           name: sourced-cc0-materials
           path: ${{ runner.temp }}/sourced/
+  human-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/source_human.py --out "$RUNNER_TEMP/human-core" --download
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sourced-cc0-human-core
+          path: ${{ runner.temp }}/human-core/
