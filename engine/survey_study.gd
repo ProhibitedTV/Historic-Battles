@@ -11,6 +11,7 @@ extends Node3D
 @export var candidate_tree_count := 100
 @export var view_preset := 0
 @export var enhanced_woodland := false
+@export var cinematic47 := false
 @export var preview_pacing := false
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
@@ -134,6 +135,14 @@ func _ready() -> void:
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
 	pose(0.0)
+	if cinematic47:
+		var rig = preload("res://cinematic_lighting47.gd").new()
+		add_child(rig)
+		var record: Dictionary=rig.configure(surface,$Environment,camera,study_actor,$Sun,foliage_material)
+		if record.is_empty():
+			fail("Godot 4.7 cinematic lighting unavailable")
+			return
+		print("NATIVE_CINEMATIC47 ",JSON.stringify(record))
 	if render_warmup_frames>0:
 		var settings := {}
 		for name in ["anti_aliasing/quality/use_taa","anti_aliasing/quality/use_debanding","textures/default_filters/anisotropic_filtering_level","lights_and_shadows/directional_shadow/size","lights_and_shadows/directional_shadow/soft_shadow_filter_quality","environment/volumetric_fog/volume_size","environment/volumetric_fog/volume_depth","environment/ssao/half_size","environment/ssao/quality","environment/ssil/half_size","environment/ssil/quality","environment/subsurface_scattering/subsurface_scattering_quality"]:
