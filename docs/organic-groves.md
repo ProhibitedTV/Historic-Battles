@@ -1,0 +1,3 @@
+# Organic grove distribution
+
+Actual woodland renders showed overly even tree spacing. Optional `--natural-groves` retains the 177-tree reference inventory and original mask, slope, camera clearance and full-source geometry. A deterministic two-scale density field and density-dependent 2.65–6.1m spacing produce clustering and openings instead of a fixed 4m exclusion. Native nearest-neighbor distribution and spatial occupancy are recorded. This candidate is not a reconstruction of historical ecology. Flat-domain native geometry test first, then matched surveyed renders. Original production path is unchanged and rejects experimental grove receipts.

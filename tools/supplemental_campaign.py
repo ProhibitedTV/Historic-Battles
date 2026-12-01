@@ -81,7 +81,7 @@ def run(a):
         for row in forest_record["trees"]:
             if studio.digest(a.forest/row["file"])!=row["sha256"]:raise ValueError("Changed tree asset")
         if studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif")!=survey.PIN:raise ValueError("Changed survey tile")
-        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"soil":studio.digest(soil/"material.json"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic,"diversity_path":str(a.diversity.resolve()) if a.diversity else None,"acquire_diversity":a.acquire_diversity}
+        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"soil":studio.digest(soil/"material.json"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic,"diversity_path":str(a.diversity.resolve()) if a.diversity else None,"acquire_diversity":a.acquire_diversity,"natural_groves":a.natural_groves,"raw_delivery":str(a.raw_delivery.resolve()) if a.raw_delivery else None}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
@@ -139,6 +139,20 @@ def run(a):
                     diversity_review.compare(reference,local,records)
                 return commission(out,scratch,"botanical-diversity-woodland",key("botanical-diversity-woodland",records),candidate)
             attempt("botanical-diversity-woodland",diversity_study)
+        if a.natural_groves:
+            def grove_study():
+                import grove_review
+                def baseline(local):
+                    preview.gpu_gate(c)
+                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True)
+                    quality.verify(local/"survey-study.mp4",24,3840,2160)
+                reference=commission(out,scratch,"photographic-baseline",key("photographic-baseline"),baseline)
+                def candidate(local):
+                    preview.gpu_gate(c)
+                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,natural_groves=True)
+                    grove_review.compare(reference,local)
+                return commission(out,scratch,"organic-grove-woodland",key("organic-grove-woodland"),candidate)
+            attempt("organic-grove-woodland",grove_study)
         def build(local):
             local.mkdir()
             env=os.environ.copy()
@@ -279,7 +293,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--raw-delivery",type=Path);p.add_argument("--diversity",type=Path);p.add_argument("--acquire-diversity",action="store_true");p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    p.add_argument("--natural-groves",action="store_true");p.add_argument("--raw-delivery",type=Path);p.add_argument("--diversity",type=Path);p.add_argument("--acquire-diversity",action="store_true");p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     a=p.parse_args()
     if a.strand_hair and not a.eyes:p.error("--strand-hair requires --eyes source")
     run(a)

@@ -7,6 +7,10 @@ def main(a):
     if not a.idle_confirmed:raise ValueError("Explicit idle confirmation required")
     c=studio.read(a.config)
     if c.get("windows_godot"):os.environ["HISTORIC_BATTLES_WINDOWS_GODOT"]=c["windows_godot"]
+    for name in ("godot","ffmpeg","ffprobe"):
+        value=c.get(name)
+        if not isinstance(value,str) or not (Path(value).is_file() or shutil.which(value)):raise ValueError("Missing native dependency: "+name)
+    if c.get("windows_godot") and not Path(c["windows_godot"]).is_file():raise ValueError("Missing exact Windows Godot executable")
     revision=fp.tracked_revision()
     out=a.out.resolve();scratch=a.scratch.resolve();src=a.inputs.resolve();forest=a.forest.resolve();audio=a.audio.resolve()
     for path in (src,forest,audio):

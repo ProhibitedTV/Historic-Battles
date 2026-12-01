@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/photographic_review.py'
       - 'tools/diversity_review.py'
+      - 'tools/grove_review.py'
       - '.github/workflows/matched-woodland.yml'
   workflow_dispatch:
 permissions:
@@ -11,7 +12,7 @@ permissions:
 jobs:
   comparison:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +44,10 @@ jobs:
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import photographic_review as p;p.compare(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/photographic" "$RUNNER_TEMP/photos"
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --diversity "$RUNNER_TEMP/plants" --out "$RUNNER_TEMP/review/diversity"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import diversity_review as d,source_botanical as s;d.compare(Path(sys.argv[1]),Path(sys.argv[2]),{n:s.verify(Path(sys.argv[3])/n) for n in d.EXPECTED},12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/diversity" "$RUNNER_TEMP/plants"
+      - name: Render surveyed organic grove candidate
+        run: |
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --out "$RUNNER_TEMP/review/groves"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import grove_review as g;g.compare(Path(sys.argv[1]),Path(sys.argv[2]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/groves"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

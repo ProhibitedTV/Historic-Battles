@@ -17,13 +17,14 @@ def require_scan(record,asset):
     material_pins.verify(record,asset)
     if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
 
-def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False):
+def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False):
     if (width,height) not in RESOLUTIONS.values():raise ValueError("Technical resolution cannot be delivered")
     if report.get("resolution")!=[width,height] or report.get("frames")!=frames or report.get("video_sha256")!=studio.digest(clip):raise ValueError("Native shot receipt does not match media")
     if report.get("quality_profile")!="cinema" or report.get("enhanced_woodland") is not True:raise ValueError("Production requires enhanced native cinema profile")
     if report.get("source_sha256")!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Unexpected surveyed terrain source")
     if report.get("photographic_comparison") is not None and not photographic_review:raise ValueError("Photographic comparison requires separate review before promotion")
     if report.get("botanical_diversity") is not None and not diversity_review:raise ValueError("Experimental botanical diversity requires separate review")
+    if report.get("grove_distribution") is not None and not grove_review:raise ValueError("Experimental grove distribution requires separate review")
     require_scan(report.get("material_candidate"),"Ground053")
     forest=report.get("forest_candidate") or {}
     require_scan(forest.get("spec",{}).get("bark"),"Bark001")
