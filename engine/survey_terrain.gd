@@ -23,6 +23,14 @@ func _ready() -> void:
 				get_tree().quit(1)
 				return
 			maps.append(uniform_name)
+		# Godot returns null for unassigned shader parameters even when the
+		# shader declares a default. Require explicit values in the scene.
+		for parameter in ["macro_scale","secondary_scale","moss_strength","microdetail_strength"]:
+			var value = layered.get_shader_parameter(parameter)
+			if not value is float and not value is int:
+				push_error("Missing explicit ground parameter: "+parameter)
+				get_tree().quit(1)
+				return
 		if layered.get_shader_parameter("photographic_litter")==true:
 			var extra: Array[String]=[]
 			for name in ["litter_color","litter_normal","litter_roughness","litter_height"]:

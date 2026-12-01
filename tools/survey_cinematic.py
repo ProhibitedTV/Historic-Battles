@@ -157,7 +157,7 @@ far = 300.0
             import re
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+2),scene,count=1)
             scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Shader" path="res://survey_ground.gdshader" id="9"]\n[ext_resource type="Texture2D" path="res://soil/height.png" id="10"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
-            scene=re.sub(r'\[sub_resource type="StandardMaterial3D" id="Ground"\][\s\S]*?(?=\[node name="SurveyStudy")','[sub_resource type="ShaderMaterial" id="Ground"]\nshader = ExtResource("9")\nshader_parameter/base_color = ExtResource("6")\nshader_parameter/normal_map = ExtResource("7")\nshader_parameter/roughness_map = ExtResource("8")\nshader_parameter/height_map = ExtResource("10")\nshader_parameter/macro_scale = 0.17\nshader_parameter/secondary_scale = 0.47\n',scene,count=1)
+            scene=re.sub(r'\[sub_resource type="StandardMaterial3D" id="Ground"\][\s\S]*?(?=\[node name="SurveyStudy")','[sub_resource type="ShaderMaterial" id="Ground"]\nshader = ExtResource("9")\nshader_parameter/base_color = ExtResource("6")\nshader_parameter/normal_map = ExtResource("7")\nshader_parameter/roughness_map = ExtResource("8")\nshader_parameter/height_map = ExtResource("10")\nshader_parameter/macro_scale = 0.17\nshader_parameter/secondary_scale = 0.47\nshader_parameter/moss_strength = 0.72\nshader_parameter/microdetail_strength = 0.55\n',scene,count=1)
             scene=scene.replace('ground_material = SubResource("Ground")','ground_material = SubResource("Ground")\nrequire_layered_surface = true')
         forest_record=None
         if forest is not None:
