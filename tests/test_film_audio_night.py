@@ -17,6 +17,7 @@ class AudioNightTests(unittest.TestCase):
             self.assertTrue(report["score_coverage"]["covered"])
             self.assertFalse(report["publication_approved"])
             self.assertTrue((out/"editorial"/"dialogue-orders.json").is_file())
+            self.assertTrue((out/"editorial"/"film-clock.json").is_file())
             self.assertFalse((out/"voice").exists())
     def test_launch_requires_explicit_confirmation(self):
         folder=studio.episode_folder("009-teutoburg-forest")
