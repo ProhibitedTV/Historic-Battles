@@ -6,13 +6,17 @@ Local-first historical reconstruction films, rendered on Anubis. **Evidence dete
 
 Approximately **40,000 distinct human identities** across the completed film; the current illustrative identity roster totals 38,720. Historical headcounts remain uncertain and reusable body/head/clothing components are not counted as finished people. The current landscape pilot contains no human cast, and a separate native study has one candidate character. See [population and art budget](battles/rome/009-teutoburg-forest/research/cast.md).
 
-See [camera-resolved character budget](docs/character-render-budget.md) for foreground quality, background animation and provisional GPU limits. The 40,000-identity budget test is not a native cast render.
+See [camera-resolved character budget](docs/character-render-budget.md) for foreground quality, background animation and provisional GPU limits. The [native neutral crowd study](docs/native-neutral-crowd.md) now exercises repeated animated human candidate geometry at 1,024 instances in CI, with 10,000 and 40,000 instance local stress-test configurations. It is not a distinct approved cast or an RTX 3060 benchmark.
 
 ## Full-film editorial and audio commissioning
 
 [Full-film audio night](docs/full-film-audio-night.md) prepares the complete draft's editorial ledger, cast identity inventory, dialogue orders, English listening reel and candidate continuous score. The no-launch command requires no models; inference requires an existing commissioned config and explicit idle confirmation. It does not claim picture-locked subtitles, ancient-language approval or a complete film.
 
+See the [unified editorial clock](docs/editorial-clock.md) for exact shot windows, measured English narration, draft subtitles and soundtrack mapping.
+
 ## Production commissioning on Anubis
+
+Start with the [integrated commissioning runbook](docs/anubis-commissioning-runbook.md) for the full draft audio lane and progressive native crowd studies.
 
 There is one mandatory visual policy: **cinema-v12-batched-forest**, with native 4K as the default and 1080p as the minimum deliberate delivery resolution. No lower-detail production edition. The current runnable production is the five-shot narrated landscape candidate; it is not the full historical film.
 
@@ -31,6 +35,10 @@ Commission using the actual installed paths and exact cached revisions as descri
 For changed revisions or configurations use a new job ID; never overwrite sealed previous evidence. No unattended publication. Technical smoke/preview commands are for engineering validation only.
 
 ## Reconciled validation evidence
+
+- [Full-film editorial clock CI](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46570478261): 81 tests, seven skipped; actual synthetic PCM placement regression passed.
+- [Native neutral crowd standard CI](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46570753982): 79 tests, seven skipped, on the independent pre-merge branch.
+- [Native sourced human assets and crowd study](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46570735773): the 1,024-instance native human candidate step passed; consult the complete workflow conclusion for combined woodland regression.
 
 - [Main revision c6e98bf: standard CI, 56 tests](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46560497679)
 - [Same revision: native 1080p combined character/woodland and pinned materials](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46560497639): 36 retained frames, 177 trees in 24 full-detail batches, zero reported transform error, 3,450 ground details and 24 fallen timbers.
