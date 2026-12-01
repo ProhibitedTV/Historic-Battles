@@ -22,8 +22,61 @@ def parse_obj(path):
     if not faces:raise ValueError("No body faces in source; groups: "+str(sorted(groups)))
     return vertices,uvs,faces,groups
 
+def garment_shell(body,arm,height):
+    """First fitted cloth engineering prototype, not a historically approved cut.
+    Preserve source topology/weights at each selected vertex; validate correspondence in motion."""
+    import numpy as np
+    mesh=body.data
+    selected=[]
+    for poly in mesh.polygons:
+        center=poly.center
+        # A modest knee-length fitted layer and short sleeves, with head/hands excluded.
+        if .31*height<=center.z<=.86*height and abs(center.x)<.28*height:
+            selected.append(poly)
+    indices=sorted({i for p in selected for i in p.vertices})
+    if len(indices)<500:raise ValueError("Insufficient garment coverage")
+    index={v:i for i,v in enumerate(indices)}
+    coords=[]
+    for i in indices:
+        v=mesh.vertices[i];n=v.normal.normalized()
+        if n.length<.9:raise ValueError("Invalid cloth source normal")
+        # Soft relief and extra ease; no assertion of physical cloth simulation.
+        ease=.018+.005*math.sin(v.co.z*29+v.co.x*18)**2
+        coords.append(v.co+n*ease)
+    cloth_mesh=bpy.data.meshes.new("FittedClothStudy")
+    cloth_mesh.from_pydata(coords,[],[[index[i] for i in p.vertices] for p in selected]);cloth_mesh.update()
+    if cloth_mesh.validate():raise ValueError("Invalid garment shell")
+    cloth=bpy.data.objects.new("FittedClothStudy",cloth_mesh);bpy.context.collection.objects.link(cloth)
+    uv=cloth_mesh.uv_layers.new(name="ClothUV")
+    source_uv=mesh.uv_layers.active
+    for poly,original in zip(cloth_mesh.polygons,selected):
+        poly.use_smooth=True
+        for new_loop,old_loop in zip(poly.loop_indices,original.loop_indices):
+            uv.data[new_loop].uv=source_uv.data[old_loop].uv*8.0
+    groups={g.index:cloth.vertex_groups.new(name=g.name) for g in body.vertex_groups}
+    for i in indices:
+        for group in mesh.vertices[i].groups:
+            groups[group.group].add([index[i]],group.weight,"REPLACE")
+    cloth.parent=arm;modifier=cloth.modifiers.new("ClothSkin","ARMATURE");modifier.object=arm
+    mat=bpy.data.materials.new("Woven cloth engineering study")
+    mat.use_nodes=True
+    nodes=mat.node_tree.nodes;principled=nodes.get("Principled BSDF")
+    principled.inputs["Roughness"].default_value=.88
+    principled.inputs["Base Color"].default_value=(.32,.25,.15,1)
+    # Original tileable weave; embedded albedo, no downloaded textile or historical claim.
+    size=256;y,x=np.mgrid[0:size,0:size]
+    weave=0.90+0.05*np.cos(x*math.tau/8)+0.05*np.cos(y*math.tau/8)
+    pixels=np.ones((size,size,4),dtype=np.float32)
+    pixels[:,:,:3]=weave[:,:,None]*np.array([.55,.46,.33],dtype=np.float32)
+    image=bpy.data.images.new("Original woven cloth tile",width=size,height=size,alpha=False)
+    image.pixels.foreach_set(pixels.ravel());image.pack()
+    tex=nodes.new("ShaderNodeTexImage");tex.image=image;tex.extension="REPEAT"
+    mat.node_tree.links.new(tex.outputs["Color"],principled.inputs["Base Color"])
+    cloth_mesh.materials.append(mat)
+    return cloth,indices
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     record=read(a.source/"source.json")
     if record["license"]!="CC0-1.0" or any(digest(a.source/n)!=h for n,h in record["files"].items()):raise ValueError("Source identity mismatch")
     verts,uvs,faces,groups=parse_obj(a.source/"base.obj")
@@ -79,16 +132,28 @@ def main():
         # Explicit normalize source influences, no nearest-bone invention.
         for name,w in rows:groups[name].add([mapping[index]],w/total,"REPLACE")
     body.parent=arm;mod=body.modifiers.new("Skin","ARMATURE");mod.object=arm
+    cloth,cloth_indices=garment_shell(body,arm,height) if a.clothed else (None,[])
     bpy.context.view_layer.update()
     # Isolated, neutral deformation test; no claim of validated animation retargeting.
     candidates=[n for n in bones if n.startswith("upperarm") and n.endswith(".L")]
     if not candidates:raise ValueError("No upper-arm deformation test bone")
     bone=arm.pose.bones[sorted(candidates)[0]];bone.rotation_mode="XYZ"
     deps=bpy.context.evaluated_depsgraph_get()
-    def sample():
+    def sample(obj=body):
         bpy.context.view_layer.update()
-        obj=body.evaluated_get(deps);return [v.co.copy() for v in obj.data.vertices]
-    before=sample();bone.rotation_euler.z=.20;after=sample()
+        evaluated=obj.evaluated_get(deps);return [v.co.copy() for v in evaluated.data.vertices]
+    def cloth_clearance():
+        if cloth is None:return None
+        naked=sample(body);dressed=sample(cloth)
+        minimum=min((v-naked[i]).length for v,i in zip(dressed,cloth_indices))
+        if minimum<.008:raise ValueError("Cloth correspondence clearance failed")
+        return minimum
+    before=sample();cloth_rest=cloth_clearance();cloth_before=sample(cloth) if cloth else []
+    bone.rotation_euler.z=.20;after=sample();cloth_peak=cloth_clearance()
+    cloth_moved=sum((x-y).length>.001 for x,y in zip(cloth_before,sample(cloth))) if cloth else 0
+    if cloth and cloth_moved<20:raise ValueError("Cloth did not deform with skeleton")
+    cloth_witness={"vertices":len(cloth_indices),"faces":len(cloth.data.polygons),"rest_correspondence_m":cloth_rest,"posed_correspondence_m":cloth_peak,"moved_vertices":cloth_moved,"note":"Corresponding vertex separation, not a full intersection or fit test"} if cloth else None
+    if cloth:print("NATIVE_CLOTH_PASS",json.dumps(cloth_witness),flush=True)
     moved=sum((x-y).length>.001 for x,y in zip(before,after))
     if moved<20:raise ValueError("No meaningful native skin deformation")
     print("NATIVE_DEFORMATION_PASS",moved,"vertices; height",height,flush=True)
@@ -111,7 +176,8 @@ def main():
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
     bpy.ops.object.select_all(action="DESELECT");body.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
+    if cloth:cloth.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()),export_format="GLB",use_selection=True,export_animations=a.animated)
-    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"blender":bpy.app.version_string,"note":"Neutral anatomical engineering mesh only. Not clothed, textured or historically reviewed. No production use."}
+    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
     a.out.with_suffix(".json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
 if __name__=="__main__":main()
