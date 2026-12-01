@@ -1,0 +1,722 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "status": "screenplay-draft",
+  "runtime_policy": "evidence-led; editorial durations provisional; no fixed total",
+  "historical_language_policy": "English narration; reconstructed Classical Latin, tentative early Germanic lexical fragments; no modern German substitution; no invented dialogue attributed to historical people. Ancient-language speech requires pronunciation and translation review.",
+  "sources": [
+    {
+      "id": "dio",
+      "url": "https://penelope.uchicago.edu/Thayer/e/roman/texts/cassius_dio/56%2A.html",
+      "scope": "Later Roman literary account, terrain and weather description; not eyewitness chronology."
+    },
+    {
+      "id": "paterculus",
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "scope": "Roman military context and outcome."
+    },
+    {
+      "id": "geoarchaeology",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "scope": "Modern archaeological evidence and uncertainty."
+    },
+    {
+      "id": "research",
+      "url": "https://idw-online.de/en/news?id=865236&print=1",
+      "scope": "Ongoing site attribution controversy."
+    },
+    {
+      "id": "suetonius",
+      "url": "https://penelope.uchicago.edu/Thayer/l/roman/Texts/Suetonius/12Caesars/Augustus%2A.html",
+      "scope": "Augustus 23, reported quotation; not a contemporary recording."
+    },
+    {
+      "id": "tacitus",
+      "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/1D%2A.html",
+      "scope": "Annals 1.61–62, later remembrance and burial."
+    },
+    {
+      "id": "germanic-grammar",
+      "url": "https://lrc.la.utexas.edu/books/pgmc/1-introduction",
+      "scope": "Comparative language reconstruction; not an attested Cheruscan dialect."
+    },
+    {
+      "id": "germanic-lexicon",
+      "url": "https://lrc.la.utexas.edu/books/pgmc/6-semantics",
+      "scope": "Lexical reconstruction and linguistic context."
+    },
+    {
+      "id": "water-lexeme",
+      "url": "https://proto-indo-european.org/root/wodr",
+      "scope": "Reconstructed water lexeme, not evidence of a historical utterance."
+    },
+    {
+      "id": "qwen-languages",
+      "url": "https://github.com/QwenLM/Qwen3-TTS/blob/main/README.md",
+      "scope": "Supported model languages; ancient languages not listed."
+    },
+    {
+      "id": "latin-phonology",
+      "url": "https://elon.io/grammar/latin/pronunciation/reconstructed-classical-pronunciation",
+      "scope": "Reconstructed Classical Latin phonology; pronunciation targets for review."
+    }
+  ],
+  "cast": {
+    "narrator": {
+      "role": "English narrator",
+      "voice": "Ryan"
+    },
+    "local-adult": {
+      "role": "Anonymous Germanic community member",
+      "voice": "unassigned"
+    },
+    "roman-clerk": {
+      "role": "Anonymous Roman clerk",
+      "voice": "unassigned"
+    },
+    "roman-visitor": {
+      "role": "Anonymous visitor",
+      "voice": "unassigned"
+    },
+    "roman-adult-a": {
+      "role": "Anonymous Roman adult",
+      "voice": "unassigned"
+    },
+    "roman-adult-b": {
+      "role": "Anonymous Roman adult",
+      "voice": "unassigned"
+    },
+    "quotation-reader": {
+      "role": "Literary Latin quotation reader, not Augustus voice",
+      "voice": "unassigned"
+    }
+  },
+  "chapters": [
+    {
+      "id": "world",
+      "title": "A world on the edge of Rome",
+      "shots": [
+        {
+          "id": "opening-relief",
+          "editorial_seconds": 30,
+          "evidence_label": "Modern survey — not ancient ground surface",
+          "action": "Quiet, wide landscape. Label modern elevation and illustrative vegetation. Main title appears after the opening visual hold.",
+          "lines": []
+        },
+        {
+          "id": "woodland-life",
+          "editorial_seconds": 35,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Anonymous community members at an ordinary domestic setting; a water vessel is offered. No identifiable historical event or military location.",
+          "lines": [
+            {
+              "id": "woodland-life-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "For the people who lived beyond the Rhine, this land was not the edge of the world. It was home. Roman writers left us their own descriptions of its inhabitants, but not the voices of ordinary families. The speech in this scene is a linguistic reconstruction, not a preserved conversation.",
+              "subtitle_en": "For the people who lived beyond the Rhine, this land was not the edge of the world. It was home. Roman writers left us their own descriptions of its inhabitants, but not the voices of ordinary families. The speech in this scene is a linguistic reconstruction, not a preserved conversation.",
+              "sources": [
+                "dio",
+                "germanic-grammar"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            },
+            {
+              "id": "woodland-life-line-2",
+              "speaker": "local-adult",
+              "language": "gem-x-reconstructed",
+              "kind": "reconstructed-lexical-fragment",
+              "text": "watōr",
+              "subtitle_en": "Water.",
+              "sources": [
+                "germanic-grammar",
+                "water-lexeme"
+              ],
+              "direction": "Short ordinary utterance; reconstructed form only, not verified regional speech.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            }
+          ]
+        },
+        {
+          "id": "roman-presence",
+          "editorial_seconds": 35,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Quiet administration study: anonymous clerk and visitor beside a writing surface; no identifiable meeting.",
+          "lines": [
+            {
+              "id": "roman-presence-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Under Augustus, Rome sought to extend its authority east of the Rhine. Imperial administration brought Roman law and demands into contact with communities whose relationships with Rome differed. What looked like a frontier to the imperial government was a landscape of existing societies and obligations.",
+              "subtitle_en": "Under Augustus, Rome sought to extend its authority east of the Rhine. Imperial administration brought Roman law and demands into contact with communities whose relationships with Rome differed. What looked like a frontier to the imperial government was a landscape of existing societies and obligations.",
+              "sources": [
+                "paterculus",
+                "dio"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            },
+            {
+              "id": "roman-presence-line-2",
+              "speaker": "roman-clerk",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Salvē.",
+              "subtitle_en": "Greetings.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            },
+            {
+              "id": "roman-presence-line-3",
+              "speaker": "roman-visitor",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Salvē.",
+              "subtitle_en": "Greetings.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            }
+          ]
+        },
+        {
+          "id": "frontier-context",
+          "editorial_seconds": 35,
+          "evidence_label": "Documented historical context",
+          "action": "Regional context graphic without battle routes or unit locations.",
+          "lines": [
+            {
+              "id": "frontier-context-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "In the year nine of the Common Era, Augustus was still the first emperor. Roman influence beyond the Rhine was substantial, but it did not mean that the region had become a settled province. The difference between political claims and durable control would become painfully clear.",
+              "subtitle_en": "In the year nine of the Common Era, Augustus was still the first emperor. Roman influence beyond the Rhine was substantial, but it did not mean that the region had become a settled province. The difference between political claims and durable control would become painfully clear.",
+              "sources": [
+                "paterculus",
+                "dio"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "title": "People within the historical record",
+      "shots": [
+        {
+          "id": "varus-portrait",
+          "editorial_seconds": 40,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Illustrative portrait. No invented first-person thoughts or attributed speech.",
+          "lines": [
+            {
+              "id": "varus-portrait-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Publius Quinctilius Varus belonged to Rome's governing elite and had held high office. The surviving accounts portray him through the lens of the disaster that ended his command. Their judgments tell us much about Roman political expectations, but they are not impartial portraits.",
+              "subtitle_en": "Publius Quinctilius Varus belonged to Rome's governing elite and had held high office. The surviving accounts portray him through the lens of the disaster that ended his command. Their judgments tell us much about Roman political expectations, but they are not impartial portraits.",
+              "sources": [
+                "paterculus"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "arminius-portrait",
+          "editorial_seconds": 40,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Illustrative portrait with evidence label. No fabricated speech by named historical individual.",
+          "lines": [
+            {
+              "id": "arminius-portrait-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Arminius came from a prominent Cheruscan family. Velleius describes his previous connection with Roman service and his Roman citizenship and equestrian rank. He was therefore not a stranger to the imperial world. His role in the defeat made him a central figure in the surviving accounts.",
+              "subtitle_en": "Arminius came from a prominent Cheruscan family. Velleius describes his previous connection with Roman service and his Roman citizenship and equestrian rank. He was therefore not a stranger to the imperial world. His role in the defeat made him a central figure in the surviving accounts.",
+              "sources": [
+                "paterculus"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "roman-ordinary-life",
+          "editorial_seconds": 35,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Anonymous figures share water and food in a generic everyday setting; no historical deployment.",
+          "lines": [
+            {
+              "id": "roman-ordinary-life-line-1",
+              "speaker": "roman-adult-a",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Aquam habēs?",
+              "subtitle_en": "Do you have water?",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            },
+            {
+              "id": "roman-ordinary-life-line-2",
+              "speaker": "roman-adult-b",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Habeō. Ecce.",
+              "subtitle_en": "I do. Here.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            },
+            {
+              "id": "roman-ordinary-life-line-3",
+              "speaker": "roman-adult-a",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Grātiās tibi agō.",
+              "subtitle_en": "Thank you.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            }
+          ]
+        },
+        {
+          "id": "source-perspectives",
+          "editorial_seconds": 30,
+          "evidence_label": "Documented historical context",
+          "action": "Text and source attribution over restrained imagery.",
+          "lines": [
+            {
+              "id": "source-perspectives-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Velleius Paterculus wrote close to the events and had served in the Roman military. Cassius Dio wrote much later. Neither supplies a complete independent record of every person's experience. Their explanations reflect literary conventions and Roman assumptions. We will show the distinction between what they report and what our artists reconstruct.",
+              "subtitle_en": "Velleius Paterculus wrote close to the events and had served in the Roman military. Cassius Dio wrote much later. Neither supplies a complete independent record of every person's experience. Their explanations reflect literary conventions and Roman assumptions. We will show the distinction between what they report and what our artists reconstruct.",
+              "sources": [
+                "paterculus",
+                "dio"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "title": "The scale of a Roman army",
+      "shots": [
+        {
+          "id": "army-count",
+          "editorial_seconds": 40,
+          "evidence_label": "Nominal numerical illustration",
+          "action": "Abstract count graphics, no terrain deployment or tactical positions.",
+          "lines": [
+            {
+              "id": "army-count-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Velleius names three legions, three cavalry formations and six auxiliary cohorts among the Roman losses. Those are recorded formations, not a surviving roll of individuals. Their actual strengths are uncertain. No reliable exact total for the opposing coalition survives. The scale of the disaster is clear even where precise numbers are not.",
+              "subtitle_en": "Velleius names three legions, three cavalry formations and six auxiliary cohorts among the Roman losses. Those are recorded formations, not a surviving roll of individuals. Their actual strengths are uncertain. No reliable exact total for the opposing coalition survives. The scale of the disaster is clear even where precise numbers are not.",
+              "sources": [
+                "paterculus"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "human-scale",
+          "editorial_seconds": 40,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Generic anonymous noncombat walking and resting; no event route.",
+          "lines": [
+            {
+              "id": "human-scale-line-1",
+              "speaker": "roman-adult-b",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Fessus sum.",
+              "subtitle_en": "I am tired.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            },
+            {
+              "id": "human-scale-line-2",
+              "speaker": "roman-adult-a",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Mē quoque fatīgat labor.",
+              "subtitle_en": "The work tires me too.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            }
+          ]
+        },
+        {
+          "id": "materials-life",
+          "editorial_seconds": 35,
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "action": "Material study of reviewed reproductions, label every reconstructed object.",
+          "lines": [
+            {
+              "id": "materials-life-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Archaeology preserves fragments of the material world these people inhabited. Objects can reveal manufacture, exchange and everyday work. A reconstructed object is still a modern interpretation: its condition, material and appearance must be compared with the surviving evidence rather than chosen simply for dramatic effect.",
+              "subtitle_en": "Archaeology preserves fragments of the material world these people inhabited. Objects can reveal manufacture, exchange and everyday work. A reconstructed object is still a modern interpretation: its condition, material and appearance must be compared with the surviving evidence rather than chosen simply for dramatic effect.",
+              "sources": [
+                "geoarchaeology"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "animals-life",
+          "editorial_seconds": 40,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Ordinary care of a horse and handling of domestic supplies; no historical route or formation.",
+          "lines": [
+            {
+              "id": "animals-life-line-1",
+              "speaker": "roman-adult-a",
+              "language": "la-x-classical",
+              "kind": "invented-everyday-dialogue",
+              "text": "Equus aquam bibit.",
+              "subtitle_en": "The horse is drinking water.",
+              "sources": [
+                "latin-phonology"
+              ],
+              "direction": "Conversational, unhurried, no modern accent asserted.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            }
+          ]
+        },
+        {
+          "id": "regional-landscape",
+          "editorial_seconds": 35,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Hold on landscape and quiet environmental sound; no historical hour asserted.",
+          "lines": []
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "title": "The disaster",
+      "shots": [
+        {
+          "id": "conflict-introduction",
+          "editorial_seconds": 40,
+          "evidence_label": "Documented historical context",
+          "action": "Restrained historical title and anonymous visual context.",
+          "lines": [
+            {
+              "id": "conflict-introduction-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "The Roman force under Varus suffered a devastating defeat. Three legions were lost, together with associated formations. For the empire this was a political and military catastrophe. For the people involved, it was a human disaster whose individual stories are mostly beyond recovery.",
+              "subtitle_en": "The Roman force under Varus suffered a devastating defeat. Three legions were lost, together with associated formations. For the empire this was a political and military catastrophe. For the people involved, it was a human disaster whose individual stories are mostly beyond recovery.",
+              "sources": [
+                "paterculus",
+                "dio"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "storm-world",
+          "editorial_seconds": 45,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Empty atmospheric landscape. Label rain as an interpretation of a later literary account, not recorded weather.",
+          "lines": []
+        },
+        {
+          "id": "conflict-tableau",
+          "editorial_seconds": 40,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Non-specific, non-graphic conflict impression; no historically asserted combat positions, tactical sequence, or weapon detail.",
+          "lines": [
+            {
+              "id": "conflict-tableau-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "The accounts agree on the severity of the Roman defeat. They cannot tell us what every individual saw or heard. The images here convey the uncertainty and human cost of ancient conflict, rather than claim to reproduce its precise course.",
+              "subtitle_en": "The accounts agree on the severity of the Roman defeat. They cannot tell us what every individual saw or heard. The images here convey the uncertainty and human cost of ancient conflict, rather than claim to reproduce its precise course.",
+              "sources": [
+                "paterculus",
+                "dio"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "human-impact",
+          "editorial_seconds": 45,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Anonymous aftermath and quiet empty landscape; no explicit injuries or specific individual fate depicted.",
+          "lines": []
+        },
+        {
+          "id": "historical-uncertainty",
+          "editorial_seconds": 35,
+          "evidence_label": "Documented historical context",
+          "action": "Compare source dates, show uncertainty label.",
+          "lines": [
+            {
+              "id": "historical-uncertainty-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "No surviving record allows us to reconstruct this catastrophe minute by minute. The names of a few leaders survive, while most people remain anonymous. Archaeology can test parts of the written tradition, but it cannot turn it into a complete eyewitness film. Certainty and reconstruction must remain separate.",
+              "subtitle_en": "No surviving record allows us to reconstruct this catastrophe minute by minute. The names of a few leaders survive, while most people remain anonymous. Archaeology can test parts of the written tradition, but it cannot turn it into a complete eyewitness film. Certainty and reconstruction must remain separate.",
+              "sources": [
+                "dio",
+                "geoarchaeology",
+                "research"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": "The landscape that remains",
+      "shots": [
+        {
+          "id": "survey-return",
+          "editorial_seconds": 40,
+          "evidence_label": "Modern survey — not ancient ground surface",
+          "action": "Return to modern measured terrain. Persistent present-day survey label.",
+          "lines": [
+            {
+              "id": "survey-return-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "The landscape we can measure today is not the landscape of the year nine. Modern elevation data gives us a defensible physical reference, while archaeological research helps identify changes over the centuries. We cannot simply project a modern forest back into antiquity.",
+              "subtitle_en": "The landscape we can measure today is not the landscape of the year nine. Modern elevation data gives us a defensible physical reference, while archaeological research helps identify changes over the centuries. We cannot simply project a modern forest back into antiquity.",
+              "sources": [
+                "geoarchaeology"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "artifact-witness",
+          "editorial_seconds": 40,
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "action": "Catalogued artifact reproductions, detail framing and appropriate scale bars.",
+          "lines": [
+            {
+              "id": "artifact-witness-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "At Kalkriese, archaeological finds demonstrate Roman military activity and conflict in the early imperial period. Each object is evidence of something specific. A find can help establish a period or a kind of activity without proving the entire story that later writers told.",
+              "subtitle_en": "At Kalkriese, archaeological finds demonstrate Roman military activity and conflict in the early imperial period. Each object is evidence of something specific. A find can help establish a period or a kind of activity without proving the entire story that later writers told.",
+              "sources": [
+                "geoarchaeology",
+                "research"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "ancient-surface",
+          "editorial_seconds": 40,
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "action": "Reviewed soil cross-section graphic; distinguish interpretation from measured sections.",
+          "lines": [
+            {
+              "id": "ancient-surface-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Investigators examine buried soils and deposits because landscapes change. Erosion, sediment accumulation and later human use can obscure earlier surfaces. Research at Kalkriese has used dated deposits and soil profiles to investigate the ancient environment and question older interpretations.",
+              "subtitle_en": "Investigators examine buried soils and deposits because landscapes change. Erosion, sediment accumulation and later human use can obscure earlier surfaces. Research at Kalkriese has used dated deposits and soil profiles to investigate the ancient environment and question older interpretations.",
+              "sources": [
+                "geoarchaeology"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "interpretation",
+          "editorial_seconds": 35,
+          "evidence_label": "Archaeological evidence — interpretation qualified",
+          "action": "Present competing archaeological interpretations as text and neutral site imagery.",
+          "lines": [
+            {
+              "id": "interpretation-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Kalkriese is central to the debate about Varus's defeat, but its archaeological interpretation is not closed. Recent geoarchaeological work has questioned how some features should be understood. Historical reconstruction must remain open to correction when new evidence changes the picture.",
+              "subtitle_en": "Kalkriese is central to the debate about Varus's defeat, but its archaeological interpretation is not closed. Recent geoarchaeological work has questioned how some features should be understood. Historical reconstruction must remain open to correction when new evidence changes the picture.",
+              "sources": [
+                "geoarchaeology",
+                "research"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "title": "A changed frontier",
+      "shots": [
+        {
+          "id": "roman-response",
+          "editorial_seconds": 40,
+          "evidence_label": "Documented historical context",
+          "action": "Historical quotation shown as reported by Suetonius, read over neutral imperial imagery; no reenacted named speaker's private reaction.",
+          "lines": [
+            {
+              "id": "roman-response-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "The biographer Suetonius, writing later, preserves a famous account of Augustus's distress. He attributes these words to the emperor.",
+              "subtitle_en": "The biographer Suetonius, writing later, preserves a famous account of Augustus's distress. He attributes these words to the emperor.",
+              "sources": [
+                "suetonius"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            },
+            {
+              "id": "roman-response-line-2",
+              "speaker": "quotation-reader",
+              "language": "la-x-classical",
+              "kind": "reported-ancient-quotation",
+              "text": "Quintili Vare, legiones redde!",
+              "subtitle_en": "Quintilius Varus, give me back my legions!",
+              "sources": [
+                "suetonius",
+                "latin-phonology"
+              ],
+              "direction": "Sober literary quotation, not a recreation of Augustus's recorded voice.",
+              "backend": "ancient-language-candidate",
+              "pronunciation_status": "linguistic-review-required"
+            },
+            {
+              "id": "roman-response-line-3",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "Rome's involvement in Germania did not end immediately. Tacitus describes a later Roman army paying tribute to the dead, six years after the disaster.",
+              "subtitle_en": "Rome's involvement in Germania did not end immediately. Tacitus describes a later Roman army paying tribute to the dead, six years after the disaster.",
+              "sources": [
+                "tacitus"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "quiet-landscape",
+          "editorial_seconds": 40,
+          "evidence_label": "Illustrative reconstruction — not a recovered historical scene",
+          "action": "Silent remembrance through empty landscape, understated score.",
+          "lines": []
+        },
+        {
+          "id": "closing-reflection",
+          "editorial_seconds": 35,
+          "evidence_label": "Documented historical context",
+          "action": "Human-scale landscape dissolves to closing title.",
+          "lines": [
+            {
+              "id": "closing-reflection-line-1",
+              "speaker": "narrator",
+              "language": "en",
+              "kind": "historical-narration",
+              "text": "The defeat exposed the limits of imperial power. It also reminds us how unevenly the past survives: in a few written accounts, in fragments of material evidence, and in landscapes transformed by time. Our reconstruction brings that evidence into view, without pretending to replace what has been lost.",
+              "subtitle_en": "The defeat exposed the limits of imperial power. It also reminds us how unevenly the past survives: in a few written accounts, in fragments of material evidence, and in landscapes transformed by time. Our reconstruction brings that evidence into view, without pretending to replace what has been lost.",
+              "sources": [
+                "paterculus",
+                "tacitus",
+                "geoarchaeology"
+              ],
+              "direction": "Quiet, clear, measured; pause naturally.",
+              "backend": "qwen3-tts"
+            }
+          ]
+        },
+        {
+          "id": "credits",
+          "editorial_seconds": 40,
+          "evidence_label": "Documented historical context",
+          "action": "Historical sources, terrain and asset licenses, reconstructed-language notice, synthetic voice and music credits.",
+          "lines": []
+        }
+      ]
+    }
+  ]
+}
