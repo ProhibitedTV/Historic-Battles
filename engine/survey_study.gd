@@ -16,6 +16,7 @@ extends Node3D
 @export var enhanced_woodland := false
 @export var natural_groves := false
 @export var cinematic47 := false
+@export var historical_weather: Dictionary = {}
 @export var sourced_fern_scene: PackedScene
 @export var diversity_scenes: Array[PackedScene] = []
 @export var preview_pacing := false
@@ -167,6 +168,14 @@ func _ready() -> void:
 		focus.dof_blur_amount = 0.075
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
+	if not historical_weather.is_empty():
+		var weather = preload("res://historical_weather.gd").new()
+		add_child(weather)
+		var receipt: Dictionary=weather.configure(historical_weather,$Environment,$Sun,$Terrain.ground_material,foliage_material)
+		if receipt.is_empty():
+			fail("Historical atmosphere setup failed")
+			return
+		print("NATIVE_HISTORICAL_WEATHER ",JSON.stringify(receipt))
 	pose(0.0)
 	if cinematic47:
 		var rig = preload("res://cinematic_lighting47.gd").new()

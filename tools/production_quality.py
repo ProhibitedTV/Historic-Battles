@@ -17,7 +17,8 @@ def require_scan(record,asset):
     material_pins.verify(record,asset)
     if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
 
-def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False):
+def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False):
+    if report.get('historical_weather') is not None and not weather_review:raise ValueError('Historical weather requires independent visual review')
     if (width,height) not in RESOLUTIONS.values():raise ValueError("Technical resolution cannot be delivered")
     if report.get("resolution")!=[width,height] or report.get("frames")!=frames or report.get("video_sha256")!=studio.digest(clip):raise ValueError("Native shot receipt does not match media")
     if report.get("quality_profile")!="cinema" or report.get("enhanced_woodland") is not True:raise ValueError("Production requires enhanced native cinema profile")

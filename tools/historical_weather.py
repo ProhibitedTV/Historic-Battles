@@ -1,0 +1,28 @@
+"""Source-attributed historical weather; review candidates, not exact meteorology."""
+import math
+import studio,produce,production_quality as quality
+PATH=studio.ROOT/"battles/rome/009-teutoburg-forest/research/atmosphere.json"
+def load(name):
+    r=studio.read(PATH)
+    if name not in r["profiles"]:raise ValueError("Uncommissioned weather profile")
+    return {"id":name,"source_sha256":studio.digest(PATH),"render":r["profiles"][name],"historical_approved":False}
+def validate_native(profile,native):
+    if native.get("sky_shader")!="res://historical_overcast.gdshader" or native.get("sky_ambient") is not True:raise ValueError("Missing weather sky/radiance")
+    for k,v in profile["render"].items():
+        if abs(native.get(k,-999)-v)>0.001:raise ValueError("Weather parameter differs: "+k)
+    if abs(native.get("leaf_wetness",-1)-profile["render"]["wetness"])>.001:raise ValueError("Missing wet foliage")
+    p=profile["render"];e=math.radians(p["solar_elevation"]);a=math.radians(p["solar_azimuth"])
+    expected=[math.sin(a)*math.cos(e),math.sin(e),-math.cos(a)*math.cos(e)]
+    if len(native.get("sun_vector",[]))!=3 or any(abs(x-y)>.001 for x,y in zip(native["sun_vector"],expected)):raise ValueError("Solar orientation mismatch")
+def compare(baseline,candidate,name,frames=24,width=3840,height=2160):
+    b=studio.read(baseline/"acceptance.json");c=studio.read(candidate/"acceptance.json")
+    for folder,r in ((baseline,b),(candidate,c)):
+        quality.validate(r,folder/"survey-study.mp4",frames,width,height,photographic_review=True,diversity_review=True,grove_review=True,weather_review=folder==candidate)
+    keys=("source_sha256","bounds","resolution","frames","view_preset","forest_candidate","material_candidate","context_terrain","photographic_comparison","botanical_diversity","grove_distribution","character_candidate")
+    if any(b.get(k)!=c.get(k) for k in keys) or b.get("historical_weather") is not None:raise ValueError("Unmatched weather study")
+    p=load(name)
+    if c.get("historical_weather")!=p:raise ValueError("Changed weather commission")
+    validate_native(p,c["historical_weather_native"])
+    result={"status":"matched-historical-weather-candidate","profile":p,"baseline_sha256":b["video_sha256"],"candidate_sha256":c["video_sha256"],"native":c["historical_weather_native"],"visual_approved":False,"historical_approved":False,"publication_approved":False}
+    produce.write_json(candidate/"historical-weather-review.json",result)
+    return result

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 uniform float wind_seconds = 0.0;
+uniform float historical_wetness : hint_range(0.0,1.0) = 0.0;
+uniform float seasonal_transition : hint_range(0.0,1.0) = 0.0;
 uniform float wind_strength : hint_range(0.0,0.3) = 0.045;
 uniform float midrib_width : hint_range(0.001,0.05) = 0.012;
 uniform float lateral_veins = 7.0;
@@ -31,7 +33,10 @@ void fragment() {
     vec3 base = COLOR.rgb * variation * pigment;
     vec3 vein_color = base * vec3(1.22,1.12,0.83);
     ALBEDO = mix(base,vein_color,clamp(midrib*0.67+veins*0.42,0.0,1.0));
-    ROUGHNESS = clamp(0.77+edge*0.10+midrib*0.08,0.0,1.0);
+    float transition=seasonal_transition*smoothstep(0.92,1.0,variation);
+    ALBEDO=mix(ALBEDO,ALBEDO*vec3(1.35,0.83,0.53),transition);
+    ALBEDO*=mix(1.0,0.78,historical_wetness);
+    ROUGHNESS = mix(clamp(0.77+edge*0.10+midrib*0.08,0.0,1.0),0.42,historical_wetness*0.8);
     SPECULAR = 0.27;
     // Thicker veins transmit less light. This is an artistic thin-leaf approximation.
     BACKLIGHT = vec3(0.13,0.22,0.065)*transmission_strength*(1.0-0.62*midrib-0.22*veins);
