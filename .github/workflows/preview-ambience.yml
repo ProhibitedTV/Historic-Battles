@@ -1,0 +1,27 @@
+name: Sealed preview ambience and picture integrity
+on:
+  pull_request:
+    paths:
+      - 'tools/preview_ambience*.py'
+      - 'tests/test_preview_ambience.py'
+      - '.github/workflows/preview-ambience.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m unittest discover -s tests -p test_preview_ambience.py -v
+      - run: python tools/preview_ambience_fixture.py --out "$RUNNER_TEMP/ambience"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-ambience-stems-and-mux
+          path: ${{ runner.temp }}/ambience/
