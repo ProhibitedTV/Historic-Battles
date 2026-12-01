@@ -54,6 +54,7 @@ def split(source,out):
     native=art.glb(path)
     if native["skins"]<1 or native["animations"]<1:raise ValueError("Staged rig incomplete")
     result={"status":"technical-character-stage","original_sha256":studio.digest(source),"geometry_sha256":studio.digest(path),"cloth_sha256":studio.digest(texture),"cloth_normal_sha256":studio.digest(normal),"cloth_material":material["name"],"original_binary_sha256":__import__("hashlib").sha256(binary).hexdigest(),"publication_approved":False}
+    if report.get("hair_witness"):result["hair_witness"]=report["hair_witness"]
     result["skin_microdetail"]=skin_microdetail.write(out)
     produce.write_json(out/"stage.json",result);return result
 

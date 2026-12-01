@@ -54,6 +54,9 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         frames=p/"frames";frames.mkdir()
         stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution","640x360","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log)
         if any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing native cloth witness")
+        if record.get("hair_witness"):
+            witnesses=[json.loads(l.split("CHARACTER_STRAND_HAIR_BOUND ",1)[1]) for l in stdout.splitlines() if "CHARACTER_STRAND_HAIR_BOUND " in l]
+            if witnesses!=[{"surfaces":4,"triangles":record["hair_witness"]["triangles"]}]:raise ValueError("Missing full native hair geometry witness")
         paths=sorted(frames.glob("frame*.png"))
         if len(paths)!=36:raise ValueError("Unexpected frame sequence")
         first,a=forward_fixture.pixels(paths[0],"ffmpeg");last,b=forward_fixture.pixels(paths[-1],"ffmpeg")

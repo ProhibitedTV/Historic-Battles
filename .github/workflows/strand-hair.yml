@@ -1,0 +1,37 @@
+name: Full-detail strand hair candidate
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_strand_hair.py'
+      - '.github/workflows/strand-hair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  strand-hair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install pillow numpy
+      - run: python tools/source_human.py --out "$RUNNER_TEMP/human-core" --download
+      - name: Build full-detail scalp-rooted strand geometry
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/hair.glb" --animated --clothed --relaxed-cloth --expressive-neutral --strand-hair
+      - run: python tools/stage_character.py --source "$RUNNER_TEMP/human-core/hair.glb" --out "$RUNNER_TEMP/hair-stage"
+      - name: Exact production engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/hair-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-detail-hair-evidence
+          path: |
+            ${{ runner.temp }}/human-core/hair.*
+            ${{ runner.temp }}/hair-render/
