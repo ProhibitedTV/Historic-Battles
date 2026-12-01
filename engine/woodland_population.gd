@@ -4,11 +4,10 @@ const TIERS = ["mid","distant"]
 const COUNTS = [12,24]
 const TRI_LIMITS = [1200,160]
 var poses: Array = []
-var batches: Array[Node3D] = []
+var batches: Array = []
 var minima: Array[int] = [999,999]
 var maxima: Array[float] = [0.0,0.0]
 var samples := 0
-var layout: Array = []
 var receipts: Array = []
 
 func coverage(camera: Camera3D, feet: Vector3) -> float:
