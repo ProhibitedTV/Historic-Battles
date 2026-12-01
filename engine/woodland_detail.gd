@@ -63,7 +63,59 @@ func litter() -> ArrayMesh:
 	mesh.surface_set_material(0,material(Color.WHITE,true))
 	return mesh
 
-func populate(surface: Node, seed_value: int) -> void:
+func sourced_variants(packed: PackedScene) -> Array[Mesh]:
+	var result: Array[Mesh]=[]
+	var root := packed.instantiate()
+	add_child(root)
+	var meshes := root.find_children("*","MeshInstance3D",true,false)
+	print("BOTANICAL_IMPORTED_MESHES ",meshes.size())
+	if root is MeshInstance3D:meshes.push_front(root)
+	for child in meshes:
+		var item := child as MeshInstance3D
+		if item.mesh==null:continue
+		var raw := item.mesh
+		var transform := global_transform.affine_inverse()*item.global_transform
+		var aabb := transform*raw.get_aabb()
+		var center := Vector3(aabb.get_center().x,aabb.position.y,aabb.get_center().z)
+		print("BOTANICAL_VARIANT_BOUNDS ",JSON.stringify({"name":String(item.name),"size":[aabb.size.x,aabb.size.y,aabb.size.z],"surfaces":raw.get_surface_count()}))
+		if aabb.size.y<0.05 or aabb.size.y>2.0 or maxf(aabb.size.x,aabb.size.z)>4.0:continue
+		var mesh := ArrayMesh.new()
+		var valid := true
+		for i in range(raw.get_surface_count()):
+			var mat := item.get_active_material(i) as StandardMaterial3D
+			if mat==null or mat.albedo_texture==null:
+				print("BOTANICAL_MATERIAL_REJECTED ",String(item.name)," surface ",i)
+				valid=false
+				break
+			var arrays := raw.surface_get_arrays(i)
+			var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+			if normals.size()!=vertices.size():
+				valid=false
+				break
+			var normal_basis := transform.basis.inverse().transposed()
+			for j in range(vertices.size()):
+				vertices[j]=transform*vertices[j]-center
+				normals[j]=(normal_basis*normals[j]).normalized()
+			arrays[Mesh.ARRAY_VERTEX]=vertices
+			arrays[Mesh.ARRAY_NORMAL]=normals
+			var tangents: PackedFloat32Array=arrays[Mesh.ARRAY_TANGENT]
+			if tangents.size()==vertices.size()*4:
+				for j in range(vertices.size()):
+					var t := (transform.basis*Vector3(tangents[j*4],tangents[j*4+1],tangents[j*4+2])).normalized()
+					tangents[j*4]=t.x
+					tangents[j*4+1]=t.y
+					tangents[j*4+2]=t.z
+					if transform.basis.determinant()<0:tangents[j*4+3]*=-1.0
+				arrays[Mesh.ARRAY_TANGENT]=tangents
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+			mesh.surface_set_material(i,mat)
+		if valid and mesh.get_surface_count()>0:result.append(mesh)
+	remove_child(root)
+	root.free()
+	return result
+
+func populate(surface: Node, seed_value: int, sourced: PackedScene=null) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value+4021
 	var stone := SphereMesh.new()
@@ -72,6 +124,12 @@ func populate(surface: Node, seed_value: int) -> void:
 	stone.radial_segments = 7
 	stone.rings = 4
 	stone.material = material(Color(0.28,0.27,0.23),false)
+	var variants: Array[Mesh]=[]
+	if sourced!=null:
+		variants=sourced_variants(sourced)
+		if variants.is_empty():
+			print("BOTANICAL_NO_VALID_VARIANTS")
+			return false
 	var prototypes: Array[Mesh] = [fern(),litter(),stone]
 	var quotas: Array[int] = [700,2300,450]
 	var totals: Array[int] = []
@@ -127,6 +185,49 @@ func populate(surface: Node, seed_value: int) -> void:
 			var tone := rng.randf_range(0.75,1.0)
 			colors.append(Color(tone,tone,tone,1))
 		if transforms.is_empty(): continue
+		if kind==0 and not variants.is_empty():
+			var total := 0
+			var error := 0.0
+			var submitted := 0
+			var batches := 0
+			var buckets := {}
+			for i in range(transforms.size()):
+				var pose := transforms[i]
+				var key := Vector3i(floori(pose.origin.x/16.0),i%variants.size(),floori(pose.origin.z/16.0))
+				if not buckets.has(key):buckets[key]=[]
+				buckets[key].append(pose)
+			for key: Vector3i in buckets:
+				var batch := MultiMesh.new()
+				batch.transform_format=MultiMesh.TRANSFORM_3D
+				batch.mesh=variants[key.y]
+				var entries: Array=buckets[key]
+				batch.instance_count=entries.size()
+				var bounds := AABB()
+				for i in range(entries.size()):
+					var pose: Transform3D=entries[i]
+					batch.set_instance_transform(i,pose)
+					error=maxf(error,batch.get_instance_transform(i).origin.distance_to(pose.origin))
+					var box: AABB=pose*batch.mesh.get_aabb()
+					bounds=box if i==0 else bounds.merge(box)
+				batch.custom_aabb=bounds.grow(0.05)
+				var triangles := 0
+				for index in range(batch.mesh.get_surface_count()):
+					var arrays := batch.mesh.surface_get_arrays(index)
+					var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+					var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+					triangles+=floori(float(indices.size() if not indices.is_empty() else vertices.size())/3.0)
+				submitted+=triangles*batch.instance_count
+				var node := MultiMeshInstance3D.new()
+				node.multimesh=batch
+				add_child(node)
+				total+=batch.instance_count
+				batches+=1
+			if total!=quotas[0] or error>.001:
+				print("BOTANICAL_BATCH_REJECTED ",total," transform error ",error)
+				return false
+			totals.append(total)
+			print("NATIVE_SOURCED_FERNS ",JSON.stringify({"instances":total,"textured_variants":variants.size(),"maximum_root_error_m":error,"submitted_triangles":submitted,"batches":batches,"cell_m":16}))
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -141,3 +242,4 @@ func populate(surface: Node, seed_value: int) -> void:
 		totals.append(transforms.size())
 	print("WOODLAND_DETAIL_COUNTS ",JSON.stringify(totals))
 	print("WOODLAND_GROUND_CONTACT ",JSON.stringify({"aligned_litter":aligned,"max_gap_m":max_litter_gap,"min_gap_m":litter_minimum}))
+	return totals==quotas

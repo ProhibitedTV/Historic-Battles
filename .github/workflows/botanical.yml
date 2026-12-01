@@ -1,0 +1,42 @@
+name: Botanical source commissioning
+on:
+  pull_request:
+    paths:
+      - 'tools/source_botanical.py'
+      - 'engine/woodland_detail.gd'
+      - '.github/workflows/botanical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tests -p test_source_botanical.py -v
+      - run: python tools/source_botanical.py --asset fern_02 --out "$RUNNER_TEMP/fern" --download
+      - run: python tools/source_botanical.py --out "$RUNNER_TEMP/fern"
+      - name: Native imported fern geometry on exact production engine
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+          mkdir "$RUNNER_TEMP/fern-project"
+          cp -r "$RUNNER_TEMP/fern" "$RUNNER_TEMP/fern-project/botanical"
+          cp engine/woodland_detail.gd tests/botanical_native_fixture.gd "$RUNNER_TEMP/fern-project/"
+          python tools/botanical_fixture_scene.py "$RUNNER_TEMP/fern-project"
+          ./godot --headless --path "$RUNNER_TEMP/fern-project" --editor --import 2>&1 | tee "$RUNNER_TEMP/fern/import.log"
+          xvfb-run -a ./godot --path "$RUNNER_TEMP/fern-project" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 10 2>&1 | tee "$RUNNER_TEMP/fern/native.log"
+          grep 'NATIVE_SOURCED_FERNS ' "$RUNNER_TEMP/fern/native.log"
+          grep 'BOTANICAL_NATIVE_FIXTURE_COMPLETE' "$RUNNER_TEMP/fern/native.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|ObjectDB instances leaked|resources still in use' "$RUNNER_TEMP/fern/native.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sourced-fern-02
+          path: ${{ runner.temp }}/fern/

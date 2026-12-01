@@ -65,7 +65,7 @@ def run(a):
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
         if not (source/"source.json").exists() and not a.acquire_human:raise ValueError("Pinned human source absent; explicitly authorize acquisition")
         source_human.acquire(source)
-        plan={"revision":revision,"source":studio.digest(source/"source.json"),"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47}
+        plan={"revision":revision,"source":studio.digest(source/"source.json"),"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"botanical_source":studio.digest(a.botanical/"source.json") if a.botanical else None}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
@@ -114,6 +114,16 @@ def run(a):
                 if report["asset_triangle_inventory"]>count*160:raise ValueError("Distant budget witness mismatch")
                 if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
                     print("Distant escalation withheld by measured headroom",flush=True);break
+        if a.botanical:
+            import source_botanical
+            botanical=source_botanical.verify(a.botanical)
+            def botanical_render(local):
+                preview.gpu_gate(c)
+                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,botanical=a.botanical)
+                quality.verify(local/"survey-study.mp4",24,3840,2160)
+                report=studio.read(local/"acceptance.json")
+                if report["botanical_source"]!=botanical or report["botanical_native"]["instances"]!=700:raise ValueError("Incomplete botanical comparison")
+            stage(out,scratch,"sourced-fern-woodland",key("sourced-fern-woodland",studio.digest(a.botanical/"source.json")),botanical_render)
         if a.lighting47:
             import cinematic47_review
             def lighting(local):
@@ -132,5 +142,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    p.add_argument("--botanical",type=Path);p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())

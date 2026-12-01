@@ -12,6 +12,7 @@ extends Node3D
 @export var view_preset := 0
 @export var enhanced_woodland := false
 @export var cinematic47 := false
+@export var sourced_fern_scene: PackedScene
 @export var preview_pacing := false
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
@@ -90,7 +91,9 @@ func _ready() -> void:
 		if enhanced_woodland:
 			var detail = preload("res://woodland_detail.gd").new()
 			add_child(detail)
-			detail.populate(surface,seed_value)
+			if not detail.populate(surface,seed_value,sourced_fern_scene):
+				fail("Ground detail placement failed")
+				return
 			var understory = preload("res://woodland_understory.gd").new()
 			add_child(understory)
 			var organic: Dictionary=understory.populate(surface,seed_value)
