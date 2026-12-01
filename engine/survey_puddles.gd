@@ -1,10 +1,11 @@
 extends Node3D
+var water_material: ShaderMaterial
 ## Small, shallow water candidates only in sampled closed depressions.
 func populate(surface: Node) -> Dictionary:
 	var count := 0
 	var minimum := INF
-	var material := ShaderMaterial.new()
-	material.shader=preload("res://historical_puddle.gdshader")
+	water_material=ShaderMaterial.new()
+	water_material.shader=preload("res://historical_puddle.gdshader")
 	for iz in range(2,surface.rows-2,2):
 		for ix in range(2,surface.cols-2,2):
 			if count>=48:break
@@ -32,7 +33,7 @@ func populate(surface: Node) -> Dictionary:
 					st.add_vertex(point)
 			var mesh := MeshInstance3D.new()
 			mesh.mesh=st.commit()
-			mesh.material_override=material
+			mesh.material_override=water_material
 			mesh.position=Vector3(x,level,z)
 			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mesh)
@@ -40,3 +41,6 @@ func populate(surface: Node) -> Dictionary:
 			minimum=minf(minimum,rim-level)
 		if count>=48:break
 	return {"count":count,"rim_samples":count*16,"minimum_rim_clearance_m":minimum if count>0 else 0.0}
+
+func advance(seconds: float) -> void:
+	if water_material!=null:water_material.set_shader_parameter("rain_seconds",seconds)

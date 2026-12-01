@@ -14,13 +14,21 @@ void vertex() {
     vec3 center=rain_center+vec3(0.0,3.0,0.0);
     vec3 pos=center+mod(origin+velocity*rain_seconds-center+extent*.5,extent)-extent*.5;
     vec3 along=normalize(-velocity);
-    vec3 right=normalize(cross(along,normalize(rain_center-pos+vec3(.0001,0.0,0.0))));
-    VERTEX=pos+right*local.x+along*local.y*mix(.7,1.4,seed);
+    vec3 right=cross(along,normalize(rain_center-pos+vec3(.0001,0.0,0.0)));
+    if(length(right)<.001){right=vec3(1.0,0.0,0.0);}
+    right=normalize(right);
+    // Approximate projected coverage: widen only subpixel streaks and reduce
+    // opacity proportionally. Never inflate distant drops into white rods.
+    float view_depth=max(.1,-(VIEW_MATRIX*vec4(pos,1.0)).z);
+    float pixel_width=.009*abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y/(2.0*view_depth);
+    float widen=clamp(1.3/max(.001,pixel_width),1.0,5.0);
+    VERTEX=pos+right*local.x*widen+along*local.y*mix(.78,1.36,seed);
     drop_distance=length(pos-rain_center);
-    drop_opacity=mix(.15,.33,seed);
+    drop_opacity=mix(.24,.44,seed)/sqrt(widen);
 }
 void fragment(){
-    float ends=smoothstep(0.0,.18,UV.y)*(1.0-smoothstep(.75,1.0,UV.y));
+    float ends=smoothstep(0.0,.13,UV.y)*(1.0-smoothstep(.82,1.0,UV.y));
+    float cross_section=1.0-smoothstep(.22,.5,abs(UV.x-.5));
     ALBEDO=vec3(.57,.62,.66);
-    ALPHA=ends*drop_opacity*smoothstep(.7,2.0,drop_distance)*(1.0-smoothstep(13.0,19.0,drop_distance));
+    ALPHA=ends*cross_section*drop_opacity*smoothstep(.7,2.0,drop_distance)*(1.0-smoothstep(13.0,19.0,drop_distance));
 }

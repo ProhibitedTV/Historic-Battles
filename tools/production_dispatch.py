@@ -34,6 +34,27 @@ def runtime(c,scratch):
     if not version.startswith("4.7.2.stable"):raise ValueError("Unexpected native Godot version: "+version)
     return version
 
+def preflight_sources(a, c, campaign, scratch):
+    import production_quality as quality,survey_cinematic as survey
+    src=a.inputs.resolve();forest=a.forest.resolve()
+    window,files,brief=preview.sealed_audio(a.audio.resolve())
+    if studio.digest(src/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif")!=survey.PIN:raise ValueError("Changed survey tile")
+    soil=src/"sourced/forest-ground";record=studio.read(soil/"material.json")
+    quality.require_scan(record,"Ground053")
+    for name,pin in record["files"].items():
+        if studio.digest(soil/name)!=pin:raise ValueError("Changed terrain material")
+    record=studio.read(forest/"forest.json")
+    quality.require_scan(record["spec"]["bark"],"Bark001")
+    for row in record["trees"]:
+        path=(forest/row["file"]).resolve();path.relative_to(forest)
+        if studio.digest(path)!=row["sha256"]:raise ValueError("Changed tree candidate")
+    available=shutil.disk_usage(scratch).free
+    plan=campaign/"preview/plan.json"
+    max_frames=studio.read(plan)["max_frames"] if plan.is_file() else min(180,(available-3*1024**3)//(3840*2160*4)-render_finish.WARMUP)
+    shots=preview.shot_plan(window["frames"],max_frames)
+    if shutil.disk_usage(campaign.parent).free<8*1024**3:raise ValueError("Insufficient archive headroom")
+    return {"preview_frames":window["frames"],"shots":len(shots),"scratch_free_bytes":available,"audio_files":len(files),"tree_variants":len(record["trees"])}
+
 def run(a):
     require_start()
     if not a.idle_confirmed:raise ValueError("Explicit GPU idle confirmation required")
@@ -57,6 +78,9 @@ def run(a):
         if processes:raise ValueError("GPU compute processes still active: "+processes)
         preview.gpu_gate(c)
         print("PRODUCTION GPU",rows[0],"ENGINE",runtime(c,scratch),flush=True)
+        if a.preflight_only:
+            print("PREFLIGHT VERIFIED",preflight_sources(a,c,campaign,scratch),flush=True)
+            return
         preview_campaign.main(argparse.Namespace(config=a.config,audio=a.audio,inputs=a.inputs,forest=a.forest,out=campaign,scratch=scratch/"film",idle_confirmed=True))
         receipt=campaign/"preview/complete.json"
         record=studio.read(receipt)
@@ -78,6 +102,7 @@ if __name__=="__main__":
     for flag in ("natural-groves","strand-hair","relaxed-portrait","lighting47","acquire-human","acquire-eyes","acquire-botanical","acquire-photographic","acquire-diversity","idle-confirmed"):p.add_argument("--"+flag,action="store_true")
     p.add_argument("--expected-revision",required=True)
     p.add_argument("--film-only",action="store_true")
+    p.add_argument("--preflight-only",action="store_true",help="Verify evening machine and primary inputs without capture")
     p.add_argument("--blender",default="/usr/bin/blender")
     p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
     a=p.parse_args()
