@@ -22,7 +22,7 @@ def parse_obj(path):
     if not faces:raise ValueError("No body faces in source; groups: "+str(sorted(groups)))
     return vertices,uvs,faces,groups
 
-def garment_shell(body,arm,height):
+def garment_shell(body,arm,height,relaxed=False):
     """First fitted cloth engineering prototype, not a historically approved cut.
     Preserve source topology/weights at each selected vertex; validate correspondence in motion."""
     import numpy as np
@@ -42,6 +42,16 @@ def garment_shell(body,arm,height):
         if n.length<.9:raise ValueError("Invalid cloth source normal")
         # Soft relief and extra ease; no assertion of physical cloth simulation.
         ease=.018+.005*math.sin(v.co.z*29+v.co.x*18)**2
+        if relaxed:
+            # More drape below the waist, reduced ease at shoulders and belt.
+            z=v.co.z/height
+            belt=math.exp(-((z-.56)/.055)**2)
+            skirt=math.exp(-((z-.40)/.15)**2)
+            torso=math.exp(-((z-.68)/.16)**2)
+            central=math.exp(-(v.co.x/(height*.20))**4)
+            angle=math.atan2(v.co.y,v.co.x)
+            fold=(.5+.5*math.cos(angle*8+z*3))**2
+            ease+=central*(1-.82*belt)*(.012+.035*skirt+.018*torso)*(.55+.45*fold)
         coords.append(v.co+n*ease)
     cloth_mesh=bpy.data.meshes.new("FittedClothStudy")
     cloth_mesh.from_pydata(coords,[],[[index[i] for i in p.vertices] for p in selected]);cloth_mesh.update()
@@ -76,7 +86,9 @@ def garment_shell(body,arm,height):
     return cloth,indices
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--relaxed-cloth",action="store_true");p.add_argument("--expressive-neutral",action="store_true");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if a.relaxed_cloth and not a.clothed:p.error("--relaxed-cloth requires --clothed")
+    if a.expressive_neutral and not a.animated:p.error("--expressive-neutral requires --animated")
     if a.vat_out and not (a.animated and a.clothed):p.error("--vat-out requires --animated --clothed")
     record=read(a.source/"source.json")
     if record["license"]!="CC0-1.0" or any(digest(a.source/n)!=h for n,h in record["files"].items()):raise ValueError("Source identity mismatch")
@@ -133,7 +145,7 @@ def main():
         # Explicit normalize source influences, no nearest-bone invention.
         for name,w in rows:groups[name].add([mapping[index]],w/total,"REPLACE")
     body.parent=arm;mod=body.modifiers.new("Skin","ARMATURE");mod.object=arm
-    cloth,cloth_indices=garment_shell(body,arm,height) if a.clothed else (None,[])
+    cloth,cloth_indices=garment_shell(body,arm,height,a.relaxed_cloth) if a.clothed else (None,[])
     bpy.context.view_layer.update()
     # Isolated, neutral deformation test; no claim of validated animation retargeting.
     candidates=[n for n in bones if n.startswith("upperarm") and n.endswith(".L")]
@@ -153,7 +165,7 @@ def main():
     bone.rotation_euler.z=.20;after=sample();cloth_peak=cloth_clearance()
     cloth_moved=sum((x-y).length>.001 for x,y in zip(cloth_before,sample(cloth))) if cloth else 0
     if cloth and cloth_moved<20:raise ValueError("Cloth did not deform with skeleton")
-    cloth_witness={"vertices":len(cloth_indices),"faces":len(cloth.data.polygons),"rest_correspondence_m":cloth_rest,"posed_correspondence_m":cloth_peak,"moved_vertices":cloth_moved,"note":"Corresponding vertex separation, not a full intersection or fit test"} if cloth else None
+    cloth_witness={"vertices":len(cloth_indices),"faces":len(cloth.data.polygons),"rest_correspondence_m":cloth_rest,"posed_correspondence_m":cloth_peak,"moved_vertices":cloth_moved,"relaxed_fold_candidate":a.relaxed_cloth,"note":"Corresponding vertex separation, not a full intersection or fit test"} if cloth else None
     if cloth:print("NATIVE_CLOTH_PASS",json.dumps(cloth_witness),flush=True)
     moved=sum((x-y).length>.001 for x,y in zip(before,after))
     if moved<20:raise ValueError("No meaningful native skin deformation")
@@ -162,9 +174,21 @@ def main():
     animation_witness=None
     if a.animated:
         scene=bpy.context.scene;scene.render.fps=30;scene.frame_start=1;scene.frame_end=61
-        for frame,angle in ((1,0.0),(31,.20),(61,0.0)):
-            scene.frame_set(frame);bone.rotation_euler.z=angle
-            bone.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone.name)
+        motion={bone.name:(0.0,0.0,.20)}
+        if a.expressive_neutral:
+            # Pinned source skeleton names, small non-combat neutral gesture.
+            motion.update({"head":(.025,0.0,-.055),"neck01":(.018,0.0,.028),"spine03":(.025,0.0,.018),"clavicle.L":(0.0,.018,.025),"lowerarm01.L":(.055,0.0,.035),"upperarm01.R":(0.0,0.0,-.035)})
+        for name in motion:
+            if name not in arm.pose.bones:raise ValueError("Missing authored neutral motion bone "+name)
+            arm.pose.bones[name].rotation_mode="XYZ"
+        for frame,amount in ((1,0.0),(16,.45),(31,1.0),(46,.45),(61,0.0)):
+            scene.frame_set(frame)
+            for name,angles in motion.items():
+                pose=arm.pose.bones[name];pose.rotation_euler=tuple(v*amount for v in angles)
+                pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=pose.name)
+        if cloth:
+            for frame in (1,16,31,46,61):
+                scene.frame_set(frame);cloth_clearance()
         action=arm.animation_data.action;action.name="NeutralArmStudy"
         scene.frame_set(1);rest=sample()
         scene.frame_set(31);peak=sample()
@@ -172,7 +196,7 @@ def main():
         moved_clip=sum((x-y).length>.001 for x,y in zip(rest,peak))
         closure=max((x-y).length for x,y in zip(rest,end))
         if moved_clip<20 or closure>1e-5:raise ValueError("Native animation deformation/loop closure failed")
-        animation_witness={"clip":action.name,"fps":30,"duration_seconds":2,"moved_vertices":moved_clip,"loop_closure_max_m":closure}
+        animation_witness={"clip":action.name,"fps":30,"duration_seconds":2,"moved_vertices":moved_clip,"loop_closure_max_m":closure,"authored_motion_bones":sorted(motion),"expressive_neutral":a.expressive_neutral}
         scene.frame_set(1);print("NATIVE_ANIMATION_PASS",json.dumps(animation_witness),flush=True)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
