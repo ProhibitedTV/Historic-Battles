@@ -28,6 +28,9 @@ var warmup_remaining := 0
 var weather_controller: Node3D
 @export var full_body_framing := false
 @export var directed_continuity := false
+@export var population_study := false
+var standing_tree_roots: Array[Vector2] = []
+var population: Node3D
 var full_body_margin := 1.0
 var full_body_samples := 0
 @export var study_actor_scene: PackedScene
@@ -177,6 +180,15 @@ func _ready() -> void:
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
 	pose(0.0)
+	if population_study:
+		if study_actor==null or not full_body_framing or standing_tree_roots.is_empty():
+			fail("Population requires full-quality actor and surveyed forest")
+			return
+		population=preload("res://woodland_population.gd").new()
+		add_child(population)
+		if not population.populate(surface,camera,study_actor.position,standing_tree_roots,seed_value):
+			fail("Incomplete populated woodland camera study")
+			return
 	if not historical_weather.is_empty():
 		weather_controller = preload("res://historical_weather.gd").new()
 		add_child(weather_controller)
@@ -317,6 +329,7 @@ func scatter() -> void:
 			tree.transform = placement
 			add_child(tree)
 		accepted.append(point)
+	standing_tree_roots=accepted.duplicate()
 	if enhanced_woodland:
 		var placed := 0
 		var max_error := 0.0
@@ -490,6 +503,9 @@ func _process(delta: float) -> void:
 		foliage_material.set_shader_parameter("wind_seconds",elapsed)
 	pose(smoothstep(0.0,1.0,clampf(elapsed/seconds,0.0,1.0)))
 	if weather_controller!=null:weather_controller.advance(elapsed,camera)
+	if population!=null:
+		population.advance(elapsed,camera)
+		if elapsed>=seconds-.067:population.witness()
 
 func fail(message: String) -> void:
 	push_error(message)
