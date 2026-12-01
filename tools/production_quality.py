@@ -1,6 +1,6 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
-import studio,render_finish,frame_audit
+import studio,render_finish,frame_audit,material_pins
 POLICY="cinema-v12-batched-forest"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
@@ -14,6 +14,7 @@ def config(c):
 def require_scan(record,asset):
     if not isinstance(record,dict) or record.get("source",{}).get("asset")!=asset or record.get("source",{}).get("license")!="CC0-1.0":raise ValueError("Missing production scan: "+asset)
     if set(record.get("files",{}))!=MAPS or record.get("size")!=1024:raise ValueError("Incomplete production PBR material: "+asset)
+    material_pins.verify(record,asset)
     if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
 
 def validate(report,clip,frames,width,height):

@@ -1,7 +1,7 @@
 """Explicit acquisition of selected CC0 surface scans. No AI model downloads."""
 import argparse, hashlib, json, shutil, tempfile, urllib.request, zipfile
 from pathlib import Path
-import studio,art
+import studio,art,material_pins
 
 SOURCES={
  "forest-ground":{"asset":"Ground053","source":"https://ambientcg.com/view?id=Ground053","license":"CC0-1.0","scope":"modern forest floor scan; not ancient site evidence"},
@@ -13,6 +13,7 @@ def acquire(out,key,fetch=urllib.request.urlopen):
     record=target/"material.json"
     if record.exists():
         info=studio.read(record)
+        material_pins.verify(info,asset)
         if info["source"]!=row or any(studio.digest(target/name)!=h for name,h in info["files"].items()):raise ValueError("Cached scan mismatch")
         if studio.digest(target/"source.zip")!=info["archive_sha256"]:raise ValueError("Cached archive mismatch")
         return info
@@ -31,6 +32,7 @@ def acquire(out,key,fetch=urllib.request.urlopen):
                 total+=len(chunk)
                 if total>80*1024**2:raise ValueError("Archive budget exceeded")
                 dst.write(chunk)
+        if studio.digest(archive)!=material_pins.PINS[asset]["archive_sha256"]:raise ValueError("Upstream photographic archive changed: "+asset)
         maps={"basecolor.png":"Color","normal.png":"NormalGL","roughness.png":"Roughness","height.png":"Displacement"}
         dimensions={}
         with zipfile.ZipFile(archive) as z:
@@ -45,6 +47,7 @@ def acquire(out,key,fetch=urllib.request.urlopen):
                     im.verify()
         if len({tuple(v) for v in dimensions.values()})!=1:raise ValueError("Map dimensions disagree")
         info={"dimensions":dimensions,"status":"candidate","source":row,"url":url,"archive_sha256":studio.digest(archive),"size":1024,"files":{n:studio.digest(stage/n) for n in maps},"note":"CC0 photogrammetric material; modern surface, not an ancient reconstruction. OpenGL normal map."}
+        material_pins.verify(info,asset)
         art.record(stage/"material.json",info)
         stage.rename(target)
     print(json.dumps(info),flush=True);return info

@@ -12,6 +12,8 @@ on:
       - 'tools/render_finish.py'
       - 'tools/frame_audit.py'
       - 'tools/material_candidates.py'
+      - 'tools/source_materials.py'
+      - 'tools/material_pins.py'
       - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
       - 'engine/survey_terrain.gd'
@@ -43,16 +45,6 @@ jobs:
           curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q godot.zip
           mv Godot_v4.4.1-stable_linux.x86_64 godot
-      - name: Render real survey crop in Forward+
-        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/render" --godot "$PWD/godot"
-      - name: Generate technical PBR candidate
-        run: python tools/material_candidates.py 009-teutoburg-forest --size 256 --out "$RUNNER_TEMP/official-survey/materials"
-      - name: Render textured survey candidate
-        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/textured" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/materials/009-teutoburg-forest/soil"
-      - name: Generate actual tree geometry
-        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/official-survey/forest" --leaf-count 1200
-      - name: Native terrain and vegetation study
-        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/wooded" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/materials/009-teutoburg-forest/soil" --forest "$RUNNER_TEMP/official-survey/forest"
       - name: Acquire photographic soil and bark
         run: python tools/source_materials.py --out "$RUNNER_TEMP/official-survey/scans" --download
       - name: Generate scanned bark tree candidates
@@ -64,10 +56,18 @@ jobs:
       - name: Require production quality receipts for HD and UHD
         run: |
           python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import production_quality as q; root=Path(sys.argv[1]); print(q.verify(root/"pilot-shot"/"survey-study.mp4",24,1920,1080)); print(q.verify(root/"uhd-shot"/"survey-study.mp4",12,3840,2160))' "$RUNNER_TEMP/official-survey"
+      - name: Render real survey crop in Forward+
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/render" --godot "$PWD/godot"
+      - name: Generate technical PBR candidate
+        run: python tools/material_candidates.py 009-teutoburg-forest --size 256 --out "$RUNNER_TEMP/official-survey/materials"
+      - name: Render textured survey candidate
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/textured" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/materials/009-teutoburg-forest/soil"
+      - name: Generate actual tree geometry
+        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/official-survey/forest" --leaf-count 1200
+      - name: Native terrain and vegetation study
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/wooded" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/materials/009-teutoburg-forest/soil" --forest "$RUNNER_TEMP/official-survey/forest"
       - name: Native five-shot final film assembly
         run: xvfb-run -a python tools/native_film_fixture.py --source "$RUNNER_TEMP/official-survey/raw" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --out "$RUNNER_TEMP/official-survey/five-shot-fixture" --godot "$PWD/godot"
-      - name: Enhanced native woodland fidelity
-        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/enhanced" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 24 --width 1920 --height 1080 --view 2 --enhanced
       - uses: actions/upload-artifact@v4
         if: always()
         with:

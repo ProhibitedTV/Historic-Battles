@@ -1,16 +1,23 @@
 import copy,sys,tempfile,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
-import production_quality as q,studio,produce,render_finish
+import production_quality as q,studio,produce,render_finish,material_pins
 class ProductionQualityTests(unittest.TestCase):
     def test_configuration(self):
         self.assertEqual(q.config({"resolution":"4k"})["visual_policy"],q.POLICY)
         self.assertEqual(q.config({"resolution":"1080p","enhanced_woodland":True})["visual_policy"],q.POLICY)
         for config in ({"resolution":"720p"},{"resolution":"4k","enhanced_woodland":False},{"resolution":"1080p","visual_policy":"old"}):
             with self.assertRaises(ValueError):q.config(config)
+    def test_photographic_source_pin(self):
+        pin=material_pins.PINS["Ground053"]
+        good={"archive_sha256":pin["archive_sha256"],"files":dict(pin["files"]),"dimensions":{n:pin["dimensions"] for n in q.MAPS}}
+        material_pins.verify(good,"Ground053")
+        good["files"]["normal.png"]="0"*64
+        with self.assertRaises(ValueError):material_pins.verify(good,"Ground053")
     def test_receipt_fail_closed(self):
         def scan(asset):
-            return {"source":{"asset":asset,"license":"CC0-1.0"},"files":{n:"fixture" for n in q.MAPS},"size":1024,"dimensions":{n:[1024,1024] for n in q.MAPS}}
+            pin=material_pins.PINS[asset]
+            return {"source":{"asset":asset,"license":"CC0-1.0"},"archive_sha256":pin["archive_sha256"],"files":dict(pin["files"]),"size":1024,"dimensions":{n:pin["dimensions"] for n in q.MAPS}}
         with tempfile.TemporaryDirectory() as t:
             clip=Path(t)/"survey-study.mp4";clip.write_bytes(b"test-receipt-not-real-video")
             receipt={"resolution":[1920,1080],"frames":24,"video_sha256":studio.digest(clip),"quality_profile":"cinema","enhanced_woodland":True,"source_sha256":"e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe","material_candidate":scan("Ground053"),"forest_candidate":{"spec":{"bark":scan("Bark001"),"geometry_policy":"smooth-curved-leaf-v2"},"trees":[{"leaf_count":1800} for _ in range(6)]},"explicit_bark_bound":6,"tree_instances":177,"ground_detail_counts":[700,2300,450],"ground_contact":{"aligned_litter":2300,"min_gap_m":.004,"max_gap_m":.08},"atmosphere":{"sky":"physical","turbidity":5.5,"fog_density":.0025,"fog_anisotropy":.42,"ambient_inject":.28,"tonemap_white":4.0}}
