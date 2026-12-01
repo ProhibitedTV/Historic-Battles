@@ -146,6 +146,8 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
             scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
+        if enhanced:
+            scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.002")
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if width>=1920:
@@ -174,8 +176,17 @@ far = 300.0
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
-        detail_counts=[];ground_contact=None
+        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None
         if enhanced:
+            atmosphere_witness=re.search(r"NATIVE_ATMOSPHERE (\{[^\n]+\})",stdout)
+            if not atmosphere_witness:raise ValueError("Missing physical atmosphere witness")
+            atmosphere=json.loads(atmosphere_witness[1])
+            if atmosphere.get("sky")!="physical" or abs(atmosphere["turbidity"]-5.5)>0.001:raise ValueError("Incorrect physical atmosphere")
+            if character_record:
+                focus_witness=re.search(r"NATIVE_PORTRAIT_FOCUS (\{[^\n]+\})",stdout)
+                if not focus_witness:raise ValueError("Missing portrait focus witness")
+                portrait_focus=json.loads(focus_witness[1])
+                if portrait_focus["far_enabled"] is not True or abs(portrait_focus["distance_m"]-4.2)>0.001:raise ValueError("Portrait focus mismatch")
             witness=re.search(r"WOODLAND_DETAIL_COUNTS (\[[^\n]+\])",stdout)
             if not witness:raise ValueError("Missing detail placement witness")
             detail_counts=json.loads(witness[1])
@@ -198,7 +209,7 @@ far = 300.0
         stream=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-of","json",str(out/"survey-study.mp4")],text=True))["streams"][0]
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

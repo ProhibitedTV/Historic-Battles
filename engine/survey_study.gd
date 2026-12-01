@@ -75,6 +75,13 @@ func _ready() -> void:
 			fail("Character study needs enhanced woodland and explicit cloth")
 			return
 		if not place_study_actor():return
+		var focus := CameraAttributesPractical.new()
+		focus.dof_blur_far_enabled = true
+		focus.dof_blur_far_distance = 4.2
+		focus.dof_blur_far_transition = 5.0
+		focus.dof_blur_amount = 0.075
+		camera.attributes = focus
+		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
 	pose(0.0)
 
 func place_study_actor() -> bool:
