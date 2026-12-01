@@ -1,0 +1,3 @@
+# Skin material microdetail candidate
+
+New staged characters receive deterministic original 512-square color, roughness and tangent-space pore-normal textures. The native woodland portrait verifies the map hashes and binds all three with anisotropic filtering, conservative normal strength, and existing subsurface scattering. No topology, skeleton, motion or VAT assets are modified. Existing sealed character candidates remain readable without the optional maps. This is procedural microdetail rather than a scanned face, and the warm neutral color is an illustrative choice. It does not establish a historical complexion. Actual eye geometry, tear film, hair, facial anatomy and sourced skin photography remain outstanding. Native 4K visual approval required.

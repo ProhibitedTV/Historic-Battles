@@ -8,7 +8,10 @@ MAX=64*1024**2
 def select(metadata):
     files={}
     for name,kind in MAPS.items():
-        row=metadata[kind]["2k"]["png"]
+        aliases={"diff":("diff","Diffuse","diffuse"),"nor_gl":("nor_gl","Normal (GL)","normal_gl"),"rough":("rough","Rough","roughness"),"disp":("disp","Displacement","displacement")}
+        actual=next((key for key in aliases[kind] if key in metadata),None)
+        if actual is None:raise ValueError("Missing map "+kind+"; available metadata keys: "+str(sorted(metadata)))
+        row=metadata[actual]["2k"]["png"]
         provider.trusted(row["url"])
         if type(row.get("size")) is not int or row["size"]<=0 or not re.fullmatch("[0-9a-fA-F]{32}",row.get("md5","")):raise ValueError("Missing provider integrity data")
         files[name]=row

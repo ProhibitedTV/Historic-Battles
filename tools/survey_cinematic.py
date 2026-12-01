@@ -233,6 +233,17 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
             scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
+            if "skin_microdetail" in character_record:
+                skin=character_record["skin_microdetail"]
+                names=("skin-color.png","skin-normal.png","skin-roughness.png")
+                if skin["policy"]!="original-periodic-skin-microdetail-v1" or set(skin["files"])!=set(names):raise ValueError("Unexpected skin material inventory")
+                for name in names:
+                    if studio.digest(character/name)!=skin["files"][name]:raise ValueError("Changed skin map")
+                    shutil.copyfile(character/name,project/name)
+                scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
+                resources="".join(f'[ext_resource type="Texture2D" path="res://{name}" id="{97+i}"]\n' for i,name in enumerate(names))
+                scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]',resources+'[sub_resource type="ShaderMaterial" id="Ground"]')
+                scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_skin_color = ExtResource("97")\nstudy_skin_normal = ExtResource("98")\nstudy_skin_roughness = ExtResource("99")')
         if enhanced:
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.0045").replace("light_energy = 1.4","light_energy = 1.0\nlight_angular_distance = 3.5")
         if cinematic47:scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\ncinematic47 = true')
@@ -266,6 +277,7 @@ far = 300.0
         if character_record:
             actor_witness=re.search(r"WOODLAND_ACTOR_GROUND_OFFSET ([0-9.]+)",stdout)
             if not actor_witness or abs(float(actor_witness[1])-0.015)>0.001 or any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing integrated actor witnesses")
+            if character_record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin microdetail binding")
         elif not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:
