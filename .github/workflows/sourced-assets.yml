@@ -62,6 +62,8 @@ jobs:
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/clothed.glb" --animated --clothed --vat-out "$RUNNER_TEMP/human-core/ambient-vat"
       - name: Bake independent distant body and garment representation
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/distant.glb" --animated --clothed --vat-out "$RUNNER_TEMP/human-core/distant-vat" --vat-triangles 160
+      - name: Independent relaxed garment and multi-joint neutral animation candidate
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/relaxed.glb" --animated --clothed --relaxed-cloth --expressive-neutral
       - name: Verify exported embedded skin
         run: |
           python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["skins"]>=1 and r["animations"]>=1; print(r)' "$RUNNER_TEMP/human-core/candidate.glb"
