@@ -13,7 +13,7 @@ class HistoricalWeatherTests(unittest.TestCase):
     def test_native_receipt(self):
         p=h.load("storm");r=dict(p["render"])
         e=math.radians(r["solar_elevation"]);a=math.radians(r["solar_azimuth"])
-        r.update(sky_shader="res://historical_overcast.gdshader",sky_ambient=True,leaf_wetness=r["wetness"],sun_vector=[math.sin(a)*math.cos(e),math.sin(e),-math.cos(a)*math.cos(e)])
+        r.update(visible_rain=True,rain_instances=3200,puddles={"count":0,"rim_samples":0,"minimum_rim_clearance_m":0.0},sky_shader="res://historical_overcast.gdshader",sky_ambient=True,leaf_wetness=r["wetness"],sun_vector=[math.sin(a)*math.cos(e),math.sin(e),-math.cos(a)*math.cos(e)])
         h.validate_native(p,r)
         r["sun_vector"]=[0,1,0]
         with self.assertRaises(ValueError):h.validate_native(p,r)

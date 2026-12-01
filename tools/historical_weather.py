@@ -14,6 +14,11 @@ def validate_native(profile,native):
     p=profile["render"];e=math.radians(p["solar_elevation"]);a=math.radians(p["solar_azimuth"])
     expected=[math.sin(a)*math.cos(e),math.sin(e),-math.cos(a)*math.cos(e)]
     if len(native.get("sun_vector",[]))!=3 or any(not math.isfinite(x) or abs(x-y)>.001 for x,y in zip(native["sun_vector"],expected)):raise ValueError("Solar orientation mismatch")
+    storm=profile["id"]=="storm"
+    if native.get("visible_rain") is not storm or native.get("rain_instances")!=(3200 if storm else 0):raise ValueError("Native precipitation inventory mismatch")
+    pools=native.get("puddles") or {}
+    if type(pools.get("count")) is not int or not 0<=pools["count"]<=48 or pools.get("rim_samples")!=16*pools["count"]:raise ValueError("Invalid surveyed puddle inventory")
+    if pools["count"] and pools.get("minimum_rim_clearance_m",0)<.0049:raise ValueError("Puddle rim not contained")
 def compare(baseline,candidate,name,frames=24,width=3840,height=2160):
     b=studio.read(baseline/"acceptance.json");c=studio.read(candidate/"acceptance.json")
     for folder,r in ((baseline,b),(candidate,c)):

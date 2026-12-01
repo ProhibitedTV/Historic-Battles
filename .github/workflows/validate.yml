@@ -29,7 +29,7 @@ jobs:
         run: |
           ./godot --headless --path engine --editor --import > import.log 2>&1
           cat import.log
-          for script in stage cinematic camera_track crowd ambient_extra_batch spatial_vat_batch native_static_hlod vat_asset atmosphere geo_context actor_track woodland survey_terrain survey_surface survey_study editorial_light woodland_understory distant_woodland; do
+          for script in stage cinematic camera_track crowd ambient_extra_batch spatial_vat_batch native_static_hlod vat_asset atmosphere geo_context actor_track woodland survey_terrain survey_surface survey_study editorial_light woodland_understory distant_woodland historical_weather survey_puddles character_study; do
             ./godot --headless --path engine --script "res://$script.gd" --check-only
           done
           if grep -E 'SCRIPT ERROR|Parse Error' import.log; then exit 1; fi

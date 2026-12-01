@@ -11,6 +11,7 @@ var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
 var warmup_remaining := 0
+@export_range(0.0,1.0) var weather_wetness := 0.0
 func _ready() -> void:
 	var actor := actor_scene.instantiate()
 	add_child(actor)
@@ -19,6 +20,8 @@ func _ready() -> void:
 	var hair_triangles := 0
 	var brow_triangles := 0
 	var eyes_bound := 0
+	var wet_hair := 0
+	var wet_cloth := 0
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
 		for i in range(mesh.mesh.get_surface_count()):
@@ -27,6 +30,10 @@ func _ready() -> void:
 				var material := StandardMaterial3D.new()
 				material.albedo_texture = cloth_texture
 				material.roughness = 0.88
+				if weather_wetness>0.0:
+					material.albedo_color=Color.WHITE.lerp(Color(.58,.57,.54),weather_wetness)
+					material.roughness=lerpf(.88,.64,weather_wetness)
+					wet_cloth+=1
 				if cloth_normal != null:
 					material.normal_enabled = true
 					material.normal_texture = cloth_normal
@@ -63,6 +70,13 @@ func _ready() -> void:
 				brow_triangles+=floori(float(indices.size() if not indices.is_empty() else vertices.size())/3.0)
 			elif original != null and original.resource_name.contains("Strand hair fiber"):
 				hair_surfaces+=1
+				if weather_wetness>0.0 and original is StandardMaterial3D:
+					var wet := original.duplicate() as StandardMaterial3D
+					wet.albedo_color=wet.albedo_color.lerp(wet.albedo_color*Color(.66,.66,.66),weather_wetness)
+					wet.roughness=lerpf(wet.roughness,.38,weather_wetness)
+					wet.metallic_specular=.42
+					mesh.set_surface_override_material(i,wet)
+					wet_hair+=1
 				var arrays := mesh.mesh.surface_get_arrays(i)
 				var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
 				var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
@@ -94,6 +108,10 @@ func _ready() -> void:
 						fail("Incomplete facial pigment colors")
 						return
 					print("CHARACTER_FACIAL_PIGMENT_BOUND ",tinted)
+				if weather_wetness>0.0:
+					skin.clearcoat_enabled=true
+					skin.clearcoat=.18*weather_wetness
+					skin.clearcoat_roughness=.32
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
 	if eye_texture!=null:
@@ -105,6 +123,11 @@ func _ready() -> void:
 		print("CHARACTER_BROW_FIBERS_BOUND ",brow_triangles)
 	if hair_surfaces>0:
 		print("CHARACTER_STRAND_HAIR_BOUND ",JSON.stringify({"surfaces":hair_surfaces,"triangles":hair_triangles}))
+	if weather_wetness>0.0:
+		if wet_cloth!=1 or wet_hair!=hair_surfaces:
+			fail("Incomplete wet character surface binding")
+			return
+		print("NATIVE_WET_CHARACTER ",JSON.stringify({"wetness":weather_wetness,"cloth_surfaces":wet_cloth,"hair_surfaces":wet_hair,"eyes_unchanged":true}))
 	if bound != 1:
 		fail("Expected one explicit cloth material, got "+str(bound))
 		return

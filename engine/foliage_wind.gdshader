@@ -12,8 +12,9 @@ void vertex() {
     vec3 world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
     float phase = wind_seconds * 1.9 + world.x * 0.29 + world.z * 0.21;
     float height_weight = clamp(VERTEX.y / 9.0,0.0,1.0);
-    VERTEX.x += wind_strength * height_weight * sin(phase);
-    VERTEX.z += wind_strength * 0.45 * height_weight * cos(phase * 0.83);
+    float gust=1.0+historical_wetness*(0.42*sin(wind_seconds*0.84+world.x*0.08+world.z*0.06)+0.19*sin(wind_seconds*2.7+world.z*0.13));
+    VERTEX.x += wind_strength * gust * height_weight * sin(phase);
+    VERTEX.z += wind_strength * gust * 0.45 * height_weight * cos(phase * 0.83);
     variation = 0.91 + 0.09 * sin(world.x * 0.7 + world.z * 0.4);
 }
 void fragment() {

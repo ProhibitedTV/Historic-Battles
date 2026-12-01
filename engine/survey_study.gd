@@ -22,6 +22,7 @@ extends Node3D
 @export var preview_pacing := false
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
+var weather_controller: Node3D
 @export var study_actor_scene: PackedScene
 @export var study_cloth_texture: Texture2D
 @export var study_cloth_normal: Texture2D
@@ -168,15 +169,15 @@ func _ready() -> void:
 		focus.dof_blur_amount = 0.075
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
+	pose(0.0)
 	if not historical_weather.is_empty():
-		var weather = preload("res://historical_weather.gd").new()
-		add_child(weather)
-		var receipt: Dictionary=weather.configure(historical_weather,$Environment,$Sun,$Terrain.ground_material,foliage_material)
+		weather_controller = preload("res://historical_weather.gd").new()
+		add_child(weather_controller)
+		var receipt: Dictionary=weather_controller.configure(historical_weather,$Environment,$Sun,$Terrain.ground_material,foliage_material,surface,camera)
 		if receipt.is_empty():
 			fail("Historical atmosphere setup failed")
 			return
 		print("NATIVE_HISTORICAL_WEATHER ",JSON.stringify(receipt))
-	pose(0.0)
 	if cinematic47:
 		var rig = preload("res://cinematic_lighting47.gd").new()
 		add_child(rig)
@@ -211,6 +212,7 @@ func place_study_actor() -> bool:
 		study_actor.skin_roughness = study_skin_roughness
 		study_actor.eye_texture = study_eye_texture
 		study_actor.warmup_remaining = render_warmup_frames
+		study_actor.weather_wetness = float(historical_weather.get("wetness",0.0))
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)
 		print("WOODLAND_ACTOR_GROUND_OFFSET ",study_actor.position.y-h)
@@ -427,6 +429,7 @@ func _process(delta: float) -> void:
 	if foliage_material != null:
 		foliage_material.set_shader_parameter("wind_seconds",elapsed)
 	pose(smoothstep(0.0,1.0,clampf(elapsed/seconds,0.0,1.0)))
+	if weather_controller!=null:weather_controller.advance(elapsed,camera)
 
 func fail(message: String) -> void:
 	push_error(message)
