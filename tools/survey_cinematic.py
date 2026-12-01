@@ -87,7 +87,10 @@ far = 300.0
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nallow_candidate_vegetation = true\ncandidate_tree_scenes = Array[PackedScene](['+",".join(refs)+'])\nplacement_mask = ExtResource("90")\ncandidate_tree_count = 100')
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
-        run([godot,"--headless","--path",project,"--editor","--import"],log)
+        # GLB editor thumbnails require real texture storage; the dummy headless renderer
+        # emits null texture errors after successful GLB import. Keep strict error checking.
+        import_cmd=[godot,"--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
+        run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
         stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution","480x270","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","12","res://cinematic.tscn","--","res://scenes/survey-study.tscn","0.4","308"],log)
         if "SURVEY_CAMERA_GROUND_CLEARANCE 8" not in stdout:raise ValueError("Missing camera clearance witness")
