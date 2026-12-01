@@ -202,7 +202,7 @@ far = 300.0
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nrender_warmup_frames = '+str(warmup))
         if paced:
             if not enhanced:raise ValueError("Paced shot needs enhanced woodland")
-            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\\npreview_pacing = true')
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\npreview_pacing = true')
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if width>=1920:
