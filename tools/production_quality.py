@@ -22,6 +22,7 @@ def validate(report,clip,frames,width,height):
     if report.get("resolution")!=[width,height] or report.get("frames")!=frames or report.get("video_sha256")!=studio.digest(clip):raise ValueError("Native shot receipt does not match media")
     if report.get("quality_profile")!="cinema" or report.get("enhanced_woodland") is not True:raise ValueError("Production requires enhanced native cinema profile")
     if report.get("source_sha256")!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Unexpected surveyed terrain source")
+    if report.get("photographic_comparison") is not None:raise ValueError("Photographic comparison requires separate review before promotion")
     require_scan(report.get("material_candidate"),"Ground053")
     forest=report.get("forest_candidate") or {}
     require_scan(forest.get("spec",{}).get("bark"),"Bark001")
