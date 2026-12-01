@@ -3,7 +3,7 @@ One repeated asset proves the native batching path, not distinct approved identi
 """
 import argparse,json,math,os,re,shutil,statistics,subprocess,tempfile,time
 from pathlib import Path
-import studio,produce,vat,art
+import studio,produce,vat,art,survey_cinematic
 
 def witness(log,tag):
     matches=re.findall(re.escape(tag)+r" (\{[^\n]+\})",log)
@@ -11,7 +11,7 @@ def witness(log,tag):
     return json.loads(matches[0])
 
 def validate(log,record,count,cell_m):
-    if any(x in log for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
+    if any(x in log for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked","resources still in use")):
         raise ValueError("Native crowd reported errors")
     a=witness(log,"NEUTRAL_CROWD_ASSET")
     b=witness(log,"NATIVE_SPATIAL_VAT")
@@ -56,14 +56,14 @@ def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,f
     out.mkdir(parents=True)
     with tempfile.TemporaryDirectory(dir=out) as temp:
         root=Path(temp);project=root/"project"
-        shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
+        survey_cinematic.copy_tree_bytes(studio.ROOT/"engine",project)
         conf=project/"project.godot"
         conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
-        shutil.copytree(source,project/"fixture-vat")
-        shutil.copy2(studio.ROOT/"tests"/"neutral_crowd_fixture.gd",project/"fixture.gd")
+        survey_cinematic.copy_tree_bytes(source,project/"fixture-vat")
+        shutil.copyfile(studio.ROOT/"tests"/"neutral_crowd_fixture.gd",project/"fixture.gd")
         if foreground_record:
             for name in ("candidate.glb","cloth.png","cloth-normal.png"):
-                shutil.copy2(foreground/name,project/name)
+                shutil.copyfile(foreground/name,project/name)
             with (out/"import.log").open("w",encoding="utf-8") as log:
                 subprocess.run([godot,"--path",str(project),"--rendering-method","forward_plus","--audio-driver","Dummy","--editor","--import"],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=timeout)
             if any(x in (out/"import.log").read_text(errors="replace") for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
@@ -93,7 +93,7 @@ def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,f
             with images[index].open("rb") as f:header=f.read(24)
             if header[:8]!=b"\x89PNG\r\n\x1a\n" or struct.unpack(">II",header[16:24])!=(width,height):
                 raise ValueError("Native raster dimensions mismatch")
-            shutil.copy2(images[index],out/name)
+            shutil.copyfile(images[index],out/name)
         a,z=gray(out/"first.png"),gray(out/"last.png")
         delta=sum(abs(x-y) for x,y in zip(a,z))/len(a)
         if max(a)-min(a)<8:raise ValueError("No visible contrast")
