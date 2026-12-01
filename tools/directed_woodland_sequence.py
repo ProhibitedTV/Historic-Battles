@@ -1,4 +1,4 @@
-"""Integrated two-shot illustrative woodland study, not a battle reconstruction.
+"""Integrated three-shot illustrative woodland study, not a battle reconstruction.
 Reuse exact validated character geometry; never promote the candidate or change the frozen film.
 """
 import argparse,array,math,subprocess
@@ -7,7 +7,7 @@ import studio,produce,production_quality as quality,historical_weather as hw
 import picture_integrity,render_finish,preview_ambience as ambience
 SOURCE="8d6bb5ee65509ef1df22f7a9a9e163a45f34fa358257b4606f7d544518c3c4e1"
 FRAMES=60
-ROWS=({"id":"environment","frames":FRAMES},{"id":"human-detail","frames":FRAMES})
+ROWS=({"id":"environment","frames":FRAMES},{"id":"human-scale","frames":FRAMES},{"id":"human-detail","frames":FRAMES})
 def validate_shots(out):
     reports=[]
     for row in ROWS:
@@ -18,9 +18,14 @@ def validate_shots(out):
         hw.validate_native(report["historical_weather"],report["historical_weather_native"])
         if report["historical_weather"]["id"]!="overcast" or report.get("historical_bounce") or report.get("historical_sky") or report.get("cinematic47"):raise ValueError("Uncommissioned lighting")
         reports.append(report)
-    wide,portrait=reports
+    wide,medium,portrait=reports
     for k in ("source_sha256","bounds","context_terrain","forest_candidate","material_candidate","photographic_comparison","botanical_diversity","grove_distribution","historical_weather"):
-        if wide.get(k)!=portrait.get(k):raise ValueError("Changed scene source "+k)
+        if wide.get(k)!=portrait.get(k) or wide.get(k)!=medium.get(k):raise ValueError("Changed scene source "+k)
+    if medium.get("character_candidate")!=portrait.get("character_candidate"):raise ValueError("Character source changed across edit")
+    import survey_cinematic
+    survey_cinematic.validate_character_framing(medium["composition"],medium["portrait_focus"],False,True)
+    survey_cinematic.validate_character_framing(portrait["composition"],portrait["portrait_focus"],False,False)
+    if medium["composition"]["coverage_samples"]<FRAMES-2 or not medium.get("historical_weather_native",{}).get("character_materials"):raise ValueError("Incomplete full-body sequence witnesses")
     actor=portrait.get("character_candidate") or {}
     if wide.get("character_candidate") is not None or actor.get("original_sha256")!=SOURCE or actor.get("textile_candidate",{}).get("source_glb_sha256")!=SOURCE or not actor.get("hair_witness") or not actor.get("eyes"):raise ValueError("Incorrect character source")
     if not portrait.get("portrait_focus") or not portrait.get("historical_weather_native",{}).get("character_materials"):raise ValueError("Missing integrated character witnesses")
@@ -42,10 +47,10 @@ def assemble(out,ffmpeg="ffmpeg",ffprobe="ffprobe"):
     listing.write_text("".join("file 'studies/"+r["id"]+"/survey-study.mp4'\n" for r in ROWS),encoding="utf-8")
     dest=out/"sequence.mp4"
     subprocess.run([ffmpeg,"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",str(listing),"-i",str(out/"ambience.wav"),"-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","320k","-ar","48000","-movflags","+faststart",str(dest)],check=True)
-    info=produce.check_video(argparse.Namespace(ffprobe=ffprobe),dest,FRAMES*2,1920,1080)
+    info=produce.check_video(argparse.Namespace(ffprobe=ffprobe),dest,sum(row['frames'] for row in ROWS),1920,1080)
     render_finish.verify_color(next(s for s in info["streams"] if s["codec_type"]=="video"))
     decoded=picture_integrity.verify(dest,out,ROWS,ffmpeg)
-    result={"status":"integrated-woodland-human-scale-candidate","frames":FRAMES*2,"audio_samples":n,"source_glb_sha256":SOURCE,"picture_integrity":decoded,"ambience_levels":ambience.levels(bed),"foliage_events":len(events),"shots":[{"id":row["id"],"native_receipt_sha256":studio.digest(out/"studies"/row["id"]/"acceptance.json"),"video_sha256":report["video_sha256"]} for row,report in zip(ROWS,reports)],"files":{p.name:studio.digest(p) for p in sorted(out.iterdir()) if p.is_file()},"historical_approved":False,"visual_approved":False,"listening_approved":False,"publication_approved":False}
+    result={"status":"integrated-woodland-human-scale-candidate","frames":sum(row['frames'] for row in ROWS),"audio_samples":n,"source_glb_sha256":SOURCE,"picture_integrity":decoded,"ambience_levels":ambience.levels(bed),"foliage_events":len(events),"shots":[{"id":row["id"],"native_receipt_sha256":studio.digest(out/"studies"/row["id"]/"acceptance.json"),"video_sha256":report["video_sha256"]} for row,report in zip(ROWS,reports)],"files":{p.name:studio.digest(p) for p in sorted(out.iterdir()) if p.is_file()},"historical_approved":False,"visual_approved":False,"listening_approved":False,"publication_approved":False}
     produce.write_json(out/"sequence-review.json",result);print(result,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);a=p.parse_args();assemble(a.out)

@@ -26,6 +26,9 @@ extends Node3D
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
 var weather_controller: Node3D
+@export var full_body_framing := false
+var full_body_margin := 1.0
+var full_body_samples := 0
 @export var study_actor_scene: PackedScene
 @export var study_cloth_texture: Texture2D
 @export var study_cloth_normal: Texture2D
@@ -167,7 +170,7 @@ func _ready() -> void:
 		if not place_study_actor():return
 		var focus := CameraAttributesPractical.new()
 		focus.dof_blur_far_enabled = true
-		focus.dof_blur_far_distance = 4.2
+		focus.dof_blur_far_distance = 6.5 if full_body_framing else 4.2
 		focus.dof_blur_far_transition = 5.0
 		focus.dof_blur_amount = 0.075
 		camera.attributes = focus
@@ -235,7 +238,7 @@ func place_study_actor() -> bool:
 		var z: float = surface.z0+lerpf(0.75,0.56,t)*(surface.rows-1)
 		var h: float = surface.elevation_at(x,z)
 		var slope: float = surface.slope_at(x,z)
-		var camera_h: float = surface.elevation_at(x,z+2.8)
+		var camera_h: float = surface.elevation_at(x,z+(4.4 if full_body_framing else 2.8))
 		if not is_finite(h) or not is_finite(camera_h) or not is_finite(slope) or slope>12.0 or absf(camera_h-h)>0.5:continue
 		study_actor = preload("res://character_study.gd").new()
 		study_actor.actor_scene = study_actor_scene
@@ -417,10 +420,10 @@ func pose_enhanced(t: float) -> void:
 func pose(t: float) -> void:
 	if study_actor != null:
 		camera.fov = 36.0
-		var center := study_actor.position+Vector3(0,1.13,0)
-		camera.position = center+Vector3(0.28*sin(t*PI*0.5),0.15,2.8)
+		var center := study_actor.position+Vector3(0,0.88 if full_body_framing else 1.13,0)
+		camera.position = center+Vector3(0.45*sin(t*PI*0.5) if full_body_framing else 0.28*sin(t*PI*0.5),0.35 if full_body_framing else 0.15,4.4 if full_body_framing else 2.8)
 		camera.look_at(center)
-		var eye_point := study_actor.position+Vector3(0,1.55,0)
+		var eye_point := study_actor.position+Vector3(0,1.7 if full_body_framing else 1.55,0)
 		var foot_point := study_actor.position+Vector3(0,0.02,0)
 		var head_uv := camera.unproject_position(eye_point)
 		var foot_uv := camera.unproject_position(foot_point)
@@ -429,8 +432,20 @@ func pose(t: float) -> void:
 		if not is_finite(ground) or camera.position.y-ground<0.3:
 			fail("Portrait camera ground clearance violated")
 			return
+		if full_body_framing:
+			if raster.x<=0 or raster.y<=0 or camera.is_position_behind(eye_point) or camera.is_position_behind(foot_point):
+				fail("Full-body scale reference outside camera")
+				return
+			var head := head_uv/raster
+			var foot := foot_uv/raster
+			var margin := minf(minf(minf(head.x,1.0-head.x),minf(head.y,1.0-head.y)),minf(minf(foot.x,1.0-foot.x),minf(foot.y,1.0-foot.y)))
+			full_body_margin=minf(full_body_margin,margin)
+			full_body_samples+=1
+			if margin<0.05 or absf(head.y-foot.y)<0.45 or absf(head.y-foot.y)>0.8:
+				fail("Full-body scale reference clipped or incorrectly sized")
+				return
 		if elapsed>=seconds-0.067:
-			print("NATIVE_PORTRAIT_COMPOSITION ",JSON.stringify({"camera_distance_m":camera.position.distance_to(center),"ground_clearance_m":camera.position.y-ground,"head_uv":[head_uv.x/raster.x,head_uv.y/raster.y],"foot_uv":[foot_uv.x/raster.x,foot_uv.y/raster.y],"physical":camera.attributes is CameraAttributesPhysical,"fov_deg":camera.fov}))
+			print("NATIVE_PORTRAIT_COMPOSITION ",JSON.stringify({"camera_distance_m":camera.position.distance_to(center),"ground_clearance_m":camera.position.y-ground,"head_uv":[head_uv.x/raster.x,head_uv.y/raster.y],"foot_uv":[foot_uv.x/raster.x,foot_uv.y/raster.y],"physical":camera.attributes is CameraAttributesPhysical,"fov_deg":camera.fov,"framing":"full-body" if full_body_framing else "portrait","coverage_samples":full_body_samples,"minimum_frame_margin":full_body_margin,"projected_height_fraction":absf(head_uv.y-foot_uv.y)/raster.y}))
 		return
 	if enhanced_woodland:
 		pose_enhanced(t)
