@@ -1,0 +1,5 @@
+# Photographic sky candidates
+
+Godot PanoramaSkyMaterial supports equirectangular HDR/EXR environments, including ambient radiance and reflections. See https://docs.godotengine.org/en/stable/classes/class_panoramaskymaterial.html. Poly Haven assets are CC0 (https://polyhaven.com/license). The initial independent sky-only candidates are https://polyhaven.com/a/overcast_soil_puresky and https://polyhaven.com/a/kloofendal_overcast_puresky. Modern skies are illustrative weather references, not imagery of AD 9.
+
+Acquire exact 4K HDR bytes, verify provider size/MD5 and local SHA-256, preserve metadata and publish two native comparisons with mirror, semi-gloss and matte spheres and no direct light. First intake is not a permanent source pin or visual approval. Review actual imagery, establish stable source hashes and calibrate radiance/sky rotation against the existing historical solar commission before full-scene integration. Keep fog, rain and wet materials independent; do not introduce a second sun or modern horizon objects. No production change.

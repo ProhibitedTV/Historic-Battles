@@ -1,0 +1,6 @@
+# Independent regional bark material studies
+
+Modern botanical references: [Keele University pedunculate oak](https://www.keele.ac.uk/arboretum/ourtrees/speciesaccounts/pedunculateoak/) describes grey bark with vertical fissured plates; [Woodland Trust common beech](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/common-beech/) describes smooth thin grey bark and slight horizontal etchings. These support distinct modern-species surface morphology, not an inventory of AD 9 trees. The candidate maps use periodic height-derived normals and species-specific roughness and albedo. They are original procedural materials, not photographs, scans or ancient bark evidence. Native comparison uses identical cylinder geometry and illumination. Do not replace existing scan pins or promote to film before actual visual review and a matched full-tree comparison.
+
+## Native review, December 1
+Artifact 15538088349 showed overly regular vertical oak corrugations and nearly featureless beech. The oak candidate now uses irregular elongated cellular plates, interrupted fissures and multiscale relief. Retain the original photographic production scans. The dedicated native material workflow installs NumPy/Pillow; dependency-light manifest discovery explicitly skips the specialized tests when absent.

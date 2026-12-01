@@ -1,0 +1,53 @@
+name: Native photographic sky radiance
+on:
+  pull_request:
+    paths:
+      - 'tools/source_skies.py'
+      - 'tests/test_source_skies.py'
+      - 'tests/sky_panorama_fixture.gd'
+      - '.github/workflows/sky-panorama.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  panorama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+      - run: python -m pip install numpy pillow
+      - run: python -m unittest discover -s tests -p test_source_skies.py -v
+      - name: Acquire two sealed CC0 pure sky panoramas
+        run: |
+          mkdir "$RUNNER_TEMP/skies"
+          for asset in overcast_soil_puresky kloofendal_overcast_puresky; do
+            python tools/source_skies.py --asset "$asset" --out "$RUNNER_TEMP/skies/$asset"
+          done
+      - name: Native sky and reflection evidence
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          p="$RUNNER_TEMP/skies"
+          cp tests/sky_panorama_fixture.gd "$p/"
+          printf '[application]\nconfig/name="HDR sky fixture"\nrun/main_scene="res://fixture.tscn"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\n[rendering]\nrenderer/rendering_method="forward_plus"\n' > "$p/project.godot"
+          printf '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://sky_panorama_fixture.gd" id="1"]\n[node name="Fixture" type="Node3D"]\nscript=ExtResource("1")\n' > "$p/fixture.tscn"
+          xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path "$p" --rendering-method forward_plus --audio-driver Dummy --fixed-fps 30 --quit-after 140 2>&1 | tee "$p/native.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Shader compilation failed' "$p/native.log"
+          test "$(grep -c '^NATIVE_SKY_PANORAMA ' "$p/native.log")" = 2
+          python -c 'import sys;from pathlib import Path;import numpy as n;from PIL import Image;p=Path(sys.argv[1]);a,b=[n.asarray(Image.open(p/(x+".png")).convert("RGB"),dtype=float) for x in ("overcast_soil_puresky","kloofendal_overcast_puresky")];assert a.shape==b.shape==(540,960,3);d=float(n.mean(abs(a-b)));assert d>1;print("SKY_NATIVE_PIXEL_DELTA",d)' "$p"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photographic-sky-native-evidence
+          path: |
+            ${{ runner.temp }}/skies/*/sky.json
+            ${{ runner.temp }}/skies/*/provider.json
+            ${{ runner.temp }}/skies/*/sky.hdr
+            ${{ runner.temp }}/skies/*.png
+            ${{ runner.temp }}/skies/native.log
