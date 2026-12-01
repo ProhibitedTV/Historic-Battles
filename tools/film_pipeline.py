@@ -96,11 +96,12 @@ def assemble(c,work,rows,music,w,h):
     return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(energy/total),"publication_approved":False}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");p.add_argument("--preflight",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");p.add_argument("--preflight",action="store_true");p.add_argument("--render-probe-only",action="store_true",help="Acquire visual sources and test the local renderer, then exit before TTS/music");a=p.parse_args()
     c=resolve_config(a.config);data=produce.episodes()[EPISODE]
     print(json.dumps({"mode":"landscape-pilot","shots":len(data["shots"]),"resolution":c["resolution"],"narration":"Qwen3-TTS","music":"existing ACE-Step","output":str(a.out),"launch":a.launch,"publication_approved":False},indent=2))
     if a.preflight:
         check_config(c);print("LOCAL_PREFLIGHT_PASS (no inference or rendering)");return
+    if a.render_probe_only and not a.launch:p.error("--render-probe-only requires --launch and --idle-confirmed")
     if not a.launch:return
     if not a.idle_confirmed:raise ValueError("Confirm all other local GPU jobs are idle")
     runner,env=check_config(c)
@@ -137,7 +138,25 @@ def main():
                 if studio.digest(work/name)!=h:raise ValueError("Completed delivery checksum mismatch: "+name)
             log("passed","already-complete");print("CANDIDATE FILM:",work/"film.mp4");return
         produce.write_json(work/"job-status.json",{"state":"running","publication_approved":False})
-        # Narration and ASR first, so actual frame count determines required footage and music length.
+        stage("photographic-maps","gis_python","source_materials.py",["--out",work/"sourced","--download"])
+        stage("woodland-geometry","gis_python","forest_candidates.py",["--out",work/"forest","--bark",work/"sourced"/"tree-bark"])
+        stage("ambience","gis_python","sound_candidates.py",[EPISODE,"--out",work/"sounds","--seconds","45"])
+        survey=work/"survey"
+        if not (survey/"overview"/"terrain.json").exists():stage("survey","gis_python","official_survey_fixture.py",["--out",survey])
+        raw=survey/"raw"/"dgm1_32_438_5804_1_ni_2017.tif"
+        if studio.digest(raw)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Survey source pin mismatch")
+        # Prove the actual renderer, Windows/WSL bridge and imported assets before model inference.
+        probe_dir=work/"renderer-probe";probe_clip=probe_dir/"survey-study.mp4"
+        probe_key=produce.fingerprint([plan,"local-renderer-probe-v1",studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
+        if not produce.valid(probe_clip,probe_key):
+            stage("native-renderer-probe","gis_python","survey_cinematic.py",["--source",survey/"raw","--out",probe_dir,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames","24","--width","1920","--height","1080","--view","2"],True)
+            video_only(c,probe_clip,24,1920,1080)
+            produce.seal(probe_clip,probe_key)
+        video_only(c,probe_clip,24,1920,1080)
+        if a.render_probe_only:
+            produce.write_json(work/"job-status.json",{"state":"renderer-probe-pass","video":"renderer-probe/survey-study.mp4","publication_approved":False})
+            log("passed","renderer-probe-only");print("NATIVE RENDERER PROBE:",probe_clip);return
+        # Actual narration duration determines required footage and music length.
         stage("qwen-narration","voice_python","produce.py",["voice",EPISODE,"--out",work/"voice","--revision",c["tts_revision"],"--ffmpeg",c["ffmpeg"]],True)
         vwork=work/"voice"/EPISODE
         stage("asr-review","asr_python","asr.py",[EPISODE,vwork,"--revision",c["asr_revision"]])
@@ -155,14 +174,6 @@ def main():
             stage("ace-step-additional-score","music_python","generate_score.py",[EPISODE,"--out",work/"music","--afterhours-tools",Path(c["afterhours_tools"]).resolve(),"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",Path(c["music_checkpoint"]).resolve(),"--profile",c["music_profile"],"--cue","human-suite","--cue","somber-suite","--cue","reflection-suite","--takes","1","--launch"],True)
             stage("continuous-score","gis_python","long_score.py",[EPISODE,"--takes",work/"music"/EPISODE,"--out",work/"music"/"master.wav","--seconds",str(required),"--assemble"])
             music=work/"music"/"master.wav"
-        stage("photographic-maps","gis_python","source_materials.py",["--out",work/"sourced","--download"])
-        stage("woodland-geometry","gis_python","forest_candidates.py",["--out",work/"forest","--bark",work/"sourced"/"tree-bark"])
-        stage("ambience","gis_python","sound_candidates.py",[EPISODE,"--out",work/"sounds","--seconds","45"])
-        survey=work/"survey"
-        if not (survey/"overview"/"terrain.json").exists():stage("survey","gis_python","official_survey_fixture.py",["--out",survey])
-        raw=survey/"raw"/"dgm1_32_438_5804_1_ni_2017.tif"
-        if studio.digest(raw)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Survey source pin mismatch")
-        w,h={"720p":(1280,720),"1080p":(1920,1080),"4k":(3840,2160)}[c["resolution"]]
         (work/"stems").mkdir(exist_ok=True)
         for i,r in enumerate(rows):
             dest=work/"studies"/r["id"];clip=dest/"survey-study.mp4";key=produce.fingerprint([plan,r,w,h,i,studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])

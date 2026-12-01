@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/official_survey_fixture.py'
       - 'tools/survey_cinematic.py'
+      - 'tools/native_film_fixture.py'
+      - 'tools/film_pipeline.py'
       - 'tools/material_candidates.py'
       - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
@@ -49,6 +51,8 @@ jobs:
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/pilot-shot" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 24 --width 1920 --height 1080 --view 2
       - name: Native UHD pixel acceptance (short study)
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/uhd-shot" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 12 --width 3840 --height 2160 --view 1
+      - name: Native five-shot final film assembly
+        run: xvfb-run -a python tools/native_film_fixture.py --source "$RUNNER_TEMP/official-survey/raw" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --out "$RUNNER_TEMP/official-survey/five-shot-fixture" --godot "$PWD/godot"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
