@@ -1,0 +1,16 @@
+# Director's evidence and cinematic brief — December 1, 2026
+
+Goal: a serious evidence-led cinematic documentary, with human scale and grounded physical environments rather than a stylized game. Keep the frozen film-only revision untouched.
+
+## Evidence tiers
+* **Measured modern geography:** LGLN DGM1 exact pinned raster, metre grid, no invented ancient correction. Modern surface remains labelled. Geoarchaeology (https://doi.org/10.1002/gea.22031) demonstrates landscape modification and unsettled interpretations of the site features.
+* **Historical association:** January 29, 2026 metallurgical work provides new support linking the Kalkriese finds to the 19th Legion (https://www.thga.de/hochschule/neuigkeiten/meldung/roemische-19-legion-in-kalkriese-identifiziert). Other archaeological analyses retain uncertainty (https://idw-online.de/en/news865236). Do not assert precise ancient positions, terrain corrections or event chronology.
+* **Local environmental evidence:** published Kalkriese sediment and plant remains warrant further specialist review. Mixed woodland, wet lowlands and open ground are a plausible illustrative mosaic, not measured AD 9 canopy. Brandenburg pollen (https://doi.org/10.1007/s00334-024-01032-5) is later and geographically separate; do not turn those pollen proportions into Kalkriese species abundance. No invented paleosurface.
+* **Material reference:** museum's recovered Roman plate armour (https://www.kalkriese-varusschlacht.de/die-varusschlacht/schienenpanzer-1.html) is a source for material study, not proof of universal identical equipment. Wool, leather, wood, oxidized and maintained metals need independently reviewed asset provenance and natural variation.
+* **Weather:** later literary testimony is not a measured weather record. Representative overcast/rain is illustrative; no exact historic storm direction or timing. Pin photographic sky sources, preserve calibrated fixed exposure and reject modern horizons.
+
+## Cinematography
+Use 28–35mm-equivalent establishing views, human-height medium framing, restrained 50–85mm detail, negative space and natural depth separation. Let the landscape, ordinary material detail, historical narration and non-graphic impressions convey scale and consequence. Do not add unsupported tactical routes or event sequence. Preserve readable evidence labels. Avoid modern objects, arbitrary fog walls, repeated tree grids, plastic skin, identical costumes, decorative lens flares and artificial blue/orange grading. Camera choices are editorial, not historical measurements.
+
+## Production sound
+The accompanying 26-shot sound-design manifest binds the exact existing editorial shot IDs and durations. Beds are assigned by environment; Foley is a review order, not an invented animation clock. Use only audible actions actually visible in rendered picture or approved editorial sound bridges. No score under every moment by default. Quiet, layered, spatially coherent sound is preferable to continuous dramatic impacts. Dry landscape must not acquire rain merely for drama. Use field recordings with documented location, date, license, exact file hash and contamination review where commissioned; procedural samples are original reference candidates only. No implied historical authenticity or publication approval.
