@@ -32,8 +32,14 @@ def bake(data,out):
     for a,b in zip(frames[0]["positions"]+frames[0]["normals"],frames[-1]["positions"]+frames[-1]["normals"]):
         if math.dist(a,b)>0.0001:raise ValueError("Animation loop not closed")
     height-=1;positions=positions[:width*height*16];directions=directions[:width*height*16]
-    out.mkdir(parents=True,exist_ok=False)
     mesh={"vertices":base,"normals":normals,"indices":indices}
+    for name,arity in (("uvs",2),("colors",4)):
+        if name in data:
+            values=data[name]
+            if len(values)!=width or any(len(x)!=arity or any(type(n) not in (int,float) or not math.isfinite(n) for n in x) for x in values):raise ValueError("Invalid vertex "+name)
+            if name=="colors" and any(not 0<=n<=1 for x in values for n in x):raise ValueError("Invalid linear vertex color")
+            mesh[name]=values
+    out.mkdir(parents=True,exist_ok=False)
     produce.write_json(out/"mesh.json",mesh)
     (out/"positions.rgba32f").write_bytes(positions);(out/"normals.rgba32f").write_bytes(directions)
     record={"schema":1,"format":"rgba32f-le","width":width,"height":height,"fps":fps,"period_seconds":height/fps,"max_displacement_m":max_delta,"triangles":len(indices)//3,"texture_bytes":len(positions)+len(directions),"files":{n:studio.digest(out/n) for n in ("mesh.json","positions.rgba32f","normals.rgba32f")},"publication_approved":False}

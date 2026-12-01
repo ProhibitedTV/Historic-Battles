@@ -16,6 +16,16 @@ class VATTests(unittest.TestCase):
             self.assertEqual(vat.verify(path),r)
             (path/"positions.rgba32f").write_bytes(data[:-1])
             with self.assertRaises(ValueError):vat.verify(path)
+    def test_preserves_uv_and_linear_vertex_color(self):
+        import json
+        d=sample();d["uvs"]=[[0,0],[1,0],[0,1]];d["colors"]=[[.2,.4,.6,1]]*3
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"vat";vat.bake(d,path)
+            mesh=json.loads((path/"mesh.json").read_text())
+            self.assertEqual(mesh["uvs"],d["uvs"]);self.assertEqual(mesh["colors"],d["colors"])
+            d["colors"][0]=[2,0,0,1]
+            with self.assertRaises(ValueError):vat.bake(d,Path(tmp)/"bad")
+            self.assertFalse((Path(tmp)/"bad").exists())
     def test_invalid_loop(self):
         d=sample();d["frames"].pop()
         with tempfile.TemporaryDirectory() as tmp:

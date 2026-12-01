@@ -6,6 +6,9 @@ on:
       - 'tools/source_materials.py'
       - 'tools/source_human.py'
       - 'tools/blender_human_core.py'
+      - 'tools/blender_vat.py'
+      - 'tools/vat.py'
+      - 'tests/blender_vat_fixture.py'
       - 'tests/native_human_animation.gd'
       - 'tools/stage_character.py'
       - 'tools/character_fixture.py'
@@ -46,6 +49,8 @@ jobs:
       - run: python tools/source_human.py --out "$RUNNER_TEMP/human-core" --download
       - name: Install Blender for native rig conversion
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - name: Native Blender fixed-topology animation sample fixture
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tests/blender_vat_fixture.py -- "$RUNNER_TEMP/human-core/vat-ribbon"
       - name: Convert and deform source anatomy
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb" --animated
       - name: Manufacture separate animated cloth study

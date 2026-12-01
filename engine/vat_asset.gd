@@ -12,6 +12,10 @@ static func load_asset(root: String) -> Dictionary:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var addresses := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	if source.has("uvs") and source["uvs"].size()!=width:return {}
+	if source.has("colors") and source["colors"].size()!=width:return {}
 	var indices := PackedInt32Array()
 	for i in range(width):
 		var p: Array = source["vertices"][i]
@@ -19,12 +23,20 @@ static func load_asset(root: String) -> Dictionary:
 		vertices.append(Vector3(p[0],p[1],p[2]))
 		normals.append(Vector3(n[0],n[1],n[2]))
 		addresses.append(Vector2((float(i)+0.5)/float(width),0.5))
+		if source.has("uvs"):
+			var uv: Array = source["uvs"][i]
+			uvs.append(Vector2(uv[0],uv[1]))
+		if source.has("colors"):
+			var color: Array = source["colors"][i]
+			colors.append(Color(color[0],color[1],color[2],color[3]))
 	for i in source["indices"]:indices.append(int(i))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV2] = addresses
+	if not uvs.is_empty():arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if not colors.is_empty():arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -36,6 +48,7 @@ static func load_asset(root: String) -> Dictionary:
 		var image := Image.create_from_data(width,height,false,Image.FORMAT_RGBAF,data)
 		var texture := ImageTexture.create_from_image(image)
 		material.set_shader_parameter(entry[1],texture)
+	material.set_shader_parameter("use_vertex_color",not colors.is_empty())
 	material.set_shader_parameter("sample_count",height)
 	material.set_shader_parameter("vertex_count",width)
 	material.set_shader_parameter("sample_fps",float(metadata["fps"]))

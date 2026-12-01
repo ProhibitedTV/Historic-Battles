@@ -7,7 +7,9 @@ uniform int vertex_count = 1;
 uniform float sample_fps = 30.0;
 uniform float film_seconds = 0.0;
 uniform vec4 surface_color : source_color = vec4(0.56,0.38,0.23,1.0);
+uniform bool use_vertex_color = false;
 varying float shade;
+varying vec3 authored_color;
 void vertex() {
     int index = clamp(int(floor(UV2.x * float(vertex_count))),0,vertex_count-1);
     float sample_pos = mod(film_seconds * sample_fps * INSTANCE_CUSTOM.g + INSTANCE_CUSTOM.r * float(sample_count),float(sample_count));
@@ -20,9 +22,10 @@ void vertex() {
     vec3 nb = texelFetch(normal_data,ivec2(index,b),0).xyz;
     VERTEX += mix(pa,pb,t);
     NORMAL = normalize(mix(na,nb,t));
+    authored_color = COLOR.rgb;
     shade = mix(0.72,1.14,INSTANCE_CUSTOM.b);
 }
 void fragment() {
-    ALBEDO = surface_color.rgb*shade;
+    ALBEDO = (use_vertex_color ? authored_color : surface_color.rgb)*shade;
     ROUGHNESS = 0.83;
 }
