@@ -53,3 +53,6 @@ Commissioning also accepts `--render-probe-only --launch --idle-confirmed` direc
 
 ## Same-plan render recovery
 A cached study must satisfy the media seal, native dimensions/frame count, and the complete current production receipt (including review sheet). If any check fails or a prior render was interrupted, the entire invalid study directory is moved to an incrementally named `recovery/` archive before rerendering that specific shot or probe. Valid neighboring studies are untouched. This does not automatically replace a sealed completed film or change the production policy. Retained failed evidence consumes extra disk; inspect before manually deleting it.
+
+## Portable review evidence
+After a sealed candidate completes, run `python tools/pilot_review_packet.py /path/to/completed-job --out /path/to/review.zip`. The packet contains the exact plan, completion and acceptance manifests, captions, thumbnail, description, review instructions and each shot's checksummed contact sheet and native acceptance receipt. All delivery files (including the omitted large MP4) and per-shot receipts must verify first. The ZIP is verified after writing, refuses overwrite, and records the film hash. It intentionally excludes source footage and intermediate frames. This is evidence for human review, not a publication or visual approval.
