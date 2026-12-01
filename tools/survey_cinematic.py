@@ -1,8 +1,16 @@
 """Render a source-pinned modern Kalkriese regional survey crop with real height-following camera."""
-import argparse,json,shutil,subprocess,tempfile,math
+import argparse,json,shutil,subprocess,tempfile,math,os
 from pathlib import Path
 import studio,terrain,forward_fixture,render_finish,frame_audit
 PIN="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe"
+def render_timeout(capture_count,seconds_per_frame=None):
+    """Permit a bounded software-CI time budget without changing render quality."""
+    if seconds_per_frame is None:seconds_per_frame=os.environ.get("HB_NATIVE_FRAME_TIMEOUT_SECONDS","15")
+    try:seconds=int(seconds_per_frame)
+    except (ValueError,TypeError) as exc:raise ValueError("Invalid native frame timeout") from exc
+    if type(capture_count)is not int or capture_count<1 or not 15<=seconds<=90:raise ValueError("Invalid native capture time budget")
+    return max(360,capture_count*seconds)
+
 def run(cmd,log,timeout=240):
     cmd=list(map(str,cmd))
     with log.open("a",encoding="utf-8") as f:
@@ -307,7 +315,7 @@ far = 300.0
         import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
-        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(360,capture_count*15))
+        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=render_timeout(capture_count))
         import re
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
         if character_record:
