@@ -57,6 +57,8 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         temp=Path(tmp);project=temp/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
         conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
+        if width>=1920:
+            with conf.open("a",encoding="utf-8") as f:f.write("\nanti_aliasing/quality/use_taa=true\ntextures/default_filters/anisotropic_filtering_level=3\nlights_and_shadows/directional_shadow/size=4096\n")
         # Technical crop inside the verified regional sample, no claim about historic events.
         record=terrain.build([path],project/"survey",2026,1,128,bounds=[438436,5804436,438565,5804565],acquisition=source/"acquisition.json")
         scenes=project/"scenes";scenes.mkdir()
@@ -132,7 +134,9 @@ far = 300.0
                 scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nbark_color = ExtResource("91")\nbark_normal = ExtResource("92")\nbark_roughness = ExtResource("93")')
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
-        if frames_count!=12:
+        if width>=1920:
+            scene=scene.replace("fog_density = 0.002","cinematic_quality = true\nfog_density = 0.0025").replace("shadow_enabled = true","shadow_enabled = true\ndirectional_shadow_max_distance = 160.0\nlight_angular_distance = 1.0")
+        if frames_count!=12 or width>=1920:
             scene+='\n[node name="StudyLabel" type="CanvasLayer" parent="."]\n[node name="Label" type="Label" parent="StudyLabel"]\noffset_left = 24.0\noffset_top = 20.0\ntext = "MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY"\ntheme_override_colors/font_shadow_color = Color(0,0,0,1)\ntheme_override_constants/shadow_offset_x = 2\ntheme_override_constants/shadow_offset_y = 2\ntheme_override_font_sizes/font_size = 18\n'
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
@@ -147,6 +151,7 @@ far = 300.0
         if not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:
+            if all(bark_modes) and stdout.count("EXPLICIT_BARK_BOUND")!=len(forest_record["trees"]):raise ValueError("Photographic bark binding witness mismatch")
             import re
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
@@ -165,7 +170,7 @@ far = 300.0
         stream=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-of","json",str(out/"survey-study.mp4")],text=True))["streams"][0]
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":[8,14,3,6,18][view],"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":[8,14,3,6,18][view],"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
