@@ -2,6 +2,7 @@ extends Node3D
 ## A neutral studio test, never a historical identity or approved costume.
 @export var actor_scene: PackedScene
 @export var cloth_texture: Texture2D
+@export var cloth_normal: Texture2D
 var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
@@ -17,9 +18,22 @@ func _ready() -> void:
 				var material := StandardMaterial3D.new()
 				material.albedo_texture = cloth_texture
 				material.roughness = 0.88
+				if cloth_normal != null:
+					material.normal_enabled = true
+					material.normal_texture = cloth_normal
+					material.normal_scale = 0.55
+					print("CHARACTER_WEAVE_NORMAL_BOUND")
 				material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				mesh.set_surface_override_material(i,material)
 				bound += 1
+			elif original != null and original.resource_name.contains("Neutral anatomical"):
+				var skin := StandardMaterial3D.new()
+				skin.albedo_color = Color(0.56,0.38,0.28)
+				skin.roughness = 0.58
+				skin.subsurf_scatter_enabled = true
+				skin.subsurf_scatter_strength = 0.12
+				mesh.set_surface_override_material(i,skin)
+				print("CHARACTER_SKIN_SCATTER_BOUND")
 	if bound != 1:
 		fail("Expected one explicit cloth material, got "+str(bound))
 		return

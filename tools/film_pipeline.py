@@ -39,6 +39,7 @@ def resolve_config(path):
     if c["music_profile"] not in ("legacy","studio","studio-4b-cpu"):raise ValueError("Invalid music profile")
     if c["resolution"] not in ("720p","1080p","4k"):raise ValueError("Pilot supports 720p, 1080p or 4K")
     if type(c["min_vram"]) is not int or c["min_vram"]<6144:raise ValueError("At least 6144 MiB free VRAM")
+    if type(c.get("enhanced_woodland",False)) is not bool:raise ValueError("Invalid enhanced woodland setting")
     return c
 def check_config(c):
     for k in ("gis_python","voice_python","music_python","asr_python","godot","ffmpeg","ffprobe"):
@@ -166,9 +167,10 @@ def main():
         if studio.digest(raw)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Survey source pin mismatch")
         # Prove the actual renderer, Windows/WSL bridge and imported assets before model inference.
         probe_dir=work/"renderer-probe";probe_clip=probe_dir/"survey-study.mp4"
+        visual_flags=["--enhanced"] if c.get("enhanced_woodland",False) else []
         probe_key=produce.fingerprint([plan,"local-renderer-probe-v1",studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
         if not produce.valid(probe_clip,probe_key):
-            stage("native-renderer-probe","gis_python","survey_cinematic.py",["--source",survey/"raw","--out",probe_dir,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames","24","--width","1920","--height","1080","--view","2"],True)
+            stage("native-renderer-probe","gis_python","survey_cinematic.py",["--source",survey/"raw","--out",probe_dir,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames","24","--width","1920","--height","1080","--view","2",*visual_flags],True)
             video_only(c,probe_clip,24,1920,1080)
             produce.seal(probe_clip,probe_key)
         video_only(c,probe_clip,24,1920,1080)
@@ -197,7 +199,7 @@ def main():
         for i,r in enumerate(rows):
             dest=work/"studies"/r["id"];clip=dest/"survey-study.mp4";key=produce.fingerprint([plan,r,w,h,i,studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
             if not produce.valid(clip,key):
-                stage("godot-"+r["id"],"gis_python","survey_cinematic.py",["--source",survey/"raw","--out",dest,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames",str(r["frames"]),"--width",str(w),"--height",str(h),"--view",str(i)],True)
+                stage("godot-"+r["id"],"gis_python","survey_cinematic.py",["--source",survey/"raw","--out",dest,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames",str(r["frames"]),"--width",str(w),"--height",str(h),"--view",str(i),*visual_flags],True)
                 produce.seal(clip,key)
             video_only(c,clip,r["frames"],w,h)
             r["video_sha256"]=studio.digest(clip)

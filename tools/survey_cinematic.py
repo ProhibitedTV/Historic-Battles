@@ -139,13 +139,13 @@ far = 300.0
         if character is not None:
             if not enhanced:raise ValueError("Character study requires enhanced woodland")
             character_record=studio.read(character/"stage.json")
-            for name,key in (("candidate.glb","geometry_sha256"),("cloth.png","cloth_sha256")):
+            for name,key in (("candidate.glb","geometry_sha256"),("cloth.png","cloth_sha256"),("cloth-normal.png","cloth_normal_sha256")):
                 if studio.digest(character/name)!=character_record[key]:raise ValueError("Changed staged character")
                 shutil.copy2(character/name,project/name)
             import re
-            scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+2),scene,count=1)
-            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
-            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")')
+            scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
+            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if width>=1920:
@@ -165,7 +165,7 @@ far = 300.0
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
         if character_record:
             actor_witness=re.search(r"WOODLAND_ACTOR_GROUND_OFFSET ([0-9.]+)",stdout)
-            if not actor_witness or abs(float(actor_witness[1])-0.015)>0.001 or "CHARACTER_CLOTH_BOUND 1" not in stdout:raise ValueError("Missing integrated actor witnesses")
+            if not actor_witness or abs(float(actor_witness[1])-0.015)>0.001 or any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing integrated actor witnesses")
         elif not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:

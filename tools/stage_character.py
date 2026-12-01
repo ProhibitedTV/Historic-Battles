@@ -4,6 +4,20 @@ import argparse,struct,json,copy
 from pathlib import Path
 import studio,produce,art
 
+def weave_normal(size=256):
+    """Original periodic tangent-space normal map, matched to eight-texel weave."""
+    import math,zlib
+    def chunk(kind,data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+    rows=bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            nx=.16*math.sin(x*math.tau/8);ny=.16*math.sin(y*math.tau/8)
+            nz=math.sqrt(1-nx*nx-ny*ny)
+            rows.extend(round((v*.5+.5)*255) for v in (nx,ny,nz))
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(rows,9))+chunk(b"IEND",b"")
+
 def split(source,out):
     report=studio.read(source.with_suffix(".json"))
     if report["output_sha256"]!=studio.digest(source) or not report["cloth_witness"]:raise ValueError("Expected verified clothed candidate")
@@ -36,9 +50,10 @@ def split(source,out):
     blob=json.dumps(doc,separators=(",",":")).encode();blob+=b" "*(-len(blob)%4)
     path.write_bytes(struct.pack("<4sII",b"glTF",2,20+len(blob)+len(binary))+struct.pack("<I4s",len(blob),b"JSON")+blob+binary)
     texture.write_bytes(png)
+    normal=out/"cloth-normal.png";normal.write_bytes(weave_normal())
     native=art.glb(path)
     if native["skins"]<1 or native["animations"]<1:raise ValueError("Staged rig incomplete")
-    result={"status":"technical-character-stage","original_sha256":studio.digest(source),"geometry_sha256":studio.digest(path),"cloth_sha256":studio.digest(texture),"cloth_material":material["name"],"original_binary_sha256":__import__("hashlib").sha256(binary).hexdigest(),"publication_approved":False}
+    result={"status":"technical-character-stage","original_sha256":studio.digest(source),"geometry_sha256":studio.digest(path),"cloth_sha256":studio.digest(texture),"cloth_normal_sha256":studio.digest(normal),"cloth_material":material["name"],"original_binary_sha256":__import__("hashlib").sha256(binary).hexdigest(),"publication_approved":False}
     produce.write_json(out/"stage.json",result);return result
 
 if __name__=="__main__":

@@ -10,13 +10,15 @@ def main(source,out,godot):
     with tempfile.TemporaryDirectory(dir=out) as t:
         p=Path(t);project=p/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
         conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920","640").replace("1080","360"))
-        for name in ("candidate.glb","cloth.png"):shutil.copy2(source/name,project/name)
+        if studio.digest(source/"cloth-normal.png")!=record["cloth_normal_sha256"]:raise ValueError("Cloth normal changed")
+        for name in ("candidate.glb","cloth.png","cloth-normal.png"):shutil.copy2(source/name,project/name)
         scenes=project/"scenes";scenes.mkdir()
-        (scenes/"character-study.tscn").write_text('''[gd_scene load_steps=7 format=3]
+        (scenes/"character-study.tscn").write_text('''[gd_scene load_steps=8 format=3]
 [ext_resource type="Script" path="res://character_study.gd" id="1"]
 [ext_resource type="PackedScene" path="res://candidate.glb" id="2"]
 [ext_resource type="Texture2D" path="res://cloth.png" id="3"]
 [ext_resource type="Script" path="res://atmosphere.gd" id="4"]
+[ext_resource type="Texture2D" path="res://cloth-normal.png" id="5"]
 [sub_resource type="StandardMaterial3D" id="FloorMaterial"]
 albedo_color = Color(0.16,0.18,0.15,1)
 roughness = 0.95
@@ -27,6 +29,7 @@ size = Vector2(12,12)
 script = ExtResource("1")
 actor_scene = ExtResource("2")
 cloth_texture = ExtResource("3")
+cloth_normal = ExtResource("5")
 [node name="Environment" type="WorldEnvironment" parent="."]
 script = ExtResource("4")
 fog_density = 0.001
@@ -50,7 +53,7 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"],log)
         frames=p/"frames";frames.mkdir()
         stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution","640x360","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log)
-        if "CHARACTER_CLOTH_BOUND 1" not in stdout:raise ValueError("Missing native cloth witness")
+        if any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing native cloth witness")
         paths=sorted(frames.glob("frame*.png"))
         if len(paths)!=36:raise ValueError("Unexpected frame sequence")
         first,a=forward_fixture.pixels(paths[0],"ffmpeg");last,b=forward_fixture.pixels(paths[-1],"ffmpeg")

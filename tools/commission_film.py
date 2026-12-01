@@ -24,10 +24,12 @@ def main():
     p.add_argument("--ffmpeg",default="ffmpeg");p.add_argument("--ffprobe",default="ffprobe")
     p.add_argument("--music-profile",choices=["legacy","studio","studio-4b-cpu"],default="studio")
     p.add_argument("--tts-revision");p.add_argument("--asr-revision");p.add_argument("--resolution",choices=["1080p","4k"],default="1080p")
+    p.add_argument("--enhanced-woodland",action="store_true",help="Use validated denser woodland and moving foliage")
     p.add_argument("--job-id",default="teutoburg-film-pilot-001")
     p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true")
     a=p.parse_args()
     c={"schema":1,"episode":film_pipeline.EPISODE,"resolution":a.resolution,"music_profile":a.music_profile,"min_vram":6144}
+    if a.enhanced_woodland:c["enhanced_woodland"]=True
     for k in ("gis_python","voice_python","music_python","asr_python","ffmpeg","ffprobe"):c[k]=executable(getattr(a,k))
     if a.windows_godot:
         c["windows_godot"]=str(Path(a.windows_godot).expanduser().resolve(strict=True));c["godot"]=executable(str(studio.ROOT/"tools"/"godot_wsl_bridge.py"))
