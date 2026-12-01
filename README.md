@@ -16,7 +16,7 @@ python tools/film_readiness.py 009-teutoburg-forest
 python tools/commission_film.py --help
 ```
 
-Commission using the actual installed paths and exact cached revisions as described in [single-launch film](docs/single-launch-film.md). Commissioning without --launch only preflights; execution requires explicit --launch --idle-confirmed. For the same commissioned configuration, an actual native renderer-only probe can run before expensive inference, and a later same-plan launch resumes from accepted evidence.
+Commission using the actual installed paths and exact cached revisions as described in [single-launch film](docs/single-launch-film.md). Commissioning without --launch only preflights; execution requires explicit --launch --idle-confirmed. For the same commissioned configuration, an actual native renderer-only probe (`--render-probe-only --launch --idle-confirmed`) can run before expensive inference, and a later same-plan launch resumes from accepted evidence.
 
 For changed revisions or configurations use a new job ID; never overwrite sealed previous evidence. No unattended publication. Technical smoke/preview commands are for engineering validation only.
 

@@ -26,7 +26,9 @@ def main():
     p.add_argument("--tts-revision");p.add_argument("--asr-revision");p.add_argument("--resolution",choices=["1080p","4k"],default="4k")
     p.add_argument("--job-id",default="teutoburg-film-pilot-001")
     p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true")
+    p.add_argument("--render-probe-only",action="store_true",help="Commission and run the mandatory native renderer probe without voice/music inference")
     a=p.parse_args()
+    if a.render_probe_only and not a.launch:p.error("--render-probe-only requires --launch --idle-confirmed")
     c={"schema":1,"episode":film_pipeline.EPISODE,"resolution":a.resolution,"music_profile":a.music_profile,"min_vram":6144}
     c["visual_policy"]=film_pipeline.production_quality.POLICY
     for k in ("gis_python","voice_python","music_python","asr_python","ffmpeg","ffprobe"):c[k]=executable(getattr(a,k))
@@ -44,6 +46,7 @@ def main():
     if a.launch:
         if not a.idle_confirmed:p.error("Confirm local GPU is idle")
         cmd+=["--launch","--idle-confirmed"]
+        if a.render_probe_only:cmd+=["--render-probe-only"]
     else:cmd+=["--preflight"]
     subprocess.run(cmd,check=True,stdin=subprocess.DEVNULL)
 if __name__=="__main__":main()

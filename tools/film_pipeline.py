@@ -27,6 +27,13 @@ def logged_command(args,log,env=None):
         stream.write("EXIT "+str(result)+"\n");stream.flush();os.fsync(stream.fileno())
     if result:raise subprocess.CalledProcessError(result,cmd)
 
+def tracked_revision(root=studio.ROOT):
+    """A commit SHA must describe the actual tracked production code."""
+    revision=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()
+    changes=subprocess.check_output(["git","-C",str(root),"status","--porcelain","--untracked-files=no"],text=True).strip()
+    if changes:raise ValueError("Tracked checkout differs from committed revision; commit or isolate edits before production")
+    return revision
+
 def resolve_config(path):
     c=studio.read(path)
     if c["schema"]!=1 or c["episode"]!=EPISODE:raise ValueError("Unsupported pilot configuration")
@@ -124,6 +131,7 @@ def main():
     if a.render_probe_only and not a.launch:p.error("--render-probe-only requires --launch and --idle-confirmed")
     if not a.launch:return
     if not a.idle_confirmed:raise ValueError("Confirm all other local GPU jobs are idle")
+    revision=tracked_revision()
     runner,env=check_config(c)
     env["ANUBIS_MUSIC_HOME"]=str(Path(c["music_home"]).resolve())
     env["PATH"]=os.pathsep.join([str(Path(shutil.which(c["ffmpeg"])).parent),str(Path(shutil.which(c["ffprobe"])).parent),env["PATH"]])
@@ -145,10 +153,11 @@ def main():
         except BaseException as e:log("failed",name,error=str(e));raise
         log("passed",name)
     try:
-        plan={"revision":subprocess.check_output(["git","-C",str(studio.ROOT),"rev-parse","HEAD"],text=True).strip(),"config":c,
+        plan={"revision":revision,"config":c,
               "episode_sha256":studio.digest(studio.episode_folder(EPISODE)/"episode.json"),"score_brief_sha256":studio.digest(studio.episode_folder(EPISODE)/"audio"/"score.json"),
               "runner_sha256":studio.digest(runner),"checkpoint_sha256":studio.digest(Path(c["music_checkpoint"]))}
         if (work/"plan.json").exists() and studio.read(work/"plan.json")!=plan:raise ValueError("Existing pilot revision/configuration differs; preserve prior output")
+        if tracked_revision()!=revision:raise ValueError("Checkout changed during commissioning")
         produce.write_json(work/"plan.json",plan)
         completion=work/"complete.json"
         if completion.exists():
@@ -208,6 +217,7 @@ def main():
             r["visual_acceptance"]=production_quality.verify(clip,r["frames"],w,h)
             r["video_sha256"]=studio.digest(clip)
             exact_audio(c,vwork/"audio"/(r["id"]+".wav"),work/"sounds"/EPISODE/"woodland-wind.wav",work/"stems"/(r["id"]+".wav"),r["frames"])
+        if tracked_revision()!=revision:raise ValueError("Checkout changed during production")
         report=assemble(c,work,rows,music,w,h)
         final_video=next(v for v in produce.probe(argparse.Namespace(ffprobe=c["ffprobe"]),work/"film.mp4")["streams"] if v["codec_type"]=="video")
         report["final_color"]=render_finish.verify_color(final_video)

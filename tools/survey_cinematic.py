@@ -4,8 +4,18 @@ from pathlib import Path
 import studio,terrain,forward_fixture,render_finish,frame_audit
 PIN="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe"
 def run(cmd,log,timeout=240):
-    result=subprocess.run(list(map(str,cmd)),capture_output=True,text=True,timeout=timeout)
-    with log.open("a",encoding="utf-8") as f:f.write(result.stdout+result.stderr)
+    cmd=list(map(str,cmd))
+    with log.open("a",encoding="utf-8") as f:
+        f.write("\nCOMMAND "+repr(cmd)+"\n");f.flush()
+    try:
+        result=subprocess.run(cmd,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=timeout,stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as exc:
+        with log.open("a",encoding="utf-8") as f:
+            for data in (exc.stdout,exc.stderr):
+                if data:f.write(data.decode("utf-8",errors="replace") if isinstance(data,bytes) else data)
+            f.write("\nTIMEOUT "+str(timeout)+" seconds\n")
+        raise RuntimeError("Native render timed out; retained diagnostics at "+str(log)) from exc
+    with log.open("a",encoding="utf-8") as f:f.write(result.stdout+result.stderr+"\nEXIT "+str(result.returncode)+"\n")
     if result.returncode or any(s in result.stdout+result.stderr for s in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
         print(result.stdout+result.stderr,flush=True)
         raise RuntimeError("Native survey study failed; inspect log")
