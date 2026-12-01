@@ -1,0 +1,123 @@
+[gd_scene load_steps=10 format=3]
+[ext_resource type="Shader" path="res://art/domestic/wooden_chest/wood.gdshader" id="1"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_2.obj" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_3.obj" id="3"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_4.obj" id="4"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_5.obj" id="5"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_6.obj" id="6"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_7.obj" id="7"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/wooden_chest/board_8.obj" id="8"]
+
+[sub_resource type="ShaderMaterial" id="Wood"]
+shader = ExtResource("1")
+
+[node name="WoodenChestCandidate" type="Node3D"]
+[node name="Lid" type="Node3D" parent="."]
+[node name="front_low" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.105, -0.205)
+mesh = ExtResource("2")
+material_override = SubResource("Wood")
+[node name="front_high" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.257, -0.205)
+mesh = ExtResource("2")
+material_override = SubResource("Wood")
+[node name="rear_low" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.105, 0.205)
+mesh = ExtResource("2")
+material_override = SubResource("Wood")
+[node name="rear_high" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.257, 0.205)
+mesh = ExtResource("2")
+material_override = SubResource("Wood")
+[node name="left_low" type="MeshInstance3D" parent="."]
+position = Vector3(-0.366, 0.105, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("3")
+material_override = SubResource("Wood")
+[node name="left_high" type="MeshInstance3D" parent="."]
+position = Vector3(-0.366, 0.257, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("3")
+material_override = SubResource("Wood")
+[node name="right_low" type="MeshInstance3D" parent="."]
+position = Vector3(0.366, 0.105, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("3")
+material_override = SubResource("Wood")
+[node name="right_high" type="MeshInstance3D" parent="."]
+position = Vector3(0.366, 0.257, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("3")
+material_override = SubResource("Wood")
+[node name="floor_0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.042, -0.14325)
+mesh = ExtResource("4")
+material_override = SubResource("Wood")
+[node name="floor_1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.042, -0.04774999999999999)
+mesh = ExtResource("4")
+material_override = SubResource("Wood")
+[node name="floor_2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.042, 0.047750000000000015)
+mesh = ExtResource("4")
+material_override = SubResource("Wood")
+[node name="floor_3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.042, 0.14325)
+mesh = ExtResource("4")
+material_override = SubResource("Wood")
+[node name="base_runner_0" type="MeshInstance3D" parent="."]
+position = Vector3(-0.245, 0.015, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("5")
+material_override = SubResource("Wood")
+[node name="base_runner_1" type="MeshInstance3D" parent="."]
+position = Vector3(0.245, 0.015, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("5")
+material_override = SubResource("Wood")
+[node name="corner_post_0_0" type="MeshInstance3D" parent="."]
+position = Vector3(-0.329, 0.18, -0.168)
+rotation = Vector3(0, 0, 1.570796327)
+mesh = ExtResource("6")
+material_override = SubResource("Wood")
+[node name="corner_post_0_1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.329, 0.18, 0.168)
+rotation = Vector3(0, 0, 1.570796327)
+mesh = ExtResource("6")
+material_override = SubResource("Wood")
+[node name="corner_post_1_0" type="MeshInstance3D" parent="."]
+position = Vector3(0.329, 0.18, -0.168)
+rotation = Vector3(0, 0, 1.570796327)
+mesh = ExtResource("6")
+material_override = SubResource("Wood")
+[node name="corner_post_1_1" type="MeshInstance3D" parent="."]
+position = Vector3(0.329, 0.18, 0.168)
+rotation = Vector3(0, 0, 1.570796327)
+mesh = ExtResource("6")
+material_override = SubResource("Wood")
+[node name="lid_board_0" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.349, -0.17025)
+mesh = ExtResource("7")
+material_override = SubResource("Wood")
+[node name="lid_board_1" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.349, -0.05675000000000001)
+mesh = ExtResource("7")
+material_override = SubResource("Wood")
+[node name="lid_board_2" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.349, 0.056749999999999995)
+mesh = ExtResource("7")
+material_override = SubResource("Wood")
+[node name="lid_board_3" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.349, 0.17025)
+mesh = ExtResource("7")
+material_override = SubResource("Wood")
+[node name="lid_batten_0" type="MeshInstance3D" parent="Lid"]
+position = Vector3(-0.26, 0.321, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("8")
+material_override = SubResource("Wood")
+[node name="lid_batten_1" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0.26, 0.321, 0)
+rotation = Vector3(0, 1.570796327, 0)
+mesh = ExtResource("8")
+material_override = SubResource("Wood")
