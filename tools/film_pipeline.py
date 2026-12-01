@@ -31,12 +31,19 @@ def check_config(c):
     if not runner.is_file():raise ValueError("Missing existing Afterhours music runner")
     if not shutil.which("nvidia-smi"):raise ValueError("Missing nvidia-smi")
     if Path(shutil.which(c["ffmpeg"])).name not in ("ffmpeg","ffmpeg.exe") or Path(shutil.which(c["ffprobe"])).name not in ("ffprobe","ffprobe.exe"):raise ValueError("Use standard ffmpeg and ffprobe executables")
-    env={**os.environ,"HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1"}
+    env={**os.environ,"HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1","ANUBIS_MUSIC_HOME":str(Path(c["music_home"]).resolve())}
+    env["PATH"]=os.pathsep.join([str(Path(shutil.which(c["ffmpeg"])).parent),str(Path(shutil.which(c["ffprobe"])).parent),env["PATH"]])
     checks=[("gis_python","import rasterio,numpy,PIL"),
             ("voice_python","import torch,soundfile,qwen_tts; from huggingface_hub import snapshot_download; snapshot_download('"+produce.MODEL+"',revision='"+c["tts_revision"]+"',local_files_only=True); assert torch.cuda.is_available()"),
             ("asr_python","import faster_whisper; from huggingface_hub import snapshot_download; snapshot_download('"+asr.MODEL+"',revision='"+c["asr_revision"]+"',local_files_only=True)"),
             ("music_python","import torch,fcntl; assert torch.cuda.is_available()")]
     for k,script in checks:command([c[k],"-c",script],env)
+    command([c["godot"],"--version"],env)
+    command([c["ffmpeg"],"-version"],env)
+    command([c["ffprobe"],"-version"],env)
+    # Verify backend imports, profile and pinned on-disk checkpoint data before TTS.
+    music_check="import sys,json; sys.path.insert(0,sys.argv[1]); import nightgrid_music_batch as b; p=sys.argv[2]; assert b.HOME.is_dir(); b.check_profile_ram(p); assert b.checkpoint_record(b.PROFILES[p],p)==json.load(open(sys.argv[3],encoding='utf-8')), 'checkpoint ledger mismatch'"
+    command([c["music_python"],"-c",music_check,str(runner.parent),c["music_profile"],str(Path(c["music_checkpoint"]).resolve())],env)
     return runner,env
 
 def video_only(c,clip,frames,w,h):
@@ -86,9 +93,11 @@ def assemble(c,work,rows,music,w,h):
     return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(energy/total),"publication_approved":False}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");p.add_argument("--preflight",action="store_true");a=p.parse_args()
     c=resolve_config(a.config);data=produce.episodes()[EPISODE]
     print(json.dumps({"mode":"landscape-pilot","shots":len(data["shots"]),"resolution":c["resolution"],"narration":"Qwen3-TTS","music":"existing ACE-Step","output":str(a.out),"launch":a.launch,"publication_approved":False},indent=2))
+    if a.preflight:
+        check_config(c);print("LOCAL_PREFLIGHT_PASS (no inference or rendering)");return
     if not a.launch:return
     if not a.idle_confirmed:raise ValueError("Confirm all other local GPU jobs are idle")
     runner,env=check_config(c)
@@ -131,10 +140,18 @@ def main():
         stage("asr-review","asr_python","asr.py",[EPISODE,vwork,"--revision",c["asr_revision"]])
         rows=[{"id":s["id"],"frames":produce.shot_frames(s,produce.duration(vwork/"audio"/(s["id"]+".wav")))} for s in data["shots"]]
         produce.write_json(work/"timing.json",rows)
+        w,h={"720p":(1280,720),"1080p":(1920,1080),"4k":(3840,2160)}[c["resolution"]]
+        scratch=max(2*1024**3,max(r["frames"] for r in rows)*w*h*4)
+        if shutil.disk_usage(work).free<scratch+10*1024**3:raise ValueError("Insufficient output scratch for largest shot plus music/asset reserve: "+str(scratch+10*1024**3))
         stage("ace-step-score","music_python","generate_score.py",[EPISODE,"--out",work/"music","--afterhours-tools",Path(c["afterhours_tools"]).resolve(),"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",Path(c["music_checkpoint"]).resolve(),"--profile",c["music_profile"],"--cue","frontier-suite","--takes","1","--launch"],True)
         music=work/"music"/EPISODE/"frontier-suite-take-01.wav"
         mr=studio.read(music.with_suffix(".json"))
-        if studio.digest(music)!=mr["sha256"] or score.inspect_audio(music,c["ffprobe"],c["ffmpeg"])<sum(r["frames"] for r in rows)/30:raise ValueError("Score checksum or duration failed")
+        if studio.digest(music)!=mr["sha256"]:raise ValueError("Score checksum failed")
+        required=sum(r["frames"] for r in rows)/30
+        if score.inspect_audio(music,c["ffprobe"],c["ffmpeg"])<required:
+            stage("ace-step-additional-score","music_python","generate_score.py",[EPISODE,"--out",work/"music","--afterhours-tools",Path(c["afterhours_tools"]).resolve(),"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",Path(c["music_checkpoint"]).resolve(),"--profile",c["music_profile"],"--cue","human-suite","--cue","somber-suite","--cue","reflection-suite","--takes","1","--launch"],True)
+            stage("continuous-score","gis_python","long_score.py",[EPISODE,"--takes",work/"music"/EPISODE,"--out",work/"music"/"master.wav","--seconds",str(required),"--assemble"])
+            music=work/"music"/"master.wav"
         stage("photographic-maps","gis_python","source_materials.py",["--out",work/"sourced","--download"])
         stage("woodland-geometry","gis_python","forest_candidates.py",["--out",work/"forest","--bark",work/"sourced"/"tree-bark"])
         stage("ambience","gis_python","sound_candidates.py",[EPISODE,"--out",work/"sounds","--seconds","45"])
@@ -156,15 +173,21 @@ def main():
         captions=[];offset=0;transcript=studio.read(vwork/"asr.json")
         for shot,row in zip(data["shots"],rows):
             cues=asr.cues(shot,transcript["shots"][shot["id"]],offset)
-            if not cues:cues=[(offset,offset+row["frames"]/30-.5,shot["text"])]
+            if not cues:
+                import textwrap
+                lines=textwrap.wrap(shot["text"],42);chunks=["\n".join(lines[i:i+2]) for i in range(0,len(lines),2)]
+                duration=produce.duration(vwork/"audio"/(shot["id"]+".wav"));cursor=offset;total=sum(map(len,chunks))
+                for chunk in chunks:
+                    end=cursor+duration*len(chunk)/total;cues.append((cursor,end,chunk));cursor=end
             for start,end,line in cues:captions.append(f"{len(captions)+1}\n{produce.timestamp(start)} --> {produce.timestamp(end)}\n{line}\n")
             offset+=row["frames"]/30
         (work/"captions.srt").write_text("\n".join(captions),encoding="utf-8")
+        (work/"description.txt").write_text(data["title"]+"\n\nLandscape integration pilot; not a complete historical reconstruction.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
         (work/"review.txt").write_text("UNAPPROVED LANDSCAPE PILOT. Modern survey with illustrative vegetation, not a battle reconstruction. Synthetic Qwen narration and original candidate ACE-Step music. Review historical evidence, pronunciation, score, source and model rights before any publication.",encoding="utf-8")
         command([c["ffmpeg"],"-v","error","-y","-ss",str(report["seconds"]*.45),"-i",work/"film.mp4","-frames:v","1","-q:v","2",work/"thumbnail.jpg"])
-        report.update(status="technical-pilot-pass",plan_sha256=studio.digest(work/"plan.json"),music_sha256=studio.digest(music),voice_sha256={r["id"]:studio.digest(vwork/"audio"/(r["id"]+".wav")) for r in rows},asr_sha256=studio.digest(vwork/"asr.json"),shots=rows,delivery_sha256={n:studio.digest(work/n) for n in ("captions.srt","review.txt","thumbnail.jpg")})
+        report.update(status="technical-pilot-pass",plan_sha256=studio.digest(work/"plan.json"),music_sha256=studio.digest(music),voice_sha256={r["id"]:studio.digest(vwork/"audio"/(r["id"]+".wav")) for r in rows},asr_sha256=studio.digest(vwork/"asr.json"),shots=rows,delivery_sha256={n:studio.digest(work/n) for n in ("captions.srt","review.txt","thumbnail.jpg","description.txt")})
         produce.write_json(work/"acceptance.json",report)
-        produce.write_json(completion,{"state":"complete-candidate","plan_sha256":studio.digest(work/"plan.json"),"files":{name:studio.digest(work/name) for name in ("film.mp4","captions.srt","thumbnail.jpg","review.txt","acceptance.json")},"publication_approved":False})
+        produce.write_json(completion,{"state":"complete-candidate","plan_sha256":studio.digest(work/"plan.json"),"files":{name:studio.digest(work/name) for name in ("film.mp4","captions.srt","thumbnail.jpg","review.txt","description.txt","acceptance.json")},"publication_approved":False})
         produce.write_json(work/"job-status.json",{"state":"complete-candidate","video":"film.mp4","publication_approved":False})
         log("passed","film",report=report);print("CANDIDATE FILM:",work/"film.mp4")
     except BaseException as e:
