@@ -9,11 +9,11 @@ def load(name):
 def validate_native(profile,native):
     if native.get("sky_shader")!="res://historical_overcast.gdshader" or native.get("sky_ambient") is not True:raise ValueError("Missing weather sky/radiance")
     for k,v in profile["render"].items():
-        if abs(native.get(k,-999)-v)>0.001:raise ValueError("Weather parameter differs: "+k)
+        if not isinstance(native.get(k),(float,int)) or not math.isfinite(native[k]) or abs(native[k]-v)>0.001:raise ValueError("Weather parameter differs: "+k)
     if abs(native.get("leaf_wetness",-1)-profile["render"]["wetness"])>.001:raise ValueError("Missing wet foliage")
     p=profile["render"];e=math.radians(p["solar_elevation"]);a=math.radians(p["solar_azimuth"])
     expected=[math.sin(a)*math.cos(e),math.sin(e),-math.cos(a)*math.cos(e)]
-    if len(native.get("sun_vector",[]))!=3 or any(abs(x-y)>.001 for x,y in zip(native["sun_vector"],expected)):raise ValueError("Solar orientation mismatch")
+    if len(native.get("sun_vector",[]))!=3 or any(not math.isfinite(x) or abs(x-y)>.001 for x,y in zip(native["sun_vector"],expected)):raise ValueError("Solar orientation mismatch")
 def compare(baseline,candidate,name,frames=24,width=3840,height=2160):
     b=studio.read(baseline/"acceptance.json");c=studio.read(candidate/"acceptance.json")
     for folder,r in ((baseline,b),(candidate,c)):

@@ -1,0 +1,6 @@
+# Historical atmosphere policy
+The Teutoburg account supports a wet and windy interpretation (Dio 56.20.3; 56.21.3). This is later literary testimony, not a weather log. The archaeological site and ancient surface are not identical to the modern survey. No exact event clock, weather values or wind bearing are asserted.
+
+`research/atmosphere.json` records sources, uncertainty and illustrative render controls. The overcast sky shader produces both the background and radiance used for ambient and reflective lighting; it has no TIME dependence, avoiding per-frame cubemap rebuilding. Direct sunlight is reduced and softened. Ground and leaves respond to the same wetness setting. Seasonal foliage changes are conservative; no late-autumn bare forest is asserted. The chosen solar orientation is representative, not a recovered time or an astronomical ephemeris.
+
+The matched 1080p CI workflow and independent 4K post-preview studies retain identical terrain, camera preset, scans and grove/plant inventory. Historical profiles cannot pass the ordinary production acceptance gate without independent review. Rainfall particles, wet garments, branch gusts, archaeological vegetation reconstruction and measured indirect-light isolation remain future work. Never label these as actual recovered weather. The primary narrated modern-survey excerpt remains unchanged.
