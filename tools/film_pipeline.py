@@ -82,6 +82,33 @@ def video_only(c,clip,frames,w,h):
     v=streams[0]
     if (v["codec_type"],v["codec_name"],v["width"],v["height"],v["avg_frame_rate"],int(v.get("nb_frames",0)))!=("video","h264",w,h,"30/1",frames):
         raise ValueError("Study render dimensions or frame count mismatch")
+def reusable_study(c,clip,key,frames,w,h):
+    """Validate media and all required evidence together; never reuse partial output."""
+    if not produce.valid(clip,key):return False
+    try:
+        video_only(c,clip,frames,w,h)
+        production_quality.verify(clip,frames,w,h)
+    except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
+        print("INVALID STUDY CACHE:",clip,str(exc),flush=True)
+        return False
+    return True
+
+def preserve_failed_study(work,study):
+    """Keep invalid or interrupted study evidence outside the active render namespace."""
+    if not study.exists():return None
+    study=study.resolve();work=work.resolve()
+    relative=study.relative_to(work)
+    if len(relative.parts)==1 and relative.parts[0]=="renderer-probe":label="renderer-probe"
+    elif len(relative.parts)==2 and relative.parts[0]=="studies":label="shot-"+studio.slug(relative.parts[1])
+    else:raise ValueError("Unexpected study recovery path")
+    archive=work/"recovery";archive.mkdir(exist_ok=True)
+    index=1
+    while (archive/(label+"-"+str(index).zfill(4))).exists():index+=1
+    dest=archive/(label+"-"+str(index).zfill(4))
+    study.rename(dest)
+    print("PRESERVED INVALID STUDY:",dest,flush=True)
+    return dest
+
 def exact_audio(c,voice,bed,out,frames):
     # 1600 PCM samples per 30-fps frame. Encode AAC only once in the final film.
     samples=frames*1600
@@ -179,7 +206,9 @@ def main():
         w,h=production_quality.RESOLUTIONS[c["resolution"]]
         visual_flags=["--enhanced"]
         probe_key=produce.fingerprint([plan,"local-renderer-probe-v2",studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
-        if not produce.valid(probe_clip,probe_key):
+        if not reusable_study(c,probe_clip,probe_key,24,w,h):
+            archived=preserve_failed_study(work,probe_dir)
+            if archived:log("preserved","native-renderer-probe",archive=str(archived.relative_to(work)))
             stage("native-renderer-probe","gis_python","survey_cinematic.py",["--source",survey/"raw","--out",probe_dir,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames","24","--width",str(w),"--height",str(h),"--view","2",*visual_flags],True)
             video_only(c,probe_clip,24,w,h)
             production_quality.verify(probe_clip,24,w,h)
@@ -209,7 +238,9 @@ def main():
         (work/"stems").mkdir(exist_ok=True)
         for i,r in enumerate(rows):
             dest=work/"studies"/r["id"];clip=dest/"survey-study.mp4";key=produce.fingerprint([plan,r,w,h,i,studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
-            if not produce.valid(clip,key):
+            if not reusable_study(c,clip,key,r["frames"],w,h):
+                archived=preserve_failed_study(work,dest)
+                if archived:log("preserved","godot-"+r["id"],archive=str(archived.relative_to(work)))
                 stage("godot-"+r["id"],"gis_python","survey_cinematic.py",["--source",survey/"raw","--out",dest,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames",str(r["frames"]),"--width",str(w),"--height",str(h),"--view",str(i),*visual_flags],True)
                 production_quality.verify(clip,r["frames"],w,h)
                 produce.seal(clip,key)
