@@ -7,6 +7,7 @@ def run(cmd,log):
     result=subprocess.run(list(map(str,cmd)),capture_output=True,text=True,timeout=240)
     with log.open("a",encoding="utf-8") as f:f.write(result.stdout+result.stderr)
     if result.returncode or any(s in result.stdout+result.stderr for s in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
+        print(result.stdout+result.stderr,flush=True)
         raise RuntimeError("Native survey study failed; inspect log")
     return result.stdout
 

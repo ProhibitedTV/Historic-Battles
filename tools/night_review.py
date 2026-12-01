@@ -4,7 +4,7 @@ from pathlib import Path
 import studio
 def pack(root):
     files=[]
-    for pattern in ("art/**/contact-*.jpg","art/**/concept.json","materials/**/material.json","materials/**/basecolor.png","materials/**/normal.png","materials/**/roughness.png","forest/forest.json","sounds/**/*.json","survey/render/*.png","survey/render/acceptance.json","survey/survey-stats.json","cast/**/cast-summary.json","storyboards/**/storyboard-ledger.json","night-plan.json"):
+    for pattern in ("art/**/contact-*.jpg","art/**/concept.json","materials/**/material.json","materials/**/basecolor.png","materials/**/normal.png","materials/**/roughness.png","forest/forest.json","sourced/**/material.json","sounds/**/*.json","survey/render/*.png","survey/render/acceptance.json","survey/survey-stats.json","cast/**/cast-summary.json","storyboards/**/storyboard-ledger.json","night-plan.json"):
         files.extend(p for p in root.glob(pattern) if p.is_file())
     paths=sorted(set(files))
     concepts=[p for p in paths if p.name=="concept.json"]

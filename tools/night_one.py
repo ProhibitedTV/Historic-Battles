@@ -29,8 +29,9 @@ def run(args):
     folder=studio.episode_folder(EPISODE);batch=spec(folder)
     if args.min_vram<6144:raise ValueError("First-look requires at least 6144 MiB free VRAM")
     if args.launch and not args.idle_confirmed:raise ValueError("Confirm other Anubis GPU jobs are idle")
+    if args.sourced and not args.survey:raise ValueError("Sourced materials require the survey lane for now")
     if args.survey and not args.godot:raise ValueError("Survey lane requires existing Godot executable")
-    print(json.dumps({"episode":EPISODE,"batch":batch["id"],"base_concepts":len(art.work_orders(folder)),"character_concepts":len(batch["character_ids"]),"survey":args.survey,"output":str(args.out),"launch":args.launch},indent=2))
+    print(json.dumps({"episode":EPISODE,"batch":batch["id"],"base_concepts":len(art.work_orders(folder)),"character_concepts":len(batch["character_ids"]),"survey":args.survey,"sourced":args.sourced,"output":str(args.out),"launch":args.launch},indent=2))
     if not args.launch:return
     import importlib.metadata as md
     for name in ("torch","diffusers","transformers","accelerate","safetensors","Pillow","huggingface-hub"):
@@ -65,7 +66,7 @@ def run(args):
     try:
         pin=find_sdxl(args.sdxl_revision)
         provenance={"episode":EPISODE,"batch":batch,"batch_sha256":studio.digest(folder/"art"/"first-look.json"),"sdxl_revision":pin,
-                    "revision":subprocess.check_output(["git","-C",str(studio.ROOT),"rev-parse","HEAD"],text=True).strip(),
+                    "survey":args.survey,"sourced":args.sourced,"revision":subprocess.check_output(["git","-C",str(studio.ROOT),"rev-parse","HEAD"],text=True).strip(),
                     "code_sha256":{name:studio.digest(studio.ROOT/"tools"/name) for name in ("art.py","character_orders.py","material_candidates.py","sound_candidates.py","forest_candidates.py","night_one.py")}}
         if (out/"night-plan.json").exists() and studio.read(out/"night-plan.json")!=provenance:
             raise ValueError("Night plan changed; use a new output root rather than overwriting candidates")
@@ -77,6 +78,8 @@ def run(args):
         stage("soil-material","material_candidates.py",[EPISODE,"--out",out/"materials","--size",batch["material_size"]])
         stage("forest-meshes","forest_candidates.py",["--out",out/"forest"])
         stage("ambience","sound_candidates.py",[EPISODE,"--out",out/"sounds","--seconds",batch["sound_seconds"]])
+        if args.sourced:
+            stage("sourced-ground","source_materials.py",["--out",out/"sourced","--asset","forest-ground","--download"])
         if args.survey:
             survey=out/"survey"
             # Official survey network acquisition is explicit and independent of model downloads.
@@ -88,7 +91,7 @@ def run(args):
                     if studio.digest(survey/"overview"/row["file"])!=row["sha256"]:raise ValueError("Cached survey mesh mismatch")
                 for row in record["source_records"]:
                     if studio.digest(survey/"raw"/row["filename"])!=row["sha256"]:raise ValueError("Cached survey source mismatch")
-            stage("survey-cinematic","survey_cinematic.py",["--source",survey/"raw","--out",survey/"render","--godot",args.godot,"--soil",out/"materials"/EPISODE/"soil","--forest",out/"forest"],True)
+            stage("survey-cinematic","survey_cinematic.py",["--source",survey/"raw","--out",survey/"render","--godot",args.godot,"--soil",(out/"sourced"/"forest-ground" if args.sourced else out/"materials"/EPISODE/"soil"),"--forest",out/"forest"],True)
         stage("base-concepts","art.py",["concepts",EPISODE,"--out",out/"art","--revision",pin],True)
         stage("base-contact-sheets","art.py",["sheets",EPISODE,"--out",out/"art"])
         stage("pilot-concepts","art.py",["concepts",EPISODE,"--cast-orders","--pilot","--out",out/"art","--revision",pin],True)
@@ -102,4 +105,4 @@ def run(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True)
     p.add_argument("--sdxl-revision");p.add_argument("--min-vram",type=int,default=6144);p.add_argument("--survey",action="store_true")
-    p.add_argument("--godot");p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");run(p.parse_args())
+    p.add_argument("--sourced",action="store_true");p.add_argument("--godot");p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");run(p.parse_args())

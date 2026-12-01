@@ -32,6 +32,7 @@ def acquire(out,key,fetch=urllib.request.urlopen):
                 if total>80*1024**2:raise ValueError("Archive budget exceeded")
                 dst.write(chunk)
         maps={"basecolor.png":"Color","normal.png":"NormalGL","roughness.png":"Roughness","height.png":"Displacement"}
+        dimensions={}
         with zipfile.ZipFile(archive) as z:
             names=z.infolist()
             for dest,suffix in maps.items():
@@ -39,9 +40,11 @@ def acquire(out,key,fetch=urllib.request.urlopen):
                 if len(found)!=1 or found[0].file_size>32*1024**2:raise ValueError("Missing or unexpected map "+suffix)
                 with z.open(found[0]) as source, (stage/dest).open("wb") as destfile:shutil.copyfileobj(source,destfile)
                 with Image.open(stage/dest) as im:
-                    if im.size!=(1024,1024):raise ValueError("Map resolution mismatch")
+                    if max(im.size)!=1024 or min(im.size)<128:raise ValueError("Unexpected map resolution: "+str(im.size))
+                    dimensions[dest]=list(im.size)
                     im.verify()
-        info={"status":"candidate","source":row,"url":url,"archive_sha256":studio.digest(archive),"size":1024,"files":{n:studio.digest(stage/n) for n in maps},"note":"CC0 photogrammetric material; modern surface, not an ancient reconstruction. OpenGL normal map."}
+        if len({tuple(v) for v in dimensions.values()})!=1:raise ValueError("Map dimensions disagree")
+        info={"dimensions":dimensions,"status":"candidate","source":row,"url":url,"archive_sha256":studio.digest(archive),"size":1024,"files":{n:studio.digest(stage/n) for n in maps},"note":"CC0 photogrammetric material; modern surface, not an ancient reconstruction. OpenGL normal map."}
         art.record(stage/"material.json",info)
         stage.rename(target)
     print(json.dumps(info),flush=True);return info
