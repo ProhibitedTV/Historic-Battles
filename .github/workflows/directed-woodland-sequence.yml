@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/directed_woodland_sequence.py'
       - 'tools/editorial_continuity.py'
+      - 'tools/survey_cinematic.py'
+      - 'engine/botanical_diversity.gd'
       - 'engine/survey_study.gd'
       - '.github/workflows/directed-woodland-sequence.yml'
   workflow_dispatch:
@@ -52,6 +54,9 @@ jobs:
       - name: Native establishing, full-body and human-detail shots
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sequence"
+          python tools/survey_cinematic.py --help > "$RUNNER_TEMP/sequence/survey-cli.txt"
+          grep -q -- --paced "$RUNNER_TEMP/sequence/survey-cli.txt"
           args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 60 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather overcast --paced)
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/sequence/studies/environment"
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --character "$RUNNER_TEMP/actor" --full-body --directed-continuity --out "$RUNNER_TEMP/sequence/studies/human-scale"
