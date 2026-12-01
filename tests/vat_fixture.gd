@@ -1,6 +1,7 @@
 extends Node3D
 ## Abstract animated panel benchmark, not a human scene or historical layout.
 var frame := 0
+var instance_total := 1024
 var started := 0
 var samples: Array[float] = []
 func _ready() -> void:
@@ -16,6 +17,11 @@ func _ready() -> void:
 	var transforms: Array[Transform3D] = []
 	for i in range(1024):
 		transforms.append(Transform3D(Basis.IDENTITY,Vector3((i%32-15.5)*0.7,0,-float(i/32)*0.7)))
+	# Synthetic offscreen panels exercise renderer culling without changing the picture.
+	if "--offscreen-panels" in OS.get_cmdline_user_args():
+		for i in range(512):
+			transforms.append(Transform3D(Basis.IDENTITY,Vector3(1000.0+float(i%32)*0.7,0,-float(i/32)*0.7)))
+	instance_total = transforms.size()
 	batch.authored_transforms = transforms
 	add_child(batch)
 	var cam := Camera3D.new()
@@ -41,4 +47,4 @@ func _process(_delta: float) -> void:
 		samples.append(float(Time.get_ticks_usec()-started)/1000.0)
 	started=Time.get_ticks_usec()
 	if frame==15:
-		print("VAT_FIXTURE_METRICS ",JSON.stringify({"instances":1024,"frame_samples":samples,"draw_calls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"video_memory_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"engine":Engine.get_version_info()["string"]}))
+		print("VAT_FIXTURE_METRICS ",JSON.stringify({"instances":instance_total,"frame_samples":samples,"rendered_primitives":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"rendered_objects":Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),"texture_memory_bytes":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED),"buffer_memory_bytes":Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED),"draw_calls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"video_memory_bytes":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),"engine":Engine.get_version_info()["string"]}))
