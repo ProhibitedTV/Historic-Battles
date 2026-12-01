@@ -1,7 +1,10 @@
 import sys,tempfile,unittest
 from pathlib import Path
-import numpy as np
+import importlib.util
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
+if not all(importlib.util.find_spec(name) for name in ("numpy","PIL")):
+    raise unittest.SkipTest("Dedicated native bark workflow installs numpy and Pillow")
+import numpy as np
 import species_bark as b,studio
 class SpeciesBarkTests(unittest.TestCase):
     def test_periodic_fields(self):

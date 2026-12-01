@@ -25,12 +25,25 @@ def fields(name,size=1024):
     x=np.arange(size)[None,:]/size;y=np.arange(size)[:,None]/size
     broad=noise(size,8,5,rng);fine=noise(size,79,67,rng);grain=noise(size,173,137,rng)
     if name=="oak":
-        warp=.052*(noise(size,5,9,rng)-.5)+.012*np.sin(y*np.pi*6)
-        phase=(x+warp)*np.pi*2*19
-        ridge=np.power(.5+.5*np.cos(phase),.45)
-        breaks=noise(size,24,13,rng)
-        fissure=np.power(.5+.5*np.cos(phase+np.pi),10)*(.55+.45*breaks)
-        height=np.clip(.44+.32*ridge-.34*fissure+.12*(broad-.5)+.07*(fine-.5)+.026*(grain-.5),0,1)
+        # Elongated irregular plates with interrupted vertical fissures.
+        # Periodic nearest/second-nearest cellular distance, not parallel sine grooves.
+        nx,ny=19,7
+        u=(x+.034*(noise(size,7,8,rng)-.5))*nx
+        v=(y+.052*(noise(size,6,9,rng)-.5))*ny
+        ix=np.floor(u).astype(int);iy=np.floor(v).astype(int)
+        offsets=rng.uniform(.13,.87,(ny,nx,2))
+        first=np.full((size,size),np.inf);second=first.copy()
+        for oy in (-1,0,1):
+            for ox in (-1,0,1):
+                gx=ix+ox;gy=iy+oy
+                off=offsets[gy%ny,gx%nx]
+                d=(u-gx-off[...,0])**2+(v-gy-off[...,1])**2
+                second=np.minimum(second,np.maximum(first,d));first=np.minimum(first,d)
+        edge=np.sqrt(second)-np.sqrt(first)
+        fissure=np.exp(-edge*14)
+        plate=np.clip(edge*3,0,1)
+        flake=noise(size,35,28,rng)
+        height=np.clip(.45+.27*plate-.37*fissure+.19*(broad-.5)+.12*(flake-.5)+.07*(fine-.5)+.035*(grain-.5),0,1)
         base=np.array([.36,.32,.27]);albedo=base[None,None,:]*(.72+.35*height+.18*broad)[...,None]
         rough=np.clip(.77+.13*(1-height)+.06*(fine-.5),.65,.97)
         relief=.014
