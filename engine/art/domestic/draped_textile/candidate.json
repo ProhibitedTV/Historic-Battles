@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "status": "illustrative-domestic-art-candidate",
+  "historical_approved": false,
+  "visual_approved": false,
+  "publication_approved": false,
+  "nominal_width_m": 0.28,
+  "nominal_length_m": 0.5708407044966674,
+  "thickness_m": 0.0018,
+  "lods": [
+    {
+      "lod": 0,
+      "vertices": 3770,
+      "triangles": 7536,
+      "volume_m3": 0.0002871758372695159,
+      "minimum_sampled_clearance_m": 0.0022091752732925074
+    },
+    {
+      "lod": 1,
+      "vertices": 990,
+      "triangles": 1976,
+      "volume_m3": 0.00028702223611900955,
+      "minimum_sampled_clearance_m": 0.0022038964718472664
+    },
+    {
+      "lod": 2,
+      "vertices": 272,
+      "triangles": 540,
+      "volume_m3": 0.0002865457252207529,
+      "minimum_sampled_clearance_m": 0.00263496419355036
+    }
+  ],
+  "material": "original procedural warp/weft, distance-filtered; no source scan",
+  "construction": "authored folded cloth over chest lid; no physical cloth simulation or measured archaeological reconstruction",
+  "native_review": "pending"
+}
