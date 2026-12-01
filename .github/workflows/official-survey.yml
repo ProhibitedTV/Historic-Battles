@@ -11,6 +11,7 @@ on:
       - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
       - 'engine/survey_study.gd'
+      - 'engine/woodland_detail.gd'
       - '.github/workflows/official-survey.yml'
 permissions:
   contents: read
@@ -53,6 +54,8 @@ jobs:
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/uhd-shot" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 12 --width 3840 --height 2160 --view 1
       - name: Native five-shot final film assembly
         run: xvfb-run -a python tools/native_film_fixture.py --source "$RUNNER_TEMP/official-survey/raw" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --out "$RUNNER_TEMP/official-survey/five-shot-fixture" --godot "$PWD/godot"
+      - name: Enhanced native woodland fidelity
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/enhanced" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 24 --width 1920 --height 1080 --view 2 --enhanced
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,102 @@
+extends Node3D
+## Illustrative original ground flora, stones and fallen leaves; no historical ecology claim.
+func material(color: Color, foliage: bool) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.94
+	if foliage:
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.backlight_enabled = true
+		mat.backlight = Color(0.12,0.19,0.05)
+	return mat
+
+func triangle(st: SurfaceTool, a: Vector3,b: Vector3,c: Vector3,color: Color) -> void:
+	for v in [a,b,c]:
+		st.set_color(color)
+		st.add_vertex(v)
+
+func fern() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in range(7):
+		var angle := float(j)*TAU/7.0
+		var along := Vector3(cos(angle),0,sin(angle))
+		var side := Vector3(-sin(angle),0,cos(angle))
+		for i in range(1,9):
+			var t := float(i)/9.0
+			var center := along*t*0.42+Vector3.UP*(0.08+sin(t*PI*0.8)*0.23)
+			var length := 0.085*sin(t*PI)+0.013
+			for sign_value in [-1.0,1.0]:
+				var tip := center+side*length*float(sign_value)+along*0.045
+				var col := Color(0.17+0.08*t,0.31+0.13*t,0.065)
+				triangle(st,center,tip,center+along*0.052,col)
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0,material(Color.WHITE,true))
+	return mesh
+
+func litter() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 121
+	for i in range(14):
+		var p := Vector3(rng.randf_range(-0.22,0.22),rng.randf_range(0.012,0.035),rng.randf_range(-0.22,0.22))
+		var angle := rng.randf_range(0,TAU)
+		var u := Vector3(cos(angle),0,sin(angle))*rng.randf_range(0.035,0.065)
+		var v := Vector3(-u.z,0,u.x)*0.5
+		var ridge := p+Vector3.UP*0.012
+		var col := Color(rng.randf_range(0.20,0.38),rng.randf_range(0.10,0.21),0.045)
+		triangle(st,p-u,p+v,ridge,col)
+		triangle(st,p+v,p+u,ridge,col)
+		triangle(st,p+u,p-v,ridge,col)
+		triangle(st,p-v,p-u,ridge,col)
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0,material(Color.WHITE,true))
+	return mesh
+
+func populate(surface: Node, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value+4021
+	var stone := SphereMesh.new()
+	stone.radius = 0.13
+	stone.height = 0.18
+	stone.radial_segments = 7
+	stone.rings = 4
+	stone.material = material(Color(0.28,0.27,0.23),false)
+	var prototypes: Array[Mesh] = [fern(),litter(),stone]
+	var quotas: Array[int] = [700,2300,450]
+	var totals: Array[int] = []
+	for kind in range(prototypes.size()):
+		var transforms: Array[Transform3D] = []
+		var colors: Array[Color] = []
+		for i in range(quotas[kind]*2):
+			if transforms.size() >= quotas[kind]: break
+			var x: float = surface.x0+rng.randf_range(0.03,0.97)*(surface.cols-1)
+			var z: float = surface.z0+rng.randf_range(0.03,0.97)*(surface.rows-1)
+			var h: float = surface.elevation_at(x,z)
+			var slope: float = surface.slope_at(x,z)
+			if not is_finite(h) or not is_finite(slope) or slope>25.0: continue
+			# Cluster rather than distribute flora evenly.
+			if kind==0 and sin(x*0.19)*cos(z*0.14)<-0.22: continue
+			var scale_value := rng.randf_range(0.55,1.5)
+			var basis := Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*scale_value)
+			transforms.append(Transform3D(basis,Vector3(x,h,z)))
+			var tone := rng.randf_range(0.75,1.0)
+			colors.append(Color(tone,tone,tone,1))
+		if transforms.is_empty(): continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = prototypes[kind]
+		mm.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			mm.set_instance_transform(i,transforms[i])
+			mm.set_instance_color(i,colors[i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		add_child(node)
+		totals.append(transforms.size())
+	print("WOODLAND_DETAIL_COUNTS ",JSON.stringify(totals))

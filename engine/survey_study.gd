@@ -10,6 +10,7 @@ extends Node3D
 @export var seed_value := 308
 @export var candidate_tree_count := 100
 @export var view_preset := 0
+@export var enhanced_woodland := false
 @onready var surface = $Surface
 @onready var camera: Camera3D = $Camera
 var elapsed := 0.0
@@ -48,6 +49,14 @@ func _ready() -> void:
 				material.roughness = 1.0
 				mesh.surface_set_material(0,material)
 				print("EXPLICIT_BARK_BOUND")
+			if enhanced_woodland and mesh.get_surface_count() == 2:
+				var foliage := StandardMaterial3D.new()
+				foliage.vertex_color_use_as_albedo = true
+				foliage.cull_mode = BaseMaterial3D.CULL_DISABLED
+				foliage.roughness = 0.85
+				foliage.backlight_enabled = true
+				foliage.backlight = Color(0.13,0.22,0.065)
+				mesh.surface_set_material(1,foliage)
 			reviewed_tree_meshes.append(mesh)
 			instance.free()
 	if not reviewed_tree_meshes.is_empty():
@@ -55,6 +64,10 @@ func _ready() -> void:
 			fail("Vegetation requires an explicit ecological mask")
 			return
 		scatter()
+		if enhanced_woodland:
+			var detail = preload("res://woodland_detail.gd").new()
+			add_child(detail)
+			detail.populate(surface,seed_value)
 	pose(0.0)
 
 func scatter() -> void:
@@ -89,7 +102,7 @@ func scatter() -> void:
 		tree.mesh = reviewed_tree_meshes[i%reviewed_tree_meshes.size()]
 		tree.position = Vector3(x,h,z)
 		tree.rotation.y = rng.randf_range(0,TAU)
-		tree.scale = Vector3.ONE*rng.randf_range(0.9,1.1)
+		tree.scale = Vector3.ONE*(rng.randf_range(0.65,1.45) if enhanced_woodland else rng.randf_range(0.9,1.1))
 		add_child(tree)
 		accepted.append(point)
 	print("SURVEY_TREE_INSTANCES ",accepted.size())
@@ -109,6 +122,8 @@ func pose(t: float) -> void:
 		fail("Camera exceeds surveyed coverage")
 		return
 	var clearance: float = [8.0,14.0,3.0,6.0,18.0][clampi(view_preset,0,4)]
+	if enhanced_woodland:
+		camera.fov = [48.0,42.0,55.0,38.0,46.0][clampi(view_preset,0,4)]
 	camera.position = Vector3(x,h+clearance,z)
 	camera.look_at(Vector3(tx,th+1.0,tz))
 	if elapsed == 0.0:
