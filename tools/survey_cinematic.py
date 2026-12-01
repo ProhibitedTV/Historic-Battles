@@ -361,7 +361,17 @@ far = 300.0
         import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
-        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=render_timeout(capture_count))
+        try:
+            stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=render_timeout(capture_count))
+        except (RuntimeError,subprocess.TimeoutExpired):
+            # Preserve real native failure imagery before TemporaryDirectory deletes it.
+            # These are diagnostic frames only, possibly warmup or incomplete scene.
+            partial=sorted(frames.glob("*.png"))
+            if partial:
+                shutil.copyfile(partial[0],out/"failed-capture-first.png")
+                shutil.copyfile(partial[-1],out/"failed-capture-last.png")
+                (out/"failed-capture.json").write_text(json.dumps({"status":"failed-native-capture","captured_png_count":len(partial),"expected_png_count":capture_count,"first":partial[0].name,"last":partial[-1].name,"visual_approved":False,"publication_approved":False},indent=2)+"\n")
+            raise
         import re
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
         if character_record:

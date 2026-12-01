@@ -52,10 +52,14 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 	var occupied: Array[Vector2]=[Vector2(hero.x,hero.z)]
 	for tier in range(2):
 		var asset: Dictionary=preload("res://vat_asset.gd").load_asset("res://population-"+TIERS[tier],true)
-		if asset.is_empty():return false
+		if asset.is_empty():
+			print("POPULATION_REJECTED asset ",TIERS[tier])
+			return false
 		var metadata: Dictionary=asset["metadata"]
 		var triangles: int=int(metadata["triangles"])
-		if triangles!=TRI_LIMITS[tier]:return false
+		if triangles!=TRI_LIMITS[tier]:
+			print("POPULATION_REJECTED triangles ",TIERS[tier])
+			return false
 		var mesh: Mesh=asset["mesh"]
 		var support = JSON.parse_string(FileAccess.get_file_as_string("res://population-"+TIERS[tier]+"/sole-support.json"))
 		if not support is Dictionary or support.get("stationary")!=true or int(support.get("samples",0))!=int(metadata["height"]):return false
@@ -67,31 +71,42 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 		var points: Array[Vector3]=[]
 		var max_root_error := 0.0
 		var tree_clearance := INF
-		for attempt in range(4000):
+		var rejects := {"terrain":0,"spacing":0,"tree":0,"framing":0,"sole":0}
+		for attempt in range(12000):
 			if transforms.size()==COUNTS[tier]:break
-			var depth := rng.randf_range(14.0,24.0) if tier==0 else rng.randf_range(36.0,60.0)
+			var depth := rng.randf_range(14.0,34.0) if tier==0 else rng.randf_range(36.0,65.0)
 			var sign_value := -1.0 if rng.randf()<.5 else 1.0
-			var lateral := depth*rng.randf_range(.18,.40)*sign_value
+			var lateral := depth*rng.randf_range(.12,.50)*sign_value
 			var pos := camera.global_position+forward*depth+right*lateral
 			var point := Vector2(pos.x,pos.z)
 			var h: float=surface.elevation_at(pos.x,pos.z)
 			var slope: float=surface.slope_at(pos.x,pos.z)
-			if not is_finite(h) or not is_finite(slope) or slope>12.0:continue
+			if not is_finite(h) or not is_finite(slope) or slope>12.0:
+				rejects["terrain"]+=1
+				continue
 			var clear := true
 			for prior in occupied:
 				if point.distance_to(prior)<1.5:
 					clear=false
 					break
-			if not clear:continue
+			if not clear:
+				rejects["spacing"]+=1
+				continue
 			var nearest := INF
 			for tree in trees:nearest=minf(nearest,point.distance_to(tree))
-			if nearest<2.0:continue
+			if nearest<2.0:
+				rejects["tree"]+=1
+				continue
 			pos.y=h
 			var size := coverage(camera,pos)
-			if size<(.06 if tier==0 else .025) or size>(.20 if tier==0 else .085):continue
+			if size<(.06 if tier==0 else .025) or size>(.20 if tier==0 else .085):
+				rejects["framing"]+=1
+				continue
 			var basis := Basis(Vector3.UP,rng.randf_range(-PI,PI))
 			var fit := fit_feet(surface,pos,basis,feet)
-			if fit.is_empty():continue
+			if fit.is_empty():
+				rejects["sole"]+=1
+				continue
 			var fitted_y: float=fit["root_y"]
 			var placement := Transform3D(basis,Vector3(pos.x,fitted_y,pos.z))
 			max_sole_gap=maxf(max_sole_gap,float(fit["gap"]))
@@ -101,6 +116,7 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 			occupied.append(point)
 			tree_clearance=minf(tree_clearance,nearest)
 			max_root_error=maxf(max_root_error,absf(placement.origin.y-fitted_y))
+		print("NATIVE_POPULATION_PLACEMENT ",JSON.stringify({"tier":TIERS[tier],"accepted":transforms.size(),"requested":COUNTS[tier],"rejects":rejects}))
 		if transforms.size()!=COUNTS[tier] or max_root_error>.001:return false
 		var batch = preload("res://spatial_vat_batch.gd").new()
 		batch.body_mesh=mesh
