@@ -80,49 +80,65 @@ def run(a):
             crowd.verify_foreground(local/"staged")
         rig=stage(out,scratch,"character-assets",key("character-assets"),build)
         staged=rig/"staged";v=rig/"ambient-vat"
+        errors={}
+        def attempt(name,action):
+            if fp.tracked_revision()!=revision:raise ValueError("Checkout changed before "+name)
+            try:
+                return action()
+            except Exception as exc:
+                errors[name]=str(exc)
+                produce.write_json(out/"stage-failures.json",errors)
+                print("OPTIONAL STAGE FAILED",name,str(exc),flush=True)
+                return None
         def portrait(local):
             preview.gpu_gate(c)
             survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged)
             quality.verify(local/"survey-study.mp4",36,3840,2160)
-        stage(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait)
-        for count in (1024,10000):
-            if count>a.max_count:break
-            def render(local):
-                preview.gpu_gate(c)
-                result=crowd.run(v,local,c["godot"],count,1920,1080,16.0,c["ffmpeg"],foreground=staged)
-                if result["repeated_candidate_meshes"]!=count:raise ValueError("Native crowd count mismatch")
-            target=stage(out,scratch,f"mixed-{count}",key(f"mixed-{count}",studio.digest(v/"vat.json")),render)
-            report=studio.read(target/"acceptance.json")
-            # Measured gate for the next experiment, not a production scene budget.
-            if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
-                print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
-        if a.max_count==38720:
-            def distant_build(local):
-                local.mkdir()
-                env=os.environ.copy()
-                for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
-                fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
-                if vat.verify(local/"distant-vat")["triangles"]>160:raise ValueError("Distant budget exceeded")
-            distant=stage(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
-            def distant_render(local,count):
-                preview.gpu_gate(c)
-                return crowd.run(distant,local,c["godot"],count,1920,1080,32.0,c["ffmpeg"],foreground=staged)
-            # Independently verify each representation before increasing population.
-            for count in (1024,10000,38720):
-                target=stage(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
-                report=studio.read(target/"acceptance.json")
-                if report["asset_triangle_inventory"]>count*160:raise ValueError("Distant budget witness mismatch")
-                if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
-                    print("Distant escalation withheld by measured headroom",flush=True);break
-        if a.lighting47:
+        portrait_path=attempt("woodland-portrait",lambda:stage(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait))
+        if a.lighting47 and portrait_path is not None:
             import cinematic47_review
             def lighting(local):
                 preview.gpu_gate(c)
-                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,character=staged,cinematic47=True)
-                cinematic47_review.verify(local,24,3840,2160,True)
-            stage(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting)
+                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged,cinematic47=True)
+                cinematic47_review.verify(local,36,3840,2160,True)
+                cinematic47_review.compare(portrait_path,local)
+            attempt("cinematic47-portrait",lambda:stage(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting))
+        elif a.lighting47:
+            errors["cinematic47-portrait"]="Baseline portrait unavailable"
+        def population():
+            for count in (1024,10000):
+                if count>a.max_count:break
+                def render(local):
+                    preview.gpu_gate(c)
+                    result=crowd.run(v,local,c["godot"],count,1920,1080,16.0,c["ffmpeg"],foreground=staged)
+                    if result["repeated_candidate_meshes"]!=count:raise ValueError("Native crowd count mismatch")
+                target=stage(out,scratch,f"mixed-{count}",key(f"mixed-{count}",studio.digest(v/"vat.json")),render)
+                report=studio.read(target/"acceptance.json")
+                # Measured gate for the next experiment, not a production scene budget.
+                if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                    print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
+            if a.max_count==38720:
+                def distant_build(local):
+                    local.mkdir()
+                    env=os.environ.copy()
+                    for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+                    fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
+                    if vat.verify(local/"distant-vat")["triangles"]>160:raise ValueError("Distant budget exceeded")
+                distant=stage(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
+                def distant_render(local,count):
+                    preview.gpu_gate(c)
+                    return crowd.run(distant,local,c["godot"],count,1920,1080,32.0,c["ffmpeg"],foreground=staged)
+                # Independently verify each representation before increasing population.
+                for count in (1024,10000,38720):
+                    target=stage(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
+                    report=studio.read(target/"acceptance.json")
+                    if report["asset_triangle_inventory"]>count*160:raise ValueError("Distant budget witness mismatch")
+                    if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                        print("Distant escalation withheld by measured headroom",flush=True);break
+        attempt("population",population)
+        produce.write_json(out/"stage-failures.json",errors)
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed during supplemental campaign")
-        produce.write_json(out/"complete.json",{"revision":revision,"stages":[p.name for p in out.iterdir() if p.is_dir() and (p/"stage-complete.json").exists()],"historical_approved":False,"publication_approved":False})
+        produce.write_json(out/"complete.json",{"revision":revision,"stages":[p.name for p in out.iterdir() if p.is_dir() and (p/"stage-complete.json").exists()],"historical_approved":False,"publication_approved":False,"optional_failures":errors,"state":"partial-candidate" if errors else "complete-candidate"})
     except BaseException as exc:
         if out.exists():produce.write_json(out/"failure.json",{"error":str(exc),"preview_preserved":True})
         raise
