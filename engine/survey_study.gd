@@ -15,6 +15,7 @@ extends Node3D
 @onready var camera: Camera3D = $Camera
 var elapsed := 0.0
 var seconds := 1.0
+var foliage_material: ShaderMaterial
 
 func _ready() -> void:
 	if not surface.load_surface():
@@ -50,13 +51,10 @@ func _ready() -> void:
 				mesh.surface_set_material(0,material)
 				print("EXPLICIT_BARK_BOUND")
 			if enhanced_woodland and mesh.get_surface_count() == 2:
-				var foliage := StandardMaterial3D.new()
-				foliage.vertex_color_use_as_albedo = true
-				foliage.cull_mode = BaseMaterial3D.CULL_DISABLED
-				foliage.roughness = 0.85
-				foliage.backlight_enabled = true
-				foliage.backlight = Color(0.13,0.22,0.065)
-				mesh.surface_set_material(1,foliage)
+				if foliage_material == null:
+					foliage_material = ShaderMaterial.new()
+					foliage_material.shader = preload("res://foliage_wind.gdshader")
+				mesh.surface_set_material(1,foliage_material)
 			reviewed_tree_meshes.append(mesh)
 			instance.free()
 	if not reviewed_tree_meshes.is_empty():
@@ -131,6 +129,8 @@ func pose(t: float) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if foliage_material != null:
+		foliage_material.set_shader_parameter("wind_seconds",elapsed)
 	pose(smoothstep(0.0,1.0,clampf(elapsed/seconds,0.0,1.0)))
 
 func fail(message: String) -> void:

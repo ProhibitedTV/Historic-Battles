@@ -12,6 +12,7 @@ on:
       - 'engine/survey_surface.gd'
       - 'engine/survey_study.gd'
       - 'engine/woodland_detail.gd'
+      - 'engine/foliage_wind.gdshader'
       - '.github/workflows/official-survey.yml'
 permissions:
   contents: read
