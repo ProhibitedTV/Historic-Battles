@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "gis_python": "/path/to/existing/gis-python",
+  "voice_python": "/path/to/existing/qwen-tts-python",
+  "music_python": "/path/to/existing/ace-step-python",
+  "asr_python": "/path/to/existing/asr-python",
+  "godot": "/path/to/existing/linux/godot",
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe",
+  "tts_revision": "REPLACE_WITH_EXACT_40_HEX",
+  "asr_revision": "REPLACE_WITH_EXACT_40_HEX",
+  "afterhours_tools": "/path/to/existing/NightGrid-Afterhours/tools/audio",
+  "music_home": "/path/to/existing/ACE-Step",
+  "music_checkpoint": "/path/to/existing/checkpoint.json",
+  "music_profile": "studio",
+  "resolution": "720p",
+  "min_vram": 6144
+}

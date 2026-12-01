@@ -1,0 +1,154 @@
+"""Single-command end-to-end narrated landscape pilot. Never claims historical or publication approval."""
+import argparse,datetime,json,math,os,re,shutil,subprocess,sys,wave
+from pathlib import Path
+import studio,produce,score,asr
+
+EPISODE="009-teutoburg-forest"
+TOOLS=studio.ROOT/"tools"
+def command(args,env=None):
+    print("RUN",*map(str,args),flush=True)
+    subprocess.run(list(map(str,args)),check=True,env=env)
+def resolve_config(path):
+    c=studio.read(path)
+    if c["schema"]!=1 or c["episode"]!=EPISODE:raise ValueError("Unsupported pilot configuration")
+    for key in ("gis_python","voice_python","music_python","asr_python","godot","ffmpeg","ffprobe"):
+        if not isinstance(c[key],str) or not c[key].strip():raise ValueError("Missing executable "+key)
+    for key in ("tts_revision","asr_revision"):
+        if not re.fullmatch("[a-f0-9]{40}",c[key]):raise ValueError("Exact cached revision required: "+key)
+    for key in ("afterhours_tools","music_home","music_checkpoint"):
+        if not isinstance(c[key],str) or not c[key].strip():raise ValueError("Missing existing path "+key)
+    if c["music_profile"] not in ("legacy","studio","studio-4b-cpu"):raise ValueError("Invalid music profile")
+    if c["resolution"] not in ("720p","1080p"):raise ValueError("Pilot supports 720p or 1080p")
+    if type(c["min_vram"]) is not int or c["min_vram"]<6144:raise ValueError("At least 6144 MiB free VRAM")
+    return c
+def check_config(c):
+    for k in ("gis_python","voice_python","music_python","asr_python","godot","ffmpeg","ffprobe"):
+        if not shutil.which(c[k]):raise ValueError("Executable missing: "+k+" "+c[k])
+    for k in ("afterhours_tools","music_home"):
+        if not Path(c[k]).is_dir():raise ValueError("Existing directory missing: "+k)
+    if not Path(c["music_checkpoint"]).is_file():raise ValueError("Existing checkpoint ledger missing")
+    runner=Path(c["afterhours_tools"])/"nightgrid_music_batch.py"
+    if not runner.is_file():raise ValueError("Missing existing Afterhours music runner")
+    if not shutil.which("nvidia-smi"):raise ValueError("Missing nvidia-smi")
+    env={**os.environ,"HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1"}
+    checks=[("gis_python","import rasterio,numpy,PIL"),
+            ("voice_python","import torch,soundfile,qwen_tts; from huggingface_hub import snapshot_download; snapshot_download('"+produce.MODEL+"',revision='"+c["tts_revision"]+"',local_files_only=True); assert torch.cuda.is_available()"),
+            ("asr_python","import faster_whisper; from huggingface_hub import snapshot_download; snapshot_download('"+asr.MODEL+"',revision='"+c["asr_revision"]+"',local_files_only=True)"),
+            ("music_python","import torch,fcntl; assert torch.cuda.is_available()")]
+    for k,script in checks:command([c[k],"-c",script],env)
+    return runner,env
+
+def video_only(c,clip,frames,w,h):
+    args=argparse.Namespace(ffprobe=c["ffprobe"])
+    streams=produce.probe(args,clip)["streams"]
+    if len(streams)!=1:raise ValueError("Expected video-only study")
+    v=streams[0]
+    if (v["codec_type"],v["codec_name"],v["width"],v["height"],v["avg_frame_rate"],int(v.get("nb_frames",0)))!=("video","h264",w,h,"30/1",frames):
+        raise ValueError("Study render dimensions or frame count mismatch")
+def exact_audio(c,voice,bed,out,frames):
+    # 1600 PCM samples per 30-fps frame. Encode AAC only once in the final film.
+    samples=frames*1600
+    command([c["ffmpeg"],"-nostdin","-v","error","-y","-i",voice,"-stream_loop","-1","-i",bed,
+        "-filter_complex",f"[0:a]aresample=48000,aformat=channel_layouts=mono,apad,atrim=end_sample={samples}[v];[1:a]aresample=48000,aformat=channel_layouts=mono,volume=0.12,atrim=end_sample={samples}[b];[v][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.9:level=false:latency=true,apad,atrim=end_sample={samples}[a]",
+        "-map","[a]","-c:a","pcm_s16le","-ar","48000","-ac","1",out])
+    with wave.open(str(out),"rb") as f:
+        if f.getnframes()!=samples or f.getframerate()!=48000 or f.getnchannels()!=1:raise ValueError("Exact PCM duration failed")
+
+def assemble(c,work,rows,music,w,h):
+    frames=sum(r["frames"] for r in rows);seconds=frames/30
+    if score.inspect_audio(music,c["ffprobe"],c["ffmpeg"])<seconds:raise ValueError("Generated score does not cover film; no silent fallback or automatic looping")
+    clips=work/"concat.txt"
+    clips.write_text("".join("file 'studies/"+r["id"]+"/survey-study.mp4'\n" for r in rows),encoding="utf-8")
+    voice=work/"foreground.wav"
+    with wave.open(str(voice),"wb") as dst:
+        dst.setparams((1,2,48000,0,"NONE","not compressed"))
+        for r in rows:
+            with wave.open(str(work/"stems"/(r["id"]+".wav")),"rb") as src:dst.writeframesraw(src.readframes(src.getnframes()))
+    dry=work/"foreground.tmp.mp4"
+    command([c["ffmpeg"],"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",clips,"-i",voice,"-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-ar","48000","-t",str(seconds),dry])
+    args=argparse.Namespace(ffprobe=c["ffprobe"])
+    produce.check_video(args,dry,frames,w,h)
+    tmp=work/"film.tmp.mp4";final=work/"film.mp4"
+    score.mix(dry,music,tmp,seconds,-32,c["ffmpeg"])
+    meta=produce.check_video(args,tmp,frames,w,h)
+    command([c["ffmpeg"],"-v","error","-xerror","-i",tmp,"-f","null","-"])
+    # Check the final mixed stream is not silent; human listening review remains mandatory.
+    import array
+    pcm=subprocess.check_output([c["ffmpeg"],"-v","error","-i",str(tmp),"-map","0:a","-ac","1","-ar","8000","-f","s16le","-"])
+    a=array.array("h");a.frombytes(pcm)
+    if not a or math.sqrt(sum(x*x for x in a)/len(a))<100:raise ValueError("Silent final mix")
+    tmp.replace(final);dry.unlink()
+    return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(sum(x*x for x in a)/len(a)),"publication_approved":False}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");a=p.parse_args()
+    c=resolve_config(a.config);data=produce.episodes()[EPISODE]
+    print(json.dumps({"mode":"landscape-pilot","shots":len(data["shots"]),"resolution":c["resolution"],"narration":"Qwen3-TTS","music":"existing ACE-Step","output":str(a.out),"launch":a.launch,"publication_approved":False},indent=2))
+    if not a.launch:return
+    if not a.idle_confirmed:raise ValueError("Confirm all other local GPU jobs are idle")
+    runner,env=check_config(c)
+    env["ANUBIS_MUSIC_HOME"]=str(Path(c["music_home"]).resolve())
+    env["PATH"]=str(Path(shutil.which(c["ffmpeg"])).parent)+os.pathsep+env["PATH"]
+    work=a.out.resolve()/"teutoburg-film-pilot-001";work.mkdir(parents=True,exist_ok=True)
+    if shutil.disk_usage(work).free<15*1024**3:raise ValueError("Require at least 15 GiB free on output volume")
+    lock=Path.home()/".historic-battles-anubis.lock"
+    fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
+    def log(event,stage,**extra):
+        with (work/"pipeline.jsonl").open("a",encoding="utf-8") as f:
+            f.write(json.dumps({"time":datetime.datetime.now(datetime.timezone.utc).isoformat(),"event":event,"stage":stage,**extra})+"\n");f.flush();os.fsync(f.fileno())
+    def stage(name,python,script,params,gpu=False):
+        log("start",name)
+        try:
+            if gpu:
+                free=subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True)
+                if int(free.splitlines()[0].strip())<c["min_vram"]:raise ValueError("Insufficient free VRAM")
+            command([c[python],TOOLS/script,*params],env)
+        except BaseException as e:log("failed",name,error=str(e));raise
+        log("passed",name)
+    try:
+        plan={"revision":subprocess.check_output(["git","-C",str(studio.ROOT),"rev-parse","HEAD"],text=True).strip(),"config":c,
+              "episode_sha256":studio.digest(studio.episode_folder(EPISODE)/"episode.json"),"score_brief_sha256":studio.digest(studio.episode_folder(EPISODE)/"audio"/"score.json"),
+              "runner_sha256":studio.digest(runner),"checkpoint_sha256":studio.digest(Path(c["music_checkpoint"]))}
+        if (work/"plan.json").exists() and studio.read(work/"plan.json")!=plan:raise ValueError("Existing pilot revision/configuration differs; preserve prior output")
+        produce.write_json(work/"plan.json",plan)
+        # Narration and ASR first, so actual frame count determines required footage and music length.
+        stage("qwen-narration","voice_python","produce.py",["voice",EPISODE,"--out",work/"voice","--revision",c["tts_revision"],"--ffmpeg",c["ffmpeg"]],True)
+        vwork=work/"voice"/EPISODE
+        stage("asr-review","asr_python","asr.py",[EPISODE,vwork,"--revision",c["asr_revision"]])
+        rows=[{"id":s["id"],"frames":produce.shot_frames(s,produce.duration(vwork/"audio"/(s["id"]+".wav")))} for s in data["shots"]]
+        produce.write_json(work/"timing.json",rows)
+        stage("ace-step-score","music_python","generate_score.py",[EPISODE,"--out",work/"music","--afterhours-tools",Path(c["afterhours_tools"]).resolve(),"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",Path(c["music_checkpoint"]).resolve(),"--profile",c["music_profile"],"--cue","frontier-suite","--takes","1","--launch"],True)
+        music=work/"music"/EPISODE/"frontier-suite-take-01.wav"
+        mr=studio.read(music.with_suffix(".json"))
+        if studio.digest(music)!=mr["sha256"] or score.inspect_audio(music,c["ffprobe"],c["ffmpeg"])<sum(r["frames"] for r in rows)/30:raise ValueError("Score checksum or duration failed")
+        stage("photographic-maps","gis_python","source_materials.py",["--out",work/"sourced","--download"])
+        stage("woodland-geometry","gis_python","forest_candidates.py",["--out",work/"forest","--bark",work/"sourced"/"tree-bark"])
+        stage("ambience","gis_python","sound_candidates.py",[EPISODE,"--out",work/"sounds","--seconds","45"])
+        survey=work/"survey"
+        if not (survey/"overview"/"terrain.json").exists():stage("survey","gis_python","official_survey_fixture.py",["--out",survey])
+        w,h=(1280,720) if c["resolution"]=="720p" else (1920,1080)
+        (work/"stems").mkdir(exist_ok=True)
+        for i,r in enumerate(rows):
+            dest=work/"studies"/r["id"];clip=dest/"survey-study.mp4";key=produce.fingerprint([plan,r,w,h,i,studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
+            if not produce.valid(clip,key):
+                stage("godot-"+r["id"],"gis_python","survey_cinematic.py",["--source",survey/"raw","--out",dest,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames",str(r["frames"]),"--width",str(w),"--height",str(h),"--view",str(i)],True)
+                produce.seal(clip,key)
+            video_only(c,clip,r["frames"],w,h)
+            r["video_sha256"]=studio.digest(clip)
+            exact_audio(c,vwork/"audio"/(r["id"]+".wav"),work/"sounds"/EPISODE/"woodland-wind.wav",work/"stems"/(r["id"]+".wav"),r["frames"])
+        report=assemble(c,work,rows,music,w,h)
+        captions=[];offset=0;transcript=studio.read(vwork/"asr.json")
+        for shot,row in zip(data["shots"],rows):
+            cues=asr.cues(shot,transcript["shots"][shot["id"]],offset)
+            if not cues:cues=[(offset,offset+row["frames"]/30-.5,shot["text"])]
+            for start,end,line in cues:captions.append(f"{len(captions)+1}\n{produce.timestamp(start)} --> {produce.timestamp(end)}\n{line}\n")
+            offset+=row["frames"]/30
+        (work/"captions.srt").write_text("\n".join(captions),encoding="utf-8")
+        (work/"review.txt").write_text("UNAPPROVED LANDSCAPE PILOT. Modern survey with illustrative vegetation, not a battle reconstruction. Synthetic Qwen narration and original candidate ACE-Step music. Review historical evidence, pronunciation, score, source and model rights before any publication.",encoding="utf-8")
+        command([c["ffmpeg"],"-v","error","-y","-ss",str(report["seconds"]*.45),"-i",work/"film.mp4","-frames:v","1","-q:v","2",work/"thumbnail.jpg"])
+        report.update(status="technical-pilot-pass",plan_sha256=studio.digest(work/"plan.json"),music_sha256=studio.digest(music),voice_sha256={r["id"]:studio.digest(vwork/"audio"/(r["id"]+".wav")) for r in rows},asr_sha256=studio.digest(vwork/"asr.json"),shots=rows,delivery_sha256={n:studio.digest(work/n) for n in ("captions.srt","review.txt","thumbnail.jpg")})
+        produce.write_json(work/"acceptance.json",report);log("passed","film",report=report);print("CANDIDATE FILM:",work/"film.mp4")
+    except BaseException as e:log("failed","pipeline",error=str(e));raise
+    finally:lock.unlink()
+
+if __name__=="__main__":main()

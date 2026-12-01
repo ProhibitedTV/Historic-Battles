@@ -1,0 +1,11 @@
+# Single-launch film pilot
+The new pipeline is a real end-to-end **candidate landscape film**, not the 26-shot completed historical reconstruction. It uses the five existing source-linked narration passages, native measured terrain with illustrative trees and photographed materials, original ACE-Step score candidate, and environmental ambience. No soldiers are depicted in this pilot. The existing cinematic asset/rights approval gates are unchanged for the full film.
+
+Use one OS/environment namespace for all configured executables (prefer the existing WSL music environment, with installed compatible Linux Godot and display; alternatively use a shared compatible native environment with fcntl). Copy config/film-pilot.example.json to a local file outside Git and replace paths and exact cached TTS/ASR revisions. Use existing ACE-Step checkout and checkpoint ledger; the runner is hashed. No model downloads or clones. Public survey and CC0 material downloads are explicit consequences of --launch. GIS Python needs rasterio/numpy/Pillow; Qwen and ACE-Step can use separate existing Python executables. Configure PATH for ffmpeg and ffprobe. Windows-only Godot and WSL paths cannot be mixed without an explicit bridge; no such bridge has been validated.
+
+Plan:
+`python tools/film_pipeline.py --config /path/to/local-config.json --out /mnt/z/Historic-Battles/Production`
+Launch manually once all GPU jobs are idle:
+`python tools/film_pipeline.py --config /path/to/local-config.json --out /mnt/z/Historic-Battles/Production --idle-confirmed --launch`
+
+Output: teutoburg-film-pilot-001/film.mp4, captions.srt, thumbnail.jpg, review.txt, acceptance.json, pipeline.jsonl and component evidence. Default 720p30; 1080p optional. Actual narration determines duration; one original 240s cue must cover it, no forced looping. A/V uses exact 48k PCM frames then one final mix, verifies H264/AAC frame counts and full decode. Reuse valid caches and same revision/configuration. No publication approval. Pilot GPU/model run has not been executed; native fixture tests only synthetic audio and visual data. The full historical film still needs reviewed actors, costumes, scenes, animations and extended narration. Do not confuse this pilot with a completed battle recreation.
