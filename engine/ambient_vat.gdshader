@@ -1,0 +1,28 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+uniform sampler2D position_data : filter_nearest, repeat_disable;
+uniform sampler2D normal_data : filter_nearest, repeat_disable;
+uniform int sample_count = 1;
+uniform int vertex_count = 1;
+uniform float sample_fps = 30.0;
+uniform float film_seconds = 0.0;
+uniform vec4 surface_color : source_color = vec4(0.56,0.38,0.23,1.0);
+varying float shade;
+void vertex() {
+    int index = clamp(int(floor(UV2.x * float(vertex_count))),0,vertex_count-1);
+    float sample_pos = mod(film_seconds * sample_fps * INSTANCE_CUSTOM.g + INSTANCE_CUSTOM.r * float(sample_count),float(sample_count));
+    int a = int(floor(sample_pos));
+    int b = (a+1)%sample_count;
+    float t = fract(sample_pos);
+    vec3 pa = texelFetch(position_data,ivec2(index,a),0).xyz;
+    vec3 pb = texelFetch(position_data,ivec2(index,b),0).xyz;
+    vec3 na = texelFetch(normal_data,ivec2(index,a),0).xyz;
+    vec3 nb = texelFetch(normal_data,ivec2(index,b),0).xyz;
+    VERTEX += mix(pa,pb,t);
+    NORMAL = normalize(mix(na,nb,t));
+    shade = mix(0.72,1.14,INSTANCE_CUSTOM.b);
+}
+void fragment() {
+    ALBEDO = surface_color.rgb*shade;
+    ROUGHNESS = 0.83;
+}

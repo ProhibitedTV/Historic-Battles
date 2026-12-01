@@ -1,0 +1,39 @@
+"""Native Forward+ VAT integration fixture using original abstract panels."""
+import argparse,json,math,re,shutil,subprocess,tempfile
+from pathlib import Path
+import vat,studio,produce,forward_fixture
+
+def run(out,godot):
+    out.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as temp:
+        root=Path(temp);project=root/"project"
+        shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
+        conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920","320").replace("1080","180"))
+        vertices=[[-.25,0,0],[.25,0,0],[-.25,.8,0],[.25,.8,0]]
+        frames=[]
+        for i in range(31):
+            angle=.65*math.sin(2*math.pi*i/30)
+            frames.append({"positions":[[x,y*math.cos(angle),y*math.sin(angle)] for x,y,z in vertices],"normals":[[0,-math.sin(angle),math.cos(angle)]]*4})
+        vat.bake({"vertices":vertices,"normals":[[0,0,1]]*4,"indices":[0,2,1,1,2,3],"fps":30,"frames":frames},project/"fixture-vat")
+        shutil.copy2(studio.ROOT/"tests"/"vat_fixture.gd",project/"fixture.gd")
+        (project/"fixture.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://fixture.gd" id="1"]\n[node name="Fixture" type="Node3D"]\nscript = ExtResource("1")\n')
+        frames_dir=root/"frames";frames_dir.mkdir()
+        result=subprocess.run([godot,"--path",str(project),"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution","320x180","--write-movie",str(frames_dir/"frame.png"),"--fixed-fps","30","--quit-after","16","res://fixture.tscn"],capture_output=True,text=True,timeout=240)
+        log=result.stdout+"\n"+result.stderr;(out/"native.log").write_text(log)
+        if result.returncode or any(x in log for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):raise ValueError("Native VAT fixture failed")
+        metric=re.search(r"VAT_FIXTURE_METRICS (\{[^\n]+\})",log);batch=re.search(r"NATIVE_AMBIENT_BATCH (\{[^\n]+\})",log)
+        if not metric or not batch:raise ValueError("Missing native witnesses")
+        m=json.loads(metric[1]);b=json.loads(batch[1])
+        paths=sorted(frames_dir.glob("frame*.png"))
+        if len(paths)!=16 or m["instances"]!=1024 or b["instances"]!=1024 or b["max_transform_error"]>0.001 or not b["custom_data"] or b["cpu_per_frame_transform_updates"]!=0:raise ValueError("Native fixture count mismatch")
+        def gray(path):
+            raw=subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-vf","scale=160:90","-f","rawvideo","-pix_fmt","gray","-"])
+            if len(raw)!=14400:raise ValueError("Invalid raster")
+            return raw
+        a=gray(paths[3]);z=gray(paths[-1]);delta=sum(abs(x-y) for x,y in zip(a,z))/len(a)
+        if delta<0.05 or max(a)-min(a)<8:raise ValueError("No visible animation")
+        for i in (3,15):shutil.copy2(paths[i],out/f"frame-{i}.png")
+        report={"status":"native-abstract-vat-fixture-pass","resolution":[320,180],"frames":16,"mean_pixel_delta":delta,"metrics":m,"batch":b,"native_rtx3060_verified":False,"publication_approved":False}
+        produce.write_json(out/"acceptance.json",report);print(json.dumps(report))
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);a=p.parse_args();run(a.out.resolve(),a.godot)
