@@ -75,7 +75,7 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         frames=p/"frames";frames.mkdir()
         stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log,timeout=900 if closeup else 240)
         if any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing native cloth witness")
-        if record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye binding")
+        if record.get("eyes") and ("CHARACTER_SOURCED_EYES_BOUND 1" not in stdout or "CHARACTER_EYE_SOURCE_ALPHA_BOUND 0.5" not in stdout):raise ValueError("Missing native source-alpha eye binding")
         if record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin maps")
         if record.get("hair_witness"):
             witnesses=[json.loads(l.split("CHARACTER_STRAND_HAIR_BOUND ",1)[1]) for l in stdout.splitlines() if "CHARACTER_STRAND_HAIR_BOUND " in l]
@@ -85,11 +85,31 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         first,a=forward_fixture.pixels(paths[0],"ffmpeg");last,b=forward_fixture.pixels(paths[-1],"ffmpeg")
         change=sum(abs(x-y) for x,y in zip(first,last))/len(first)
         if change<0.05:raise ValueError("No character movement in fixed camera")
+        pupil_review=None
+        if closeup:
+            from PIL import Image
+            import math
+            fit=record["eyes"]["source_witness"]["fit_survey"]
+            image=Image.open(paths[0]).convert("RGB")
+            pupil_review={}
+            # The fixed camera looks toward -Z with a 28 degree vertical FOV.
+            # A broad 48px square around the authored pupil projection admits
+            # small pose offsets but excludes most skin and background.
+            for side,row in fit["sockets"].items():
+                x,y,z=row["center_m"]
+                distance=.72+y
+                scale=height/(2*math.tan(math.radians(14))*distance)
+                cx=round(width/2+x*scale);cy=height//2
+                pixels=list(image.crop((cx-24,cy-24,cx+24,cy+24)).getdata())
+                dark=sum(max(rgb)<80 for rgb in pixels)
+                iris=sum(rr>gg*1.25 and rr>bb*1.3 and rr<165 and gg<100 and bb<85 for rr,gg,bb in pixels)
+                if dark<12 or iris<12:raise ValueError("No visible pupil/iris evidence: "+str((side,cx,cy,dark,iris)))
+                pupil_review[side]={"center_px":[cx,cy],"dark_pixels":dark,"brown_pixels":iris,"window_px":48}
         for name,path in (("first.png",paths[0]),("last.png",paths[-1])):shutil.copyfile(path,out/name)
         video=out/"character-study.mp4"
         survey_cinematic.run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-crf","17","-pix_fmt","yuv420p",video],log)
         result={"status":"native-character-study","frames":36,"resolution":[width,height],"closeup":closeup,"mean_pixel_delta":change,"first":a,"last":b,"source":record,"video_sha256":studio.digest(video),"historical_approved":False}
-    if closeup:result["fit_survey"]=record["eyes"]["source_witness"]["fit_survey"]
+    if closeup:result["fit_survey"]=record["eyes"]["source_witness"]["fit_survey"];result["pupil_review"]=pupil_review
     produce.write_json(out/"acceptance.json",result);print(json.dumps(result))
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--closeup",action="store_true");a=p.parse_args();main(a.source,a.out,a.godot,a.closeup)

@@ -40,7 +40,14 @@ func _ready() -> void:
 					return
 				var eye := StandardMaterial3D.new()
 				eye.albedo_texture=eye_texture
-				eye.roughness=0.24
+				# The exact source atlas includes an alpha-zero outer corneal shell.
+				# Opaque override previously hid the actual iris and pupil beneath it.
+				eye.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				eye.alpha_scissor_threshold=0.5
+				eye.cull_mode=BaseMaterial3D.CULL_DISABLED
+				eye.metallic_specular=0.3
+				eye.roughness=0.28
+				print("CHARACTER_EYE_SOURCE_ALPHA_BOUND ",eye.alpha_scissor_threshold)
 				eye.clearcoat_enabled=true
 				eye.clearcoat=0.25
 				eye.clearcoat_roughness=0.12
