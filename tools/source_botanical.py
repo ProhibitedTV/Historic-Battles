@@ -5,7 +5,7 @@ First intake records provider MD5 and local SHA-256; reuse requires exact record
 import argparse,hashlib,json,re,urllib.request,urllib.parse,tempfile
 from pathlib import Path,PurePosixPath
 import studio,produce
-ASSETS={"fern_02"}
+ASSETS={"fern_02","shrub_04","shrub_03","grass_medium_02"}
 MAX_TOTAL=64*1024**2
 def relative(name):
     p=PurePosixPath(name)
@@ -54,15 +54,24 @@ def validate_gltf(path,files):
 def verify(out):
     r=studio.read(out/"source.json")
     if r["asset"] not in ASSETS or r["license"]!="CC0-1.0" or r["publication_approved"] is not False:raise ValueError("Unexpected botanical source")
+    if studio.digest(out/"provider.json")!=r["metadata_sha256"]:raise ValueError("Provider metadata changed")
+    entry,expected=model_files(studio.read(out/"provider.json"))
+    if entry!=r["entry"] or set(expected)!=set(r["files"]):raise ValueError("Botanical inventory differs from provider")
     for name,row in r["files"].items():
         path=out/relative(name)
+        pin=expected[name]
+        if path.is_symlink() or any(p.is_symlink() for p in path.parents if p!=out and out in p.parents):raise ValueError("Symlink in botanical source")
+        if row["md5"]!=pin["md5"].lower() or row["size"]!=pin["size"] or row["url"]!=pin["url"] or hashlib.md5(path.read_bytes()).hexdigest()!=row["md5"]:raise ValueError("Provider pin mismatch")
         if studio.digest(path)!=row["sha256"] or path.stat().st_size!=row["size"]:raise ValueError("Changed botanical file: "+name)
     if studio.digest(out/"provider.json")!=r["metadata_sha256"]:raise ValueError("Provider metadata changed")
     if validate_gltf(out/relative(r["entry"]),r["files"])!=r["geometry"]:raise ValueError("Changed botanical geometry")
     return r
 def acquire(out,asset):
     if asset not in ASSETS:raise ValueError("Unreviewed botanical source ID")
-    if out.exists():return verify(out)
+    if out.exists():
+        r=verify(out)
+        if r["asset"]!=asset:raise ValueError("Existing source is a different botanical asset")
+        return r
     out.parent.mkdir(parents=True,exist_ok=True)
     metadata=json.loads(request("https://api.polyhaven.com/files/"+asset,2*1024**2))
     name,files=model_files(metadata)
