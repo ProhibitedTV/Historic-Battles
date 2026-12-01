@@ -8,7 +8,14 @@ import source_human,stage_character,vat,neutral_crowd_fixture as crowd
 import survey_cinematic as survey,production_quality as quality
 
 def inventory(folder):
-    return {p.relative_to(folder).as_posix():studio.digest(p) for p in sorted(folder.rglob("*")) if p.is_file() and p.name!="stage-complete.json"}
+    if folder.is_symlink():raise ValueError("Stage root is a symlink")
+    result={}
+    for p in sorted(folder.rglob("*")):
+        if p.is_symlink():raise ValueError("Symlink in stage inventory: "+str(p))
+        if p.is_file() and p!=folder/"stage-complete.json":
+            result[p.relative_to(folder).as_posix()]=studio.digest(p)
+        elif not p.is_dir() and not p.is_file():raise ValueError("Unexpected stage entry")
+    return result
 
 def completed(folder,key):
     receipt=folder/"stage-complete.json"
@@ -35,6 +42,7 @@ def stage(root,scratch,name,key,action,headroom=False):
     archive(dest,name+"-archive")
     local=scratch/name
     archive(local,name+"-local")
+    if headroom and (shutil.disk_usage(scratch).free<required or shutil.disk_usage(root).free<8*1024**3):raise ValueError("Recovery exhausted stage headroom: "+name)
     print("STAGE",name,flush=True)
     action(local)
     files=inventory(local)
@@ -64,7 +72,16 @@ def run(a):
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
-        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic,"diversity_path":str(a.diversity.resolve()) if a.diversity else None,"acquire_diversity":a.acquire_diversity}
+        soil=a.inputs/"sourced/forest-ground"
+        quality.require_scan(studio.read(soil/"material.json"),"Ground053")
+        for name,pin in studio.read(soil/"material.json")["files"].items():
+            if studio.digest(soil/name)!=pin:raise ValueError("Changed soil map")
+        forest_record=studio.read(a.forest/"forest.json")
+        quality.require_scan(forest_record["spec"]["bark"],"Bark001")
+        for row in forest_record["trees"]:
+            if studio.digest(a.forest/row["file"])!=row["sha256"]:raise ValueError("Changed tree asset")
+        if studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif")!=survey.PIN:raise ValueError("Changed survey tile")
+        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"soil":studio.digest(soil/"material.json"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic,"diversity_path":str(a.diversity.resolve()) if a.diversity else None,"acquire_diversity":a.acquire_diversity}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)

@@ -22,3 +22,16 @@ class SupplementalCampaignTests(unittest.TestCase):
             def action(path):path.mkdir();(path/"asset.bin").write_bytes(b"new")
             s.stage(root,scratch,"one","key",action)
             self.assertEqual((root/"recovery/one-local-0001/failure.log").read_text(),"old")
+
+    def test_stage_inventory_rejects_symlink(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/"out";root.mkdir()
+            source=Path(d)/"source";source.write_bytes(b"immutable")
+            (root/"alias").symlink_to(source)
+            with self.assertRaises(ValueError):s.inventory(root)
+    def test_nested_receipt_is_inventoried(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            sub=root/"nested";sub.mkdir()
+            (sub/"stage-complete.json").write_bytes(b"nested proof")
+            self.assertIn("nested/stage-complete.json",s.inventory(root))

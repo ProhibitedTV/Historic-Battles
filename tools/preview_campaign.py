@@ -13,6 +13,9 @@ def main(a):
         if out==path or out in path.parents or path in out.parents or scratch==path or scratch in path.parents or path in scratch.parents:raise ValueError("Sources must stay separate")
     if out==scratch or out in scratch.parents or scratch in out.parents:raise ValueError("Separate archive and local scratch")
     window,files,brief=preview.sealed_audio(audio)
+    if studio.digest(src/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif")!=survey.PIN:raise ValueError("Changed survey tile")
+    quality.require_scan(studio.read(src/"sourced/forest-ground/material.json"),"Ground053")
+    quality.require_scan(studio.read(forest/"forest.json")["spec"]["bark"],"Bark001")
     for row in studio.read(forest/"forest.json")["trees"]:
         if studio.digest(forest/row["file"])!=row["sha256"]:raise ValueError("Changed tree candidate")
     for name,digest in studio.read(src/"sourced/forest-ground/material.json")["files"].items():
