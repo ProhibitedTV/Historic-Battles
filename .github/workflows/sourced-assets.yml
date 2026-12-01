@@ -35,9 +35,9 @@ jobs:
           python-version: '3.11'
       - run: python tools/source_human.py --out "$RUNNER_TEMP/human-core" --download
       - name: Install Blender for native rig conversion
-        run: sudo apt-get update && sudo apt-get install -y blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Convert and deform source anatomy
-        run: blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb"
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb"
       - name: Verify exported embedded skin
         run: |
           python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["skins"]>=1; print(r)' "$RUNNER_TEMP/human-core/candidate.glb"

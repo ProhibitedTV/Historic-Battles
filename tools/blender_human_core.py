@@ -91,6 +91,7 @@ def main():
     before=sample();bone.rotation_euler.z=.20;after=sample()
     moved=sum((x-y).length>.001 for x,y in zip(before,after))
     if moved<20:raise ValueError("No meaningful native skin deformation")
+    print("NATIVE_DEFORMATION_PASS",moved,"vertices; height",height,flush=True)
     bone.rotation_euler.z=0;bpy.context.view_layer.update()
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
