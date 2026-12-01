@@ -6,6 +6,7 @@ var frame := 0
 var last_tick := 0
 var samples: Array[float] = []
 var foreground_enabled := false
+var distant_enabled := false
 var foreground: Node3D
 var skeleton: Skeleton3D
 var camera: Camera3D
@@ -19,6 +20,7 @@ func _ready() -> void:
 	total = int(plan["count"])
 	cell_m = float(plan["cell_m"])
 	foreground_enabled = bool(plan.get("foreground",false))
+	distant_enabled = bool(plan.get("distant",false))
 	var asset := preload("res://vat_asset.gd").load_asset("res://fixture-vat")
 	if asset.is_empty():
 		push_error("Neutral human VAT asset did not load")
@@ -39,6 +41,7 @@ func _ready() -> void:
 		var z := (floorf(float(i)/float(columns))-float(columns-1)*0.5)*2.0
 		if foreground_enabled:
 			z -= float(columns-1)+35.0
+			if distant_enabled:z-=180.0
 		var jitter := Vector3(rng.randf_range(-0.15,0.15),0,rng.randf_range(-0.15,0.15))
 		transforms.append(Transform3D(Basis(Vector3.UP,rng.randf_range(-0.3,0.3)),Vector3(x,0,z)+jitter))
 	batch.authored_transforms = transforms

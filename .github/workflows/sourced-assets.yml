@@ -60,6 +60,8 @@ jobs:
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb" --animated
       - name: Manufacture separate animated cloth study
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/clothed.glb" --animated --clothed --vat-out "$RUNNER_TEMP/human-core/ambient-vat"
+      - name: Bake independent distant body and garment representation
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/distant.glb" --animated --clothed --vat-out "$RUNNER_TEMP/human-core/distant-vat" --vat-triangles 160
       - name: Verify exported embedded skin
         run: |
           python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["skins"]>=1 and r["animations"]>=1; print(r)' "$RUNNER_TEMP/human-core/candidate.glb"
@@ -89,6 +91,8 @@ jobs:
         run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/crowd-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 640 --height 360 --idle-confirmed
       - name: Native mixed skeletal foreground and animated background study
         run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/mixed-crowd-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
+      - name: Native distant representation sample
+        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/distant-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/distant-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
       - name: Acquire pinned environmental inputs for integrated portrait
         run: |
           python -m pip install numpy rasterio pillow

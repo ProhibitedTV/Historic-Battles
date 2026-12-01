@@ -175,8 +175,13 @@ def run(a):
     if forest_meta["spec"]["geometry_policy"]!="dense-twig-crown-v3":raise ValueError("Need current woodland candidate")
     for row in forest_meta["trees"]:
         if studio.digest(forest/row["file"])!=row["sha256"]:raise ValueError("Changed forest GLB")
-    if out in audio.parents or out==audio or audio in out.parents or out==src or src in out.parents or out==forest or forest in out.parents:raise ValueError("Output must not overlap source assets")
+    for dest in (out,scratch):
+        for source in (audio,src,forest):
+            if dest==source or dest in source.parents or source in dest.parents:raise ValueError("Destination must not overlap source assets")
     if not scratch.parent.is_dir() or not out.parent.is_dir():raise ValueError("Missing volume parent")
+    if not Path(c["godot"]).is_file() and not shutil.which(c["godot"]):raise ValueError("Godot executable missing")
+    for name in ("ffmpeg","ffprobe"):
+        if not shutil.which(c[name]):raise ValueError("Missing executable: "+name)
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
