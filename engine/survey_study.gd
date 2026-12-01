@@ -4,6 +4,9 @@ extends Node3D
 @export var candidate_tree_scenes: Array[PackedScene] = []
 @export var allow_candidate_vegetation := false
 @export var placement_mask: Texture2D
+@export var alternate_bark_color: Texture2D
+@export var alternate_bark_normal: Texture2D
+@export var alternate_bark_roughness: Texture2D
 @export var bark_color: Texture2D
 @export var bark_normal: Texture2D
 @export var bark_roughness: Texture2D
@@ -19,6 +22,9 @@ var warmup_remaining := 0
 @export var study_actor_scene: PackedScene
 @export var study_cloth_texture: Texture2D
 @export var study_cloth_normal: Texture2D
+@export var study_skin_color: Texture2D
+@export var study_skin_normal: Texture2D
+@export var study_skin_roughness: Texture2D
 var study_actor: Node3D
 @onready var surface = $Surface
 @onready var camera: Camera3D = $Camera
@@ -59,6 +65,12 @@ func _ready() -> void:
 				material.roughness_texture = bark_roughness
 				material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				material.roughness = 1.0
+				if alternate_bark_color!=null and alternate_bark_normal!=null and alternate_bark_roughness!=null and reviewed_tree_meshes.size()%2==1:
+					material.albedo_texture=alternate_bark_color
+					material.normal_texture=alternate_bark_normal
+					material.roughness_texture=alternate_bark_roughness
+					material.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
+					print("NATIVE_ALTERNATE_BARK_BOUND ",reviewed_tree_meshes.size())
 				var palette: Array[Color]=[Color(0.69,0.61,0.49),Color(0.56,0.61,0.47),Color(0.87,0.83,0.72),Color(0.54,0.43,0.34),Color(0.69,0.71,0.60),Color(0.75,0.65,0.56)]
 				material.albedo_color=palette[reviewed_tree_meshes.size()%palette.size()]
 				bark_tints.append(material.albedo_color)
@@ -167,6 +179,9 @@ func place_study_actor() -> bool:
 		study_actor.actor_scene = study_actor_scene
 		study_actor.cloth_texture = study_cloth_texture
 		study_actor.cloth_normal = study_cloth_normal
+		study_actor.skin_color = study_skin_color
+		study_actor.skin_normal = study_skin_normal
+		study_actor.skin_roughness = study_skin_roughness
 		study_actor.warmup_remaining = render_warmup_frames
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)

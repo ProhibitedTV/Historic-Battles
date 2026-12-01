@@ -68,10 +68,10 @@ void RawMovieWriter::_write_end() {
 static RawMovieWriter *writer = nullptr;
 static void initialize(ModuleInitializationLevel level) {
     if (level != MODULE_INITIALIZATION_LEVEL_SERVERS) return;
-    GDREGISTER_CLASS(RawMovieWriter);
-    // Register only in an explicitly commissioned capture process, never in editor import.
+    // Neither class nor writer should register in an editor import process.
     const char *enabled = std::getenv("HB_RAW_CAPTURE_RUN");
     if (!enabled || enabled[0] != '1' || enabled[1] != '\0') return;
+    GDREGISTER_CLASS(RawMovieWriter);
     writer = memnew(RawMovieWriter);
     MovieWriter::add_writer(writer);
 }

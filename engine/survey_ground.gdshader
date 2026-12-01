@@ -8,6 +8,11 @@ uniform float macro_scale = 0.17;
 uniform float secondary_scale = 0.47;
 uniform float moss_strength = 0.72;
 uniform float microdetail_strength = 0.55;
+uniform bool photographic_litter = false;
+uniform sampler2D litter_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D litter_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D litter_roughness : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D litter_height : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec2 ground_world;
 
 float cell_hash(vec2 p) {
@@ -55,5 +60,14 @@ void fragment() {
     NORMAL_MAP=normalize(mix(NORMAL_MAP*2.0-1.0,fine_normal,micro*0.45))*0.5+0.5;
     ALBEDO*=mix(0.84,1.16,mix(0.5,fine_height,micro));
     ROUGHNESS=clamp(ROUGHNESS+micro*(texture(roughness_map,fine_uv).r-0.5)*0.18,0.52,1.0);
+    if (photographic_litter) {
+        // Broad patches rather than uniformly replacing the existing scan.
+        vec2 litter_uv=UV*0.67+vec2(0.31,0.19);
+        float litter_relief=texture(litter_height,litter_uv).r;
+        float coverage=smoothstep(0.25,0.78,value_noise(ground_world*0.31)+0.18*(litter_relief-0.5));
+        ALBEDO=mix(ALBEDO,texture(litter_color,litter_uv).rgb,coverage);
+        NORMAL_MAP=normalize(mix(NORMAL_MAP*2.0-1.0,texture(litter_normal,litter_uv).rgb*2.0-1.0,coverage))*0.5+0.5;
+        ROUGHNESS=mix(ROUGHNESS,texture(litter_roughness,litter_uv).r,coverage);
+    }
     METALLIC=0.0;
 }
