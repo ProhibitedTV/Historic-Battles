@@ -1,7 +1,7 @@
 """Resumable native 4K narrated landscape excerpt from sealed draft audio.
 Never claims final film, historical reconstruction, score approval or publication approval.
 """
-import argparse,math,os,re,shutil,subprocess,wave
+import argparse,array,math,os,re,shutil,subprocess,wave
 from pathlib import Path
 import film_pipeline as fp
 import picture_integrity,produce,production_quality as quality,render_finish,studio,survey_cinematic
@@ -103,7 +103,7 @@ def render_shots(c,src,forest,out,scratch,plan):
         needed=max(2*1024**3,(row["frames"]+render_finish.WARMUP)*WIDTH*HEIGHT*4)+1024**3
         if shutil.disk_usage(scratch).free<needed:raise ValueError("Insufficient local scratch for planned shot")
         print("RENDER",ident,row["frames"],"frames",flush=True)
-        survey_cinematic.main(src/"survey/raw",local,c["godot"],src/"sourced/forest-ground",forest,row["frames"],WIDTH,HEIGHT,row["view"],True)
+        survey_cinematic.main(src/"survey/raw",local,c["godot"],src/"sourced/forest-ground",forest,row["frames"],WIDTH,HEIGHT,row["view"],True,title=(ident=="preview-01"))
         fp.video_only(c,local/"survey-study.mp4",row["frames"],WIDTH,HEIGHT)
         quality.verify(local/"survey-study.mp4",row["frames"],WIDTH,HEIGHT)
         dest.mkdir(parents=True)
@@ -128,12 +128,36 @@ def mix(c,audio,out,window):
     with wave.open(str(master),"rb") as f:
         if (f.getnchannels(),f.getsampwidth(),f.getframerate())!=(2,2,RATE) or f.getnframes()<end:raise ValueError("Master PCM coverage mismatch")
     seconds=n/RATE
-    filters=(f"[1:a]atrim=start_sample={start}:end_sample={end},asetpts=PTS-STARTPTS,loudnorm=I=-32:TP=-9:LRA=7,aresample=48000,afade=t=in:d=0.8,afade=t=out:st={seconds-.8}:d=0.8[m];"
+    fade=min(.8,seconds/4)
+    filters=(f"[1:a]atrim=start_sample={start}:end_sample={end},asetpts=PTS-STARTPTS,loudnorm=I=-32:TP=-9:LRA=7,aresample=48000,afade=t=in:d={fade},afade=t=out:st={seconds-fade}:d={fade}[m];"
              "[0:a]pan=stereo|c0=c0|c1=c0,asplit=2[v][s];[m][s]sidechaincompress=threshold=0.045:ratio=3:attack=80:release=550[d];"
              f"[v][d]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false:latency=true,apad,atrim=end_sample={n}[a]")
     fp.command([c["ffmpeg"],"-nostdin","-v","error","-y","-i",out/"narration.wav","-i",master,"-filter_complex",filters,"-map","[a]","-c:a","pcm_s16le","-ar","48000",out/"mix.wav"])
     with wave.open(str(out/"mix.wav"),"rb") as f:
         if (f.getnchannels(),f.getsampwidth(),f.getframerate(),f.getnframes())!=(2,2,RATE,n):raise ValueError("Mix not frame exact")
+
+def mux_preview(c,out,rows,frames,width,height):
+    listing=out/"concat.txt";listing.write_text("".join("file 'studies/"+r["id"]+"/survey-study.mp4'\n" for r in rows),encoding="utf-8")
+    candidate=out/"preview.tmp.mp4"
+    fp.command([c["ffmpeg"],"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",listing,"-i",out/"mix.wav","-i",out/"captions.srt","-map","0:v:0","-map","1:a:0","-map","2:s:0","-c:v","copy","-c:a","aac","-b:a","192k","-c:s","mov_text","-metadata:s:s:0","language=eng","-metadata","title=Historic Battles | Teutoburg Forest: Landscape and Evidence","-disposition:s:0","default","-movflags","+faststart",candidate])
+    info=produce.check_video(argparse.Namespace(ffprobe=c["ffprobe"]),candidate,frames,width,height)
+    render_finish.verify_color(next(s for s in info["streams"] if s["codec_type"]=="video"))
+    if len([s for s in info["streams"] if s["codec_type"]=="subtitle" and s["codec_name"]=="mov_text"])!=1:raise ValueError("Embedded subtitles missing")
+    picture=picture_integrity.verify(candidate,out,rows,c["ffmpeg"])
+    # Decode embedded SRT rather than trusting only the stream inventory.
+    extracted=subprocess.check_output([c["ffmpeg"],"-nostdin","-v","error","-i",str(candidate),"-map","0:s:0","-f","srt","-"],text=True,encoding="utf-8")
+    def cue_rows(text):
+        return [tuple(b.splitlines()[1:]) for b in re.split(r"\n\s*\n",text.strip()) if b]
+    expected=cue_rows((out/"captions.srt").read_text(encoding="utf-8"))
+    actual=cue_rows(extracted)
+    if len(actual)!=len(expected):raise ValueError("Subtitle cue count changed")
+    for a,b in zip(actual,expected):
+        if a[1:]!=b[1:] or any(abs(millis(x)-millis(y))>2 for x,y in zip(a[0].split(" --> "),b[0].split(" --> "))):raise ValueError("Embedded subtitle timing or text changed")
+    with wave.open(str(out/"mix.wav"),"rb") as f:
+        pcm=array.array("h",f.readframes(f.getnframes()))
+    if not pcm or math.sqrt(sum(v*v for v in pcm)/len(pcm))<100:raise ValueError("Silent PCM mix")
+    fp.command([c["ffmpeg"],"-nostdin","-v","error","-xerror","-i",candidate,"-map","0:v:0","-map","0:a:0","-f","null","-"])
+    return candidate,picture
 
 def run(a):
     c=studio.read(a.config);audio=a.audio.resolve();src=a.inputs.resolve();forest=a.forest.resolve();out=a.out.resolve();scratch=a.scratch.resolve()
@@ -147,6 +171,7 @@ def run(a):
     if forest_meta["spec"]["geometry_policy"]!="dense-twig-crown-v3":raise ValueError("Need current woodland candidate")
     for row in forest_meta["trees"]:
         if studio.digest(forest/row["file"])!=row["sha256"]:raise ValueError("Changed forest GLB")
+    if out in audio.parents or out==audio or audio in out.parents or out==src or src in out.parents or out==forest or forest in out.parents:raise ValueError("Output must not overlap source assets")
     if not scratch.parent.is_dir() or not out.parent.is_dir():raise ValueError("Missing volume parent")
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
@@ -156,7 +181,8 @@ def run(a):
             max_frames=studio.read(plan_path)["max_frames"]
         else:
             available=shutil.disk_usage(scratch.parent).free
-            max_frames=min(180,(available-2*1024**3)//(WIDTH*HEIGHT*4)-render_finish.WARMUP)
+            max_frames=min(180,(available-3*1024**3)//(WIDTH*HEIGHT*4)-render_finish.WARMUP)
+            if max_frames<12:raise ValueError("Insufficient local scratch even for minimum native shot")
         rows=shot_plan(window["frames"],max_frames)
         plan={"revision":revision,"visual_policy":quality.POLICY,"window":window,"shots":rows,"max_frames":max_frames,"audio_files":audio_files,"audio_brief_sha256":old_brief,"forest_sha256":studio.digest(forest/"forest.json"),"soil_sha256":studio.digest(src/"sourced/forest-ground/material.json"),"terrain_sha256":studio.digest(src/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"resolution":[WIDTH,HEIGHT],"audio_historical_approved":False,"publication_approved":False}
         if plan_path.exists():
@@ -167,22 +193,19 @@ def run(a):
         scratch.mkdir(exist_ok=True)
         completion=out/"complete.json"
         if completion.exists():
-            for name,h in studio.read(completion)["files"].items():
+            complete=studio.read(completion)
+            if complete.get("plan_sha256")!=studio.digest(plan_path) or complete.get("state")!="complete-candidate":raise ValueError("Completed plan mismatch")
+            for name,h in complete["files"].items():
                 if studio.digest(out/name)!=h:raise ValueError("Completed delivery bytes changed")
             print("EXISTING PREVIEW:",out/"preview.mp4",flush=True);return
         render_finish.preflight(c["ffmpeg"])
+        print("PREVIEW PLAN",window["frames"],"frames",len(rows),"unique shots",flush=True)
         render_shots(c,src,forest,out,scratch,plan)
         produce.write_json(out/"job-status.json",{"state":"running","stage":"assembly","publication_approved":False})
         mix(c,audio,out,window)
         captions=excerpt_captions((audio/"editorial/draft-en.srt").read_text(encoding="utf-8"),window["start_frame"],window["end_frame_exclusive"])
         (out/"captions.srt").write_text(captions,encoding="utf-8")
-        listing=out/"concat.txt";listing.write_text("".join("file 'studies/"+r["id"]+"/survey-study.mp4'\n" for r in rows),encoding="utf-8")
-        candidate=out/"preview.tmp.mp4"
-        fp.command([c["ffmpeg"],"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",listing,"-i",out/"mix.wav","-i",out/"captions.srt","-map","0:v:0","-map","1:a:0","-map","2:s:0","-c:v","copy","-c:a","aac","-b:a","192k","-c:s","mov_text","-metadata:s:s:0","language=eng","-movflags","+faststart",candidate])
-        info=produce.check_video(argparse.Namespace(ffprobe=c["ffprobe"]),candidate,window["frames"],WIDTH,HEIGHT)
-        render_finish.verify_color(next(s for s in info["streams"] if s["codec_type"]=="video"))
-        if len([s for s in info["streams"] if s["codec_type"]=="subtitle" and s["codec_name"]=="mov_text"])!=1:raise ValueError("Embedded subtitles missing")
-        picture=picture_integrity.verify(candidate,out,rows,c["ffmpeg"])
+        candidate,picture=mux_preview(c,out,rows,window["frames"],WIDTH,HEIGHT)
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed during preview")
         candidate.replace(out/"preview.mp4")
         fp.command([c["ffmpeg"],"-nostdin","-v","error","-y","-ss",str(window["frames"]/60),"-i",out/"preview.mp4","-frames:v","1","-q:v","2",out/"thumbnail.jpg"])

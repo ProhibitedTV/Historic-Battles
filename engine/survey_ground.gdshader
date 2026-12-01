@@ -7,6 +7,7 @@ uniform sampler2D height_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float macro_scale = 0.17;
 uniform float secondary_scale = 0.47;
 uniform float moss_strength = 0.72;
+uniform float microdetail_strength = 0.55;
 varying vec2 ground_world;
 
 float cell_hash(vec2 p) {
@@ -46,5 +47,13 @@ void fragment() {
     ALBEDO=mix(ALBEDO,moss_pigment*mix(0.68,1.18,relief),moss);
     ROUGHNESS=mix(ROUGHNESS,0.94,moss);
     NORMAL_MAP_DEPTH=mix(0.9,1.15,moss);
+    // A third, fine-scale photographic layer; retain actual PBR maps.
+    vec2 fine_uv=UV*5.1+vec2(0.13,0.61);
+    float fine_height=texture(height_map,fine_uv).r;
+    vec3 fine_normal=texture(normal_map,fine_uv).rgb*2.0-1.0;
+    float micro=microdetail_strength*(1.0-moss*0.45);
+    NORMAL_MAP=normalize(mix(NORMAL_MAP*2.0-1.0,fine_normal,micro*0.45))*0.5+0.5;
+    ALBEDO*=mix(0.84,1.16,mix(0.5,fine_height,micro));
+    ROUGHNESS=clamp(ROUGHNESS+micro*(texture(roughness_map,fine_uv).r-0.5)*0.18,0.52,1.0);
     METALLIC=0.0;
 }

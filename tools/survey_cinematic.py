@@ -68,7 +68,7 @@ def stage_tree(source,dest,texture_dir):
     dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
     return True
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None):
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False):
     if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
     warmup=render_finish.WARMUP if enhanced and width>=1920 else 0
     capture_count=frames_count+warmup
@@ -84,6 +84,14 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
             with conf.open("a",encoding="utf-8") as f:f.write(render_finish.settings_text())
         # Technical crop inside the verified regional sample, no claim about historic events.
         record=terrain.build([path],project/"survey",2026,1,128,bounds=[438436,5804436,438565,5804565],acquisition=source/"acquisition.json")
+        context=None
+        if enhanced:
+            # One native 1 m grid: exact matching centre tile, eight surrounding tiles.
+            context=terrain.build([path],project/"context",2026,1,128,bounds=[438308,5804308,438693,5804693],local_origin=record["origin_easting_northing_height"],acquisition=source/"acquisition.json")
+            import numpy as np
+            inner=np.fromfile(project/"survey/heights.f32",dtype="<f4").reshape(129,129)
+            outer=np.fromfile(project/"context/heights.f32",dtype="<f4").reshape(385,385)
+            if not np.array_equal(inner,outer[128:257,128:257]):raise ValueError("Context centre differs from accepted survey")
         scenes=project/"scenes";scenes.mkdir()
         scene= '''[gd_scene load_steps=7 format=3]
 [ext_resource type="Script" path="res://survey_study.gd" id="1"]
@@ -129,6 +137,16 @@ far = 300.0
                 shutil.copyfile(soil/name,material_dir/name)
             scene=scene.replace("load_steps=7","load_steps=10").replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Texture2D" path="res://soil/basecolor.png" id="6"]\n[ext_resource type="Texture2D" path="res://soil/normal.png" id="7"]\n[ext_resource type="Texture2D" path="res://soil/roughness.png" id="8"]\n[sub_resource type="StandardMaterial3D" id="Ground"]').replace("albedo_color = Color(0.29,0.25,0.17,1)\nroughness = 0.92","albedo_color = Color(1,1,1,1)\nalbedo_texture = ExtResource(\"6\")\nroughness = 1.0\nroughness_texture = ExtResource(\"8\")\nroughness_texture_channel = 0\nnormal_enabled = true\nnormal_texture = ExtResource(\"7\")")
         if enhanced:
+            if context is None or len(context["tiles"])!=9:raise ValueError("Incomplete survey context")
+            refs=[];resources=[]
+            for i,tile in enumerate(context["tiles"]):
+                if tile["file"]=="tile-00128-00128.obj":continue
+                ident=str(110+i)
+                resources.append(f'[ext_resource type="ArrayMesh" path="res://context/{tile["file"]}" id="{ident}"]')
+                refs.append(f'ExtResource("{ident}")')
+            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="Ground"]',1)
+            scene=scene.replace('terrain_tiles = Array[Mesh]([ExtResource("5")])','terrain_tiles = Array[Mesh]([ExtResource("5"),'+",".join(refs)+'])')
+            scene=scene.replace('[node name="Environment" type="WorldEnvironment" parent="."]','[node name="ContextSurface" type="Node3D" parent="."]\nscript = ExtResource("3")\nmetadata_path = "res://context/terrain.json"\ngrid_path = "res://context/heights.f32"\n[node name="Environment" type="WorldEnvironment" parent="."]')
             if material_record is None:raise ValueError("Enhanced woodland requires complete soil maps")
             import re
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+2),scene,count=1)
@@ -188,6 +206,11 @@ far = 300.0
         if frames_count!=12 or width>=1920:
             scene+='\n[node name="StudyLabel" type="CanvasLayer" parent="."]\n[node name="Label" type="Label" parent="StudyLabel"]\noffset_left = 24.0\noffset_top = 20.0\ntext = "MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY"\ntheme_override_colors/font_shadow_color = Color(0,0,0,1)\ntheme_override_constants/shadow_offset_x = 2\ntheme_override_constants/shadow_offset_y = 2\ntheme_override_font_sizes/font_size = 18\n'
         if character_record:scene=scene.replace("MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY","ILLUSTRATIVE CHARACTER / WOODLAND ENGINEERING STUDY")
+        if title:
+            if not enhanced or width<1920:raise ValueError("Title requires native cinema footage")
+            scene+='\n[node name="DocumentaryTitle" type="Label" parent="StudyLabel"]\noffset_left = '+str(width*0.055)+'\noffset_top = '+str(height*0.71)+'\ntext = "HISTORIC BATTLES\\nTEUTOBURG FOREST\\nLandscape and evidence"\ntheme_override_colors/font_color = Color(0.96,0.93,0.84,1)\ntheme_override_colors/font_shadow_color = Color(0,0,0,0.92)\ntheme_override_constants/shadow_offset_x = 3\ntheme_override_constants/shadow_offset_y = 3\ntheme_override_font_sizes/font_size = '+str(round(height*0.026))+'\n'
+        if context:
+            scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+8),scene,count=1)
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
         # GLB editor thumbnails require real texture storage; the dummy headless renderer
@@ -209,13 +232,14 @@ far = 300.0
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
-        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None;layered_ground=None;foliage_bindings=[];deadwood=None;tree_batches=None;understory=None;bark_variation=None;woodland_light=None
+        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None;layered_ground=None;foliage_bindings=[];deadwood=None;tree_batches=None;understory=None;bark_variation=None;woodland_light=None;distant_forest=None
         if enhanced:
             def native_record(name):
                 match=re.search(name+r" (\{[^\n]+\})",stdout)
                 if not match:raise ValueError("Missing native witness: "+name)
                 return json.loads(match[1])
             understory=native_record("NATIVE_UNDERSTORY")
+            distant_forest=native_record("NATIVE_DISTANT_FOREST")
             bark_variation=native_record("NATIVE_BARK_VARIATION")
             woodland_light=native_record("NATIVE_WOODLAND_LIGHT")
             batch_witness=re.search(r"NATIVE_TREE_BATCHES (\{[^\n]+\})",stdout)
@@ -283,7 +307,8 @@ far = 300.0
             frame_audit.validate(image_audit,out/"survey-study.mp4",frames_count)
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
         shutil.copyfile(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light}
+        if context:shutil.copyfile(project/"context"/"terrain.json",out/"context-terrain.json")
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

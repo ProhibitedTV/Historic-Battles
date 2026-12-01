@@ -96,6 +96,17 @@ func _ready() -> void:
 				fail("Incomplete V4 understory")
 				return
 			print("NATIVE_UNDERSTORY ",JSON.stringify(organic))
+			var context = get_node_or_null("ContextSurface")
+			if context==null:
+				fail("Missing native distant survey")
+				return
+			var distant = preload("res://distant_woodland.gd").new()
+			add_child(distant)
+			var background: Dictionary=distant.populate(surface,context,reviewed_tree_meshes,seed_value)
+			if background.is_empty():
+				fail("Incomplete distant forest")
+				return
+			print("NATIVE_DISTANT_FOREST ",JSON.stringify(background))
 			var tints: Array=[]
 			for tint in bark_tints:tints.append([tint.r,tint.g,tint.b])
 			print("NATIVE_BARK_VARIATION ",JSON.stringify({"colors":tints,"shared_scan":true}))

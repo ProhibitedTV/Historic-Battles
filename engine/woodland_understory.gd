@@ -39,18 +39,18 @@ func prototype(kind: int,variant: int) -> ArrayMesh:
 			var along := Vector3(cos(angle),0,sin(angle))
 			var side := Vector3(-along.z,0,along.x)
 			var root := along*rng.randf_range(0.015,0.11)
-			var h := rng.randf_range(0.12,0.48)
+			var h: float = rng.randf_range(0.12,0.48)*[0.75,1.0,1.25][variant]
 			var end := root+along*rng.randf_range(0.10,0.26)+Vector3.UP*h*0.78
 			var mid := root.lerp(end,0.46)+Vector3.UP*h*0.19
-			var half_width := side*rng.randf_range(0.005,0.014)
+			var half_width: Vector3 = side*rng.randf_range(0.005,0.014)*[0.65,1.0,1.35][variant]
 			var tone := Color(rng.randf_range(0.12,0.27),rng.randf_range(0.20,0.35),rng.randf_range(0.035,0.09))
 			tri(st,root-half_width,root+half_width,mid+half_width*0.70,tone)
 			tri(st,root-half_width,mid+half_width*0.70,mid-half_width*0.70,tone)
 			tri(st,mid-half_width*0.70,mid+half_width*0.70,end,tone)
 	elif kind==1 or kind==2:
 		var tall := kind==2
-		var height := rng.randf_range(1.15,1.95) if tall else rng.randf_range(0.46,0.87)
-		var spread := height*(0.34 if tall else 0.75)
+		var height: float = (rng.randf_range(1.15,1.95) if tall else rng.randf_range(0.46,0.87))*[0.80,1.0,1.18][variant]
+		var spread: float = height*(0.34 if tall else 0.75)*[1.35,1.0,0.65][variant]
 		var brown := Color(0.19,0.12,0.065)
 		var top := Vector3(0.04,height,0.025)
 		stem(st,Vector3.ZERO,top,0.025 if tall else 0.014,brown)
@@ -67,9 +67,9 @@ func prototype(kind: int,variant: int) -> ArrayMesh:
 			for j in range(9):
 				var p := mid.lerp(b,float(j)/9.0)
 				var sign_value := -1.0 if j%2==0 else 1.0
-				var end := p+side*sign_value*rng.randf_range(0.075,0.14)+along*0.045+Vector3.UP*rng.randf_range(-0.025,0.05)
+				var end: Vector3 = p+side*sign_value*rng.randf_range(0.075,0.14)*[0.75,1.0,1.35][variant]+along*0.045+Vector3.UP*rng.randf_range(-0.025,0.05)
 				var tone := Color(rng.randf_range(0.08,0.20),rng.randf_range(0.19,0.34),rng.randf_range(0.035,0.085))
-				leaf(st,p,end,along*rng.randf_range(0.022,0.04),tone)
+				leaf(st,p,end,along*rng.randf_range(0.022,0.04)*[1.35,1.0,0.65][variant],tone)
 	else:
 		for i in range(28):
 			var angle := rng.randf_range(0.0,TAU)
