@@ -15,14 +15,14 @@ permissions:
 jobs:
   strand-hair:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
-      - run: python -m pip install pillow numpy
+      - run: python -m pip install pillow numpy rasterio
       - run: python tools/source_human.py --out "$RUNNER_TEMP/human-core" --download
       - run: python tools/source_eyes.py --out "$RUNNER_TEMP/human-eyes"
       - name: Build full-detail scalp-rooted strand geometry

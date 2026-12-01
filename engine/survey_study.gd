@@ -375,6 +375,17 @@ func pose(t: float) -> void:
 		var center := study_actor.position+Vector3(0,1.13,0)
 		camera.position = center+Vector3(0.28*sin(t*PI*0.5),0.15,2.8)
 		camera.look_at(center)
+		var eye_point := study_actor.position+Vector3(0,1.55,0)
+		var foot_point := study_actor.position+Vector3(0,0.02,0)
+		var head_uv := camera.unproject_position(eye_point)
+		var foot_uv := camera.unproject_position(foot_point)
+		var raster := get_viewport().get_visible_rect().size
+		var ground: float=surface.elevation_at(camera.position.x,camera.position.z)
+		if not is_finite(ground) or camera.position.y-ground<0.3:
+			fail("Portrait camera ground clearance violated")
+			return
+		if elapsed>=seconds-0.067:
+			print("NATIVE_PORTRAIT_COMPOSITION ",JSON.stringify({"camera_distance_m":camera.position.distance_to(center),"ground_clearance_m":camera.position.y-ground,"head_uv":[head_uv.x/raster.x,head_uv.y/raster.y],"foot_uv":[foot_uv.x/raster.x,foot_uv.y/raster.y],"physical":camera.attributes is CameraAttributesPhysical,"fov_deg":camera.fov}))
 		return
 	if enhanced_woodland:
 		pose_enhanced(t)

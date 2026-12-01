@@ -23,3 +23,17 @@ class ProductionDispatchTests(unittest.TestCase):
         for hour in (7,12,18):
             with self.assertRaises(ValueError):d.require_start(datetime.datetime(2026,12,1,hour,tzinfo=zone))
         for hour in (0,6,19,23):d.require_start(datetime.datetime(2026,12,1,hour,tzinfo=zone))
+
+    def test_replaced_lock_not_deleted(self):
+        with tempfile.TemporaryDirectory() as folder,patch.object(Path,"home",return_value=Path(folder)):
+            path=Path(folder)/".historic-battles-anubis.lock"
+            token=g.acquire()
+            replacement=Path(folder)/"foreign"
+            replacement.write_text("foreign")
+            replacement.replace(path)
+            try:
+                with self.assertRaises(RuntimeError):g.release(token)
+                self.assertEqual(path.read_text(),"foreign")
+            finally:
+                # Simulate an operator resolving the lost lease; never do this in production.
+                g._owner=None;g._depth=0;g._path=None;g._identity=None
