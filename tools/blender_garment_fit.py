@@ -15,4 +15,5 @@ def inspect(body,cloth,height):
         point,normal,_,distance=face.find_nearest(cv[i])
         if point is None:raise ValueError("Missing body surface")
         signed.append((cv[i]-point).dot(normal))
-    return {"neckline_triangles":len(ct),"sampled_vertices":len(ids),"intersection_pairs":len(face.overlap(shell)),"minimum_signed_offset_m":min(signed),"inward_samples":sum(x<-.001 for x in signed),"visual_approved":False}
+    pairs={(min(a,b),max(a,b)) for a,b in shell.overlap(shell) if a!=b and not set(ct[a]).intersection(ct[b])}
+    return {"nonadjacent_neckline_self_contact_pairs":len(pairs),"neckline_triangles":len(ct),"sampled_vertices":len(ids),"intersection_pairs":len(face.overlap(shell)),"minimum_signed_offset_m":min(signed),"inward_samples":sum(x<-.001 for x in signed),"visual_approved":False}

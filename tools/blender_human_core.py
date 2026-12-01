@@ -22,7 +22,7 @@ def parse_obj(path):
     if not faces:raise ValueError("No body faces in source; groups: "+str(sorted(groups)))
     return vertices,uvs,faces,groups
 
-def garment_shell(body,arm,height,relaxed=False,refine_neckline=False):
+def garment_shell(body,arm,height,relaxed=False,refine_neckline=False,repair_collar=False):
     """First fitted cloth engineering prototype, not a historically approved cut.
     Preserve source topology/weights at each selected vertex; validate correspondence in motion."""
     import numpy as np
@@ -84,6 +84,11 @@ def garment_shell(body,arm,height,relaxed=False,refine_neckline=False):
             if separation<.010:candidate+=n*(.010-separation)
             refined[index[i]]=candidate
         coords=refined
+    collar_repair=None
+    if repair_collar:
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        import blender_collar_repair
+        coords,collar_repair=blender_collar_repair.repair(mesh,selected,indices,index,coords,neckline,height)
     cloth_mesh=bpy.data.meshes.new("FittedClothStudy")
     cloth_mesh.from_pydata(coords,[],[[index[i] for i in p.vertices] for p in selected]);cloth_mesh.update()
     if cloth_mesh.validate():raise ValueError("Invalid garment shell")
@@ -114,10 +119,12 @@ def garment_shell(body,arm,height,relaxed=False,refine_neckline=False):
     tex=nodes.new("ShaderNodeTexImage");tex.image=image;tex.extension="REPEAT"
     mat.node_tree.links.new(tex.outputs["Color"],principled.inputs["Base Color"])
     cloth_mesh.materials.append(mat)
+    if collar_repair:cloth['collar_repair_json']=json.dumps(collar_repair)
     return cloth,indices
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--eyes",type=Path);p.add_argument("--strand-hair",action="store_true");p.add_argument("--relaxed-cloth",action="store_true");p.add_argument("--expressive-neutral",action="store_true");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--eyes",type=Path);p.add_argument("--strand-hair",action="store_true");p.add_argument("--relaxed-cloth",action="store_true");p.add_argument("--repair-collar",action="store_true");p.add_argument("--expressive-neutral",action="store_true");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    if a.repair_collar and not (a.strand_hair and a.relaxed_cloth and a.eyes and a.animated and not a.vat_out):p.error("Collar repair requires isolated full-detail animated sourced-eye candidate")
     if a.eyes and (not a.clothed or a.vat_out):p.error("Eyes require independent clothed full-detail candidate without VAT")
     if a.strand_hair and (not a.clothed or not a.animated or a.vat_out):p.error("Hair requires independent animated full-detail cloth candidate")
     if a.relaxed_cloth and not a.clothed:p.error("--relaxed-cloth requires --clothed")
@@ -178,7 +185,7 @@ def main():
         # Explicit normalize source influences, no nearest-bone invention.
         for name,w in rows:groups[name].add([mapping[index]],w/total,"REPLACE")
     body.parent=arm;mod=body.modifiers.new("Skin","ARMATURE");mod.object=arm
-    cloth,cloth_indices=garment_shell(body,arm,height,a.relaxed_cloth,a.strand_hair and a.relaxed_cloth) if a.clothed else (None,[])
+    cloth,cloth_indices=garment_shell(body,arm,height,a.relaxed_cloth,a.strand_hair and a.relaxed_cloth,a.repair_collar) if a.clothed else (None,[])
     bpy.context.view_layer.update()
     # Isolated, neutral deformation test; no claim of validated animation retargeting.
     candidates=[n for n in bones if n.startswith("upperarm") and n.endswith(".L")]
@@ -240,6 +247,9 @@ def main():
                 contact_rows[str(frame)]=blender_garment_fit.inspect(body.evaluated_get(deps).data,cloth.evaluated_get(deps).data,height)
             scene.frame_set(1);bpy.context.view_layer.update()
             cloth_witness["neckline_contact_survey"]=contact_rows
+            if a.repair_collar:
+                if any(row["intersection_pairs"]!=0 or row["inward_samples"]!=0 or row["minimum_signed_offset_m"]<.009 for row in contact_rows.values()):raise ValueError("Collar candidate regressed five-pose fit")
+                cloth_witness["collar_repair"]=json.loads(cloth["collar_repair_json"])
             print("NATIVE_NECKLINE_CONTACT",json.dumps(contact_rows),flush=True)
     eye_obj=None;eye_witness=None
     if a.eyes:
