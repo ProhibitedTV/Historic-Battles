@@ -1,0 +1,33 @@
+"""Mandatory production visual contract. Technical fixtures are not film deliveries."""
+from pathlib import Path
+import studio
+POLICY="cinema-v2-enhanced"
+RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
+MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
+def config(c):
+    if c.get("resolution") not in RESOLUTIONS:raise ValueError("Production requires native 1080p or 4K")
+    if "enhanced_woodland" in c and c["enhanced_woodland"] is not True:raise ValueError("Reduced woodland quality is not a production option")
+    if c.get("visual_policy",POLICY)!=POLICY:raise ValueError("Obsolete production visual policy")
+    c=dict(c);c.pop("enhanced_woodland",None);c["visual_policy"]=POLICY
+    return c
+
+def require_scan(record,asset):
+    if not isinstance(record,dict) or record.get("source",{}).get("asset")!=asset or record.get("source",{}).get("license")!="CC0-1.0":raise ValueError("Missing production scan: "+asset)
+    if set(record.get("files",{}))!=MAPS or record.get("size")!=1024:raise ValueError("Incomplete production PBR material: "+asset)
+    if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
+
+def validate(report,clip,frames,width,height):
+    if (width,height) not in RESOLUTIONS.values():raise ValueError("Technical resolution cannot be delivered")
+    if report.get("resolution")!=[width,height] or report.get("frames")!=frames or report.get("video_sha256")!=studio.digest(clip):raise ValueError("Native shot receipt does not match media")
+    if report.get("quality_profile")!="cinema" or report.get("enhanced_woodland") is not True:raise ValueError("Production requires enhanced native cinema profile")
+    if report.get("source_sha256")!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Unexpected surveyed terrain source")
+    require_scan(report.get("material_candidate"),"Ground053")
+    forest=report.get("forest_candidate") or {}
+    require_scan(forest.get("spec",{}).get("bark"),"Bark001")
+    variants=forest.get("trees",[])
+    if len(variants)<3 or report.get("explicit_bark_bound")!=len(variants):raise ValueError("All tree variants need photographic bark bindings")
+    if report.get("tree_instances",0)<150 or report.get("ground_detail_counts")!=[700,2300,450]:raise ValueError("Incomplete woodland detail budget")
+    return {"policy":POLICY,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
+
+def verify(clip,frames,width,height):
+    return validate(studio.read(clip.parent/"acceptance.json"),clip,frames,width,height)

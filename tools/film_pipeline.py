@@ -1,7 +1,7 @@
 """Single-command end-to-end narrated landscape pilot. Never claims historical or publication approval."""
 import argparse,datetime,json,math,os,re,shutil,subprocess,sys,wave
 from pathlib import Path
-import studio,produce,score,asr
+import studio,produce,score,asr,production_quality
 
 EPISODE="009-teutoburg-forest"
 TOOLS=studio.ROOT/"tools"
@@ -37,10 +37,8 @@ def resolve_config(path):
     for key in ("afterhours_tools","music_home","music_checkpoint"):
         if not isinstance(c[key],str) or not c[key].strip():raise ValueError("Missing existing path "+key)
     if c["music_profile"] not in ("legacy","studio","studio-4b-cpu"):raise ValueError("Invalid music profile")
-    if c["resolution"] not in ("720p","1080p","4k"):raise ValueError("Pilot supports 720p, 1080p or 4K")
     if type(c["min_vram"]) is not int or c["min_vram"]<6144:raise ValueError("At least 6144 MiB free VRAM")
-    if type(c.get("enhanced_woodland",False)) is not bool:raise ValueError("Invalid enhanced woodland setting")
-    return c
+    return production_quality.config(c)
 def check_config(c):
     for k in ("gis_python","voice_python","music_python","asr_python","godot","ffmpeg","ffprobe"):
         if not shutil.which(c[k]):raise ValueError("Executable missing: "+k+" "+c[k])
@@ -167,13 +165,16 @@ def main():
         if studio.digest(raw)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Survey source pin mismatch")
         # Prove the actual renderer, Windows/WSL bridge and imported assets before model inference.
         probe_dir=work/"renderer-probe";probe_clip=probe_dir/"survey-study.mp4"
-        visual_flags=["--enhanced"] if c.get("enhanced_woodland",False) else []
-        probe_key=produce.fingerprint([plan,"local-renderer-probe-v1",studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
+        w,h=production_quality.RESOLUTIONS[c["resolution"]]
+        visual_flags=["--enhanced"]
+        probe_key=produce.fingerprint([plan,"local-renderer-probe-v2",studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
         if not produce.valid(probe_clip,probe_key):
-            stage("native-renderer-probe","gis_python","survey_cinematic.py",["--source",survey/"raw","--out",probe_dir,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames","24","--width","1920","--height","1080","--view","2",*visual_flags],True)
-            video_only(c,probe_clip,24,1920,1080)
+            stage("native-renderer-probe","gis_python","survey_cinematic.py",["--source",survey/"raw","--out",probe_dir,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames","24","--width",str(w),"--height",str(h),"--view","2",*visual_flags],True)
+            video_only(c,probe_clip,24,w,h)
+            production_quality.verify(probe_clip,24,w,h)
             produce.seal(probe_clip,probe_key)
-        video_only(c,probe_clip,24,1920,1080)
+        video_only(c,probe_clip,24,w,h)
+        production_quality.verify(probe_clip,24,w,h)
         if a.render_probe_only:
             produce.write_json(work/"job-status.json",{"state":"renderer-probe-pass","video":"renderer-probe/survey-study.mp4","publication_approved":False})
             log("passed","renderer-probe-only");print("NATIVE RENDERER PROBE:",probe_clip);return
@@ -183,7 +184,6 @@ def main():
         stage("asr-review","asr_python","asr.py",[EPISODE,vwork,"--revision",c["asr_revision"]])
         rows=[{"id":s["id"],"frames":produce.shot_frames(s,produce.duration(vwork/"audio"/(s["id"]+".wav")))} for s in data["shots"]]
         produce.write_json(work/"timing.json",rows)
-        w,h={"720p":(1280,720),"1080p":(1920,1080),"4k":(3840,2160)}[c["resolution"]]
         scratch=max(2*1024**3,max(r["frames"] for r in rows)*w*h*4)
         if shutil.disk_usage(work).free<scratch+10*1024**3:raise ValueError("Insufficient output scratch for largest shot plus music/asset reserve: "+str(scratch+10*1024**3))
         stage("ace-step-score","music_python","generate_score.py",[EPISODE,"--out",work/"music","--afterhours-tools",Path(c["afterhours_tools"]).resolve(),"--runner-sha256",plan["runner_sha256"],"--checkpoint-record",Path(c["music_checkpoint"]).resolve(),"--profile",c["music_profile"],"--cue","frontier-suite","--takes","1","--launch"],True)
@@ -200,8 +200,10 @@ def main():
             dest=work/"studies"/r["id"];clip=dest/"survey-study.mp4";key=produce.fingerprint([plan,r,w,h,i,studio.digest(work/"forest"/"forest.json"),studio.digest(work/"sourced"/"forest-ground"/"material.json")])
             if not produce.valid(clip,key):
                 stage("godot-"+r["id"],"gis_python","survey_cinematic.py",["--source",survey/"raw","--out",dest,"--godot",c["godot"],"--soil",work/"sourced"/"forest-ground","--forest",work/"forest","--frames",str(r["frames"]),"--width",str(w),"--height",str(h),"--view",str(i),*visual_flags],True)
+                production_quality.verify(clip,r["frames"],w,h)
                 produce.seal(clip,key)
             video_only(c,clip,r["frames"],w,h)
+            r["visual_acceptance"]=production_quality.verify(clip,r["frames"],w,h)
             r["video_sha256"]=studio.digest(clip)
             exact_audio(c,vwork/"audio"/(r["id"]+".wav"),work/"sounds"/EPISODE/"woodland-wind.wav",work/"stems"/(r["id"]+".wav"),r["frames"])
         report=assemble(c,work,rows,music,w,h)
@@ -220,7 +222,7 @@ def main():
         (work/"description.txt").write_text(data["title"]+"\n\nLandscape integration pilot; not a complete historical reconstruction.\n\nSources:\n"+"\n".join(s["title"]+" — "+s["url"] for s in data["sources"]),encoding="utf-8")
         (work/"review.txt").write_text("UNAPPROVED LANDSCAPE PILOT. Modern survey with illustrative vegetation, not a battle reconstruction. Synthetic Qwen narration and original candidate ACE-Step music. Review historical evidence, pronunciation, score, source and model rights before any publication.",encoding="utf-8")
         command([c["ffmpeg"],"-v","error","-y","-ss",str(report["seconds"]*.45),"-i",work/"film.mp4","-frames:v","1","-q:v","2",work/"thumbnail.jpg"])
-        report.update(status="technical-pilot-pass",plan_sha256=studio.digest(work/"plan.json"),music_sha256=studio.digest(music),voice_sha256={r["id"]:studio.digest(vwork/"audio"/(r["id"]+".wav")) for r in rows},asr_sha256=studio.digest(vwork/"asr.json"),shots=rows,delivery_sha256={n:studio.digest(work/n) for n in ("captions.srt","review.txt","thumbnail.jpg","description.txt")})
+        report.update(status="technical-pilot-pass",visual_policy=production_quality.POLICY,plan_sha256=studio.digest(work/"plan.json"),music_sha256=studio.digest(music),voice_sha256={r["id"]:studio.digest(vwork/"audio"/(r["id"]+".wav")) for r in rows},asr_sha256=studio.digest(vwork/"asr.json"),shots=rows,delivery_sha256={n:studio.digest(work/n) for n in ("captions.srt","review.txt","thumbnail.jpg","description.txt")})
         produce.write_json(work/"acceptance.json",report)
         produce.write_json(completion,{"state":"complete-candidate","plan_sha256":studio.digest(work/"plan.json"),"files":{name:studio.digest(work/name) for name in ("film.mp4","captions.srt","thumbnail.jpg","review.txt","description.txt","acceptance.json")},"publication_approved":False})
         produce.write_json(work/"job-status.json",{"state":"complete-candidate","video":"film.mp4","publication_approved":False})

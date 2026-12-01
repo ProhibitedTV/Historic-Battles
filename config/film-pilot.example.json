@@ -14,6 +14,7 @@
   "music_home": "/path/to/existing/ACE-Step",
   "music_checkpoint": "/path/to/existing/checkpoint.json",
   "music_profile": "studio",
-  "resolution": "1080p",
-  "min_vram": 6144
+  "resolution": "4k",
+  "min_vram": 6144,
+  "visual_policy": "cinema-v2-enhanced"
 }
