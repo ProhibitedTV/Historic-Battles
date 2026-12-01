@@ -1,0 +1,25 @@
+name: Photographic surface acquisition
+on:
+  pull_request:
+    paths:
+      - 'tools/source_photo_scans.py'
+      - '.github/workflows/photo-scans.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install pillow
+      - run: |
+          python tools/source_photo_scans.py --asset forest_leaves_02 --out "$RUNNER_TEMP/scans/forest_leaves_02" --download
+          python tools/source_photo_scans.py --asset tree_bark_03 --out "$RUNNER_TEMP/scans/tree_bark_03" --download
+          python tools/source_photo_scans.py --asset forest_leaves_02 --out "$RUNNER_TEMP/scans/forest_leaves_02"
+          python tools/source_photo_scans.py --asset tree_bark_03 --out "$RUNNER_TEMP/scans/tree_bark_03"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photographic-surface-candidates
+          path: ${{ runner.temp }}/scans/
