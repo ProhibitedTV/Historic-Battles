@@ -39,9 +39,10 @@ func _ready() -> void:
 		env.tonemap_exposure = 1.0
 	if physical_landscape_sky:
 		env.volumetric_fog_albedo = Color(0.82,0.85,0.83)
-		env.volumetric_fog_ambient_inject = 0.28
-		env.volumetric_fog_anisotropy = 0.42
+		env.volumetric_fog_ambient_inject = 0.38
+		env.volumetric_fog_anisotropy = 0.33
 		env.tonemap_white = 4.0
+		env.ambient_light_energy = 1.15
 		env.tonemap_exposure = 1.0
 	environment = env
 	if physical_landscape_sky:

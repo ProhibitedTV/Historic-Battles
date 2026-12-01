@@ -23,7 +23,7 @@ func _ready() -> void:
 				get_tree().quit(1)
 				return
 			maps.append(uniform_name)
-		print("NATIVE_LAYERED_GROUND ",JSON.stringify({"shader":"survey_ground.gdshader","maps":maps,"macro_scale":layered.get_shader_parameter("macro_scale"),"secondary_scale":layered.get_shader_parameter("secondary_scale"),"tiles":terrain_tiles.size(),"geometry_displaced":false}))
+		print("NATIVE_LAYERED_GROUND ",JSON.stringify({"shader":"survey_ground.gdshader","maps":maps,"macro_scale":layered.get_shader_parameter("macro_scale"),"secondary_scale":layered.get_shader_parameter("secondary_scale"),"moss_strength":layered.get_shader_parameter("moss_strength"),"tiles":terrain_tiles.size(),"geometry_displaced":false}))
 	for tile in terrain_tiles:
 		if tile == null:
 			push_error("Missing terrain tile")

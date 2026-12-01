@@ -29,7 +29,10 @@ func log_mesh(length_m: float,radius: float,phase: float,bark: Material) -> Arra
 			var angle := TAU*float(j)/float(SIDES)
 			var r := radius*lerpf(1.0,0.72,t)*(1.0+0.065*sin(angle*5.0+phase)+0.04*cos(angle*3.0+t*4.0))
 			var bend := sin(t*PI)*radius*0.16
-			row.append(Vector3(cos(angle)*r+bend,length_m*(t-0.5),sin(angle)*r))
+			var fracture := 0.0
+			if i==0 or i==RINGS-1:
+				fracture=radius*(0.32*sin(angle*3.0+phase)+0.21*cos(angle*7.0-phase)+0.15*sin(angle*11.0+phase))
+			row.append(Vector3(cos(angle)*r+bend,length_m*(t-0.5)+fracture,sin(angle)*r))
 		rings.append(row)
 	var sides := SurfaceTool.new()
 	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -51,20 +54,31 @@ func log_mesh(length_m: float,radius: float,phase: float,bark: Material) -> Arra
 	sides.generate_tangents()
 	var mesh := sides.commit()
 	mesh.surface_set_material(0,bark)
+	var min_span := INF
+	for end in [0,RINGS-1]:
+		var lo := INF
+		var hi := -INF
+		for vertex in rings[int(end)]:
+			lo=minf(lo,vertex.y)
+			hi=maxf(hi,vertex.y)
+		min_span=minf(min_span,hi-lo)
+	mesh.set_meta("fracture_span_m",min_span)
 	var cap := SurfaceTool.new()
 	cap.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for end in [0,RINGS-1]:
 		var row := rings[int(end)]
-		var center := Vector3(0,row[0].y,0)
+		var center := Vector3(0,length_m*(-0.5 if int(end)==0 else 0.5),0)
 		for band in range(6):
 			var inner := float(band)/6.0
 			var outer := float(band+1)/6.0
 			var tone := 0.82 if band%2==0 else 0.60
 			if band==5:tone=0.43
-			var color := Color(0.38,0.25,0.12)*tone
+			var color := Color(0.22,0.14,0.075)*tone
 			color.a = 1.0
 			for j in range(SIDES):
 				var k := (j+1)%SIDES
+				color=Color(0.22,0.14,0.075)*tone*(0.72+0.28*absf(sin(float(j)*2.4+phase)))
+				color.a=1.0
 				var points := [center.lerp(row[j],inner),center.lerp(row[j],outer),center.lerp(row[k],outer)]
 				if int(end)==0:points.reverse()
 				for point in points:
@@ -96,6 +110,7 @@ func populate(surface: Node,seed_value: int,color: Texture2D,normal: Texture2D,r
 	var length_min := INF
 	var length_max := 0.0
 	var samples := 0
+	var min_fracture := INF
 	for attempt in range(720):
 		if accepted.size()>=COUNT:break
 		var x: float = surface.x0+rng.randf_range(0.06,0.94)*(surface.cols-1)
@@ -144,6 +159,7 @@ func populate(surface: Node,seed_value: int,color: Texture2D,normal: Texture2D,r
 		if low< -0.12 or high>0.06 or not is_finite(low) or not is_finite(high):continue
 		var instance := MeshInstance3D.new()
 		instance.mesh = log_mesh(length_m,radius,rng.randf_range(0,TAU),bark)
+		min_fracture=minf(min_fracture,float(instance.mesh.get_meta("fracture_span_m",0.0)))
 		instance.transform = transform
 		add_child(instance)
 		accepted.append(center)
@@ -153,5 +169,5 @@ func populate(surface: Node,seed_value: int,color: Texture2D,normal: Texture2D,r
 		length_max = maxf(length_max,length_m)
 		samples += 13
 	if accepted.size()!=COUNT:return false
-	print("NATIVE_DEADWOOD ",JSON.stringify({"count":accepted.size(),"support_samples":samples,"min_underside_gap_m":minimum,"max_underside_gap_m":maximum,"min_length_m":length_min,"max_length_m":length_max,"bark_maps":3,"end_grain_surfaces":accepted.size()}))
+	print("NATIVE_DEADWOOD ",JSON.stringify({"count":accepted.size(),"support_samples":samples,"min_underside_gap_m":minimum,"max_underside_gap_m":maximum,"min_length_m":length_min,"max_length_m":length_max,"bark_maps":3,"end_grain_surfaces":accepted.size(),"min_fracture_span_m":min_fracture}))
 	return true

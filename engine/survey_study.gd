@@ -22,6 +22,7 @@ var study_actor: Node3D
 var elapsed := 0.0
 var seconds := 1.0
 var foliage_material: ShaderMaterial
+var bark_tints: Array[Color] = []
 
 func _ready() -> void:
 	if not surface.load_surface():
@@ -55,6 +56,9 @@ func _ready() -> void:
 				material.roughness_texture = bark_roughness
 				material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				material.roughness = 1.0
+				var palette: Array[Color]=[Color(0.69,0.61,0.49),Color(0.56,0.61,0.47),Color(0.87,0.83,0.72),Color(0.54,0.43,0.34),Color(0.69,0.71,0.60),Color(0.75,0.65,0.56)]
+				material.albedo_color=palette[reviewed_tree_meshes.size()%palette.size()]
+				bark_tints.append(material.albedo_color)
 				mesh.surface_set_material(0,material)
 				print("EXPLICIT_BARK_BOUND")
 			if enhanced_woodland and mesh.get_surface_count() == 2:
@@ -85,6 +89,21 @@ func _ready() -> void:
 			var detail = preload("res://woodland_detail.gd").new()
 			add_child(detail)
 			detail.populate(surface,seed_value)
+			var understory = preload("res://woodland_understory.gd").new()
+			add_child(understory)
+			var organic: Dictionary=understory.populate(surface,seed_value)
+			if organic.is_empty():
+				fail("Incomplete V4 understory")
+				return
+			print("NATIVE_UNDERSTORY ",JSON.stringify(organic))
+			var tints: Array=[]
+			for tint in bark_tints:tints.append([tint.r,tint.g,tint.b])
+			print("NATIVE_BARK_VARIATION ",JSON.stringify({"colors":tints,"shared_scan":true}))
+			var sun := get_node_or_null("Sun") as DirectionalLight3D
+			if sun==null:
+				fail("Missing woodland light")
+				return
+			print("NATIVE_WOODLAND_LIGHT ",JSON.stringify({"sun_energy":sun.light_energy,"angular_distance_deg":sun.light_angular_distance}))
 			var deadwood = preload("res://deadwood.gd").new()
 			add_child(deadwood)
 			if not deadwood.populate(surface,seed_value,bark_color,bark_normal,bark_roughness):

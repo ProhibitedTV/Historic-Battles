@@ -6,6 +6,7 @@ uniform sampler2D roughness_map : filter_linear_mipmap_anisotropic, repeat_enabl
 uniform sampler2D height_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float macro_scale = 0.17;
 uniform float secondary_scale = 0.47;
+uniform float moss_strength = 0.72;
 varying vec2 ground_world;
 
 float cell_hash(vec2 p) {
@@ -36,5 +37,14 @@ void fragment() {
     NORMAL_MAP_DEPTH=0.9;
     ALBEDO=color*mix(0.82,1.10,patch)*mix(1.0,0.79,wetness*wetness)*mix(0.92,1.08,relief);
     ROUGHNESS=clamp(mix(texture(roughness_map,primary).r,texture(roughness_map,secondary).r,blend)-0.13*wetness*wetness,0.52,1.0);
+    // Dark damp soil and broken moss mats. Scale-separated organic noise
+    // changes material only; measured survey triangles and contact remain intact.
+    float clump=value_noise(ground_world*1.7)+0.35*value_noise(ground_world*5.8);
+    float mottling=value_noise(ground_world*19.0);
+    float moss=smoothstep(0.68,1.13,clump)*smoothstep(0.29,0.72,wetness)*moss_strength;
+    vec3 moss_pigment=mix(vec3(0.065,0.085,0.028),vec3(0.19,0.23,0.08),mottling);
+    ALBEDO=mix(ALBEDO,moss_pigment*mix(0.68,1.18,relief),moss);
+    ROUGHNESS=mix(ROUGHNESS,0.94,moss);
+    NORMAL_MAP_DEPTH=mix(0.9,1.15,moss);
     METALLIC=0.0;
 }
