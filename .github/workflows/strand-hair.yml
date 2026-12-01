@@ -36,6 +36,15 @@ jobs:
       - run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/hair-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
       - name: Native facial close-up inspection
         run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/face-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --closeup
+      - name: Full-quality integrated woodland portrait and matched physical illumination
+        run: |
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/portrait"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --cinematic47 --out "$RUNNER_TEMP/portrait-physical"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import cinematic47_review as c,production_quality as q;b,p=map(Path,sys.argv[1:]);q.verify(b/"survey-study.mp4",12,1920,1080);c.verify(p,12,1920,1080,True);c.compare(b,p)' "$RUNNER_TEMP/portrait" "$RUNNER_TEMP/portrait-physical"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -43,4 +52,6 @@ jobs:
           path: |
             ${{ runner.temp }}/human-core/hair.*
             ${{ runner.temp }}/hair-render/
+            ${{ runner.temp }}/portrait/
+            ${{ runner.temp }}/portrait-physical/
             ${{ runner.temp }}/face-render/

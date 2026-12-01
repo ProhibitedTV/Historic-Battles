@@ -90,6 +90,7 @@ def run(a):
         def commission(root,scratch,name,key,action):return stage(root,scratch,name,key,action,headroom=True)
         errors={}
         def attempt(name,action):
+            gpu_ownership.assert_owned()
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed before "+name)
             try:
                 return action()
@@ -154,6 +155,19 @@ def run(a):
                     grove_review.compare(reference,local)
                 return commission(out,scratch,"organic-grove-woodland",key("organic-grove-woodland"),candidate)
             attempt("organic-grove-woodland",grove_study)
+        if a.natural_groves and a.photographic and a.diversity:
+            def combined_woodland():
+                import source_botanical,source_photo_scans,combined_woodland_review
+                scans={n:source_photo_scans.verify(a.photographic/n,n) for n in sorted(source_photo_scans.ASSETS)}
+                plants={n:source_botanical.verify(a.diversity/n) for n in ("shrub_04","shrub_03","grass_medium_02")}
+                baseline=out/"photographic-baseline"
+                if not completed(baseline,key("photographic-baseline")):raise ValueError("Matched baseline unavailable")
+                def render(local):
+                    preview.gpu_gate(c)
+                    survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,photographic=a.photographic,diversity=a.diversity,natural_groves=True)
+                    combined_woodland_review.compare(baseline,local,scans,plants)
+                return commission(out,scratch,"combined-organic-woodland",key("combined-organic-woodland",[scans,plants]),render)
+            attempt("combined-organic-woodland",combined_woodland)
         def build(local):
             local.mkdir()
             env=os.environ.copy()
@@ -198,7 +212,7 @@ def run(a):
                         fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"eyes.glb","--animated","--clothed","--relaxed-cloth","--expressive-neutral","--eyes",a.eyes]+(["--strand-hair"] if a.strand_hair else []),local/"blender.log",env)
                         report=stage_character.split(local/"eyes.glb",local/"staged")
                         if report["eyes"]["sha256"]!=eye_source["files"]["brown_eye.png"]:raise ValueError("Eye texture differs from pinned source")
-                        if a.strand_hair and (report.get("hair_witness",{}).get("strands")!=9000 or report["hair_witness"]["triangles"]!=504000):raise ValueError("Missing validated full-detail hair inventory")
+                        if a.strand_hair and (report.get("hair_witness",{}).get("strands")!=9000 or report["hair_witness"]["triangles"]!=504000 or report.get("brow_witness",{}).get("fibers")!=640 or not report["eyes"]["source_witness"].get("fit_survey")):raise ValueError("Missing validated full-detail facial inventory")
                     rig_path=commission(out,scratch,"eye-character-assets",key("eye-character-assets",eye_source),build_eyes)
                     alternative=rig_path/"staged"
                     def eyes_portrait(local):

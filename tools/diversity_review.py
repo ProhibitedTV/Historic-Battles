@@ -12,7 +12,7 @@ def compare(baseline,candidate,sources,frames=24,width=3840,height=2160):
     if len(rows)!=3 or set(x["asset"] for x in rows)!=set(EXPECTED):raise ValueError("Missing botanical family")
     for row in rows:
         n,v,t=EXPECTED[row["asset"]]
-        if (row["instances"],row["variants"],row["triangles"])!=(n,v,t) or row["cell_m"]!=16 or not 0<row["batches"]<=n or not 0<=row["root_error_m"]<=.001:raise ValueError("Native botanical budget mismatch")
+        if (row["instances"],row["variants"],row["triangles"])!=(n,v,t) or row.get("camera_corridor_allocated")!=n//2 or row["cell_m"]!=16 or not 0<row["batches"]<=n or not 0<=row["root_error_m"]<=.001:raise ValueError("Native botanical budget mismatch")
     result={"status":"matched-botanical-diversity","baseline_sha256":b["video_sha256"],"candidate_sha256":c["video_sha256"],"native":rows,"visual_approved":False,"publication_approved":False}
     produce.write_json(candidate/"diversity-review.json",result)
     return result

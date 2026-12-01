@@ -1,5 +1,5 @@
 """One unattended entry point: sealed narrated PNG preview before optional studies."""
-import argparse,datetime,shutil,subprocess,importlib.util
+import argparse,datetime,shutil,subprocess,importlib
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import gpu_ownership,preview_campaign,supplemental_campaign,studio,film_pipeline as fp
@@ -20,13 +20,18 @@ def run(a):
     if not scratch.is_dir():raise ValueError("Existing scratch parent required")
     c=studio.read(a.config)
     for name in ("numpy","rasterio","PIL"):
-        if importlib.util.find_spec(name) is None:raise ValueError("Missing production Python dependency: "+name)
+        try:importlib.import_module(name)
+        except ImportError as exc:raise ValueError("Missing production Python dependency: "+name) from exc
     for exe in (c["godot"],c["ffmpeg"],c["ffprobe"],"nvidia-smi"):
         if not shutil.which(exe):raise ValueError("Missing executable dependency: "+exe)
     revision=fp.tracked_revision()
     token=gpu_ownership.acquire()
     try:
-        print("PRODUCTION GPU",subprocess.check_output(["nvidia-smi","--query-gpu=name,memory.free","--format=csv,noheader"],text=True).strip(),flush=True)
+        rows=subprocess.check_output(["nvidia-smi","--query-gpu=name,memory.free","--format=csv,noheader"],text=True).strip().splitlines()
+        if len(rows)!=1 or "RTX 3060" not in rows[0]:raise ValueError("Expected one dedicated RTX 3060")
+        processes=subprocess.check_output(["nvidia-smi","--query-compute-apps=pid,process_name","--format=csv,noheader"],text=True).strip()
+        if processes:raise ValueError("GPU compute processes still active: "+processes)
+        print("PRODUCTION GPU",rows[0],flush=True)
         preview_campaign.main(argparse.Namespace(config=a.config,audio=a.audio,inputs=a.inputs,forest=a.forest,out=campaign,scratch=scratch/"film",idle_confirmed=True))
         receipt=campaign/"preview/complete.json"
         record=studio.read(receipt)
@@ -35,6 +40,7 @@ def run(a):
         for name,digest in record["files"].items():
             if studio.digest(receipt.parent/name)!=digest:raise ValueError("Changed film delivery")
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed after film")
+        gpu_ownership.assert_owned()
         a.scratch=scratch/"experiments"
         supplemental_campaign.run(a)
     finally:gpu_ownership.release(token)

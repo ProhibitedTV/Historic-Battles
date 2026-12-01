@@ -13,7 +13,10 @@ def git_blob(data):return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+da
 def acquire(out):
     if (out/"source.json").exists():
         r=studio.read(out/"source.json")
-        if r["revision"]!=REV or any(studio.digest(out/n)!=h for n,h in r["files"].items()):raise ValueError("Cached human source mismatch")
+        if r["revision"]!=REV or r["license"]!="CC0-1.0" or set(r["files"])!={Path(n).name for n in FILES}:raise ValueError("Cached human source receipt mismatch")
+        for path,pin in FILES.items():
+            name=Path(path).name;data=(out/name).read_bytes()
+            if hashlib.sha256(data).hexdigest()!=r["files"][name] or (pin and git_blob(data)!=pin):raise ValueError("Cached human source pin mismatch: "+name)
         return r
     if out.exists():raise ValueError("Unsealed human source directory")
     out.parent.mkdir(parents=True,exist_ok=True)

@@ -41,6 +41,7 @@ func _ready() -> void:
 					return
 				var eye := StandardMaterial3D.new()
 				eye.albedo_texture=eye_texture
+				eye.albedo_color=Color(0.88,0.84,0.80)
 				# The exact source atlas includes an alpha-zero outer corneal shell.
 				# Opaque override previously hid the actual iris and pupil beneath it.
 				eye.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -71,13 +72,13 @@ func _ready() -> void:
 				skin.albedo_color = Color(0.56,0.38,0.28)
 				skin.roughness = 0.58
 				skin.subsurf_scatter_enabled = true
-				skin.subsurf_scatter_strength = 0.12
+				skin.subsurf_scatter_strength = 0.085
 				if skin_color!=null and skin_normal!=null and skin_roughness!=null:
 					skin.albedo_color=Color.WHITE
 					skin.albedo_texture=skin_color
 					skin.normal_enabled=true
 					skin.normal_texture=skin_normal
-					skin.normal_scale=0.28
+					skin.normal_scale=0.38
 					skin.roughness=1.0
 					skin.roughness_texture=skin_roughness
 					skin.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

@@ -5,6 +5,9 @@ on:
       - 'tools/photographic_review.py'
       - 'tools/diversity_review.py'
       - 'tools/grove_review.py'
+      - 'tools/combined_woodland_review.py'
+      - 'engine/botanical_diversity.gd'
+      - 'engine/survey_study.gd'
       - '.github/workflows/matched-woodland.yml'
   workflow_dispatch:
 permissions:
@@ -48,6 +51,10 @@ jobs:
         run: |
           xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --out "$RUNNER_TEMP/review/groves"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import grove_review as g;g.compare(Path(sys.argv[1]),Path(sys.argv[2]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/groves"
+      - name: Combined photographic botanical and organic woodland
+        run: |
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --out "$RUNNER_TEMP/review/combined"
+          python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import combined_woodland_review as c,source_photo_scans as s,source_botanical as b;bdir,cd,p,d=map(Path,sys.argv[1:]);c.compare(bdir,cd,{n:s.verify(p/n,n) for n in sorted(s.ASSETS)},{n:b.verify(d/n) for n in ("shrub_04","shrub_03","grass_medium_02")},12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/combined" "$RUNNER_TEMP/photos" "$RUNNER_TEMP/plants"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
