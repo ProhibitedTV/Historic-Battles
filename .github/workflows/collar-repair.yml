@@ -22,6 +22,7 @@ jobs:
       - run: python tools/source_eyes.py --out "$RUNNER_TEMP/eyes"
       - name: Build independent full-detail candidate
         run: |
+          set -euo pipefail
           mkdir "$RUNNER_TEMP/collar"
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human" --out "$RUNNER_TEMP/collar/repair.glb" --animated --clothed --relaxed-cloth --expressive-neutral --strand-hair --eyes "$RUNNER_TEMP/eyes" --repair-collar | tee "$RUNNER_TEMP/collar/blender.log"
           python tools/stage_character.py --source "$RUNNER_TEMP/collar/repair.glb" --out "$RUNNER_TEMP/staged"

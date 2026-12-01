@@ -84,11 +84,11 @@ def garment_shell(body,arm,height,relaxed=False,refine_neckline=False,repair_col
             if separation<.010:candidate+=n*(.010-separation)
             refined[index[i]]=candidate
         coords=refined
-    collar_repair=None
+    collar_repair=None;collar_variants=[]
     if repair_collar:
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         import blender_collar_repair
-        coords,collar_repair=blender_collar_repair.repair(mesh,selected,indices,index,coords,neckline,height)
+        collar_variants,collar_repair=blender_collar_repair.repair(mesh,selected,indices,index,coords,neckline,height)
     cloth_mesh=bpy.data.meshes.new("FittedClothStudy")
     cloth_mesh.from_pydata(coords,[],[[index[i] for i in p.vertices] for p in selected]);cloth_mesh.update()
     if cloth_mesh.validate():raise ValueError("Invalid garment shell")
@@ -120,7 +120,7 @@ def garment_shell(body,arm,height,relaxed=False,refine_neckline=False,repair_col
     mat.node_tree.links.new(tex.outputs["Color"],principled.inputs["Base Color"])
     cloth_mesh.materials.append(mat)
     if collar_repair:cloth['collar_repair_json']=json.dumps(collar_repair)
-    return cloth,indices
+    return cloth,indices,collar_variants
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--eyes",type=Path);p.add_argument("--strand-hair",action="store_true");p.add_argument("--relaxed-cloth",action="store_true");p.add_argument("--repair-collar",action="store_true");p.add_argument("--expressive-neutral",action="store_true");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -185,7 +185,7 @@ def main():
         # Explicit normalize source influences, no nearest-bone invention.
         for name,w in rows:groups[name].add([mapping[index]],w/total,"REPLACE")
     body.parent=arm;mod=body.modifiers.new("Skin","ARMATURE");mod.object=arm
-    cloth,cloth_indices=garment_shell(body,arm,height,a.relaxed_cloth,a.strand_hair and a.relaxed_cloth,a.repair_collar) if a.clothed else (None,[])
+    cloth,cloth_indices,collar_variants=garment_shell(body,arm,height,a.relaxed_cloth,a.strand_hair and a.relaxed_cloth,a.repair_collar) if a.clothed else (None,[],[])
     bpy.context.view_layer.update()
     # Isolated, neutral deformation test; no claim of validated animation retargeting.
     candidates=[n for n in bones if n.startswith("upperarm") and n.endswith(".L")]
@@ -248,8 +248,38 @@ def main():
             scene.frame_set(1);bpy.context.view_layer.update()
             cloth_witness["neckline_contact_survey"]=contact_rows
             if a.repair_collar:
-                if any(row["intersection_pairs"]!=0 or row["inward_samples"]!=0 or row["minimum_signed_offset_m"]<.009 for row in contact_rows.values()):raise ValueError("Collar candidate regressed five-pose fit")
-                cloth_witness["collar_repair"]=json.loads(cloth["collar_repair_json"])
+                original=[v.co.copy() for v in cloth.data.vertices]
+                baseline=contact_rows
+                print("NATIVE_COLLAR_BASELINE",json.dumps(baseline),flush=True)
+                if any(row["intersection_pairs"]!=0 or row["inward_samples"]!=0 or row["minimum_signed_offset_m"]<.009 for row in baseline.values()):raise ValueError("Baseline fit no longer valid")
+                trials=[];chosen=None
+                for points,score in collar_variants:
+                    scene.frame_set(1)
+                    for v,p in zip(cloth.data.vertices,points):v.co=p
+                    cloth.data.update();cloth.update_tag();bpy.context.view_layer.update()
+                    rows={};correspondence={}
+                    for frame in (1,16,31,46,61):
+                        scene.frame_set(frame);bpy.context.view_layer.update()
+                        rows[str(frame)]=blender_garment_fit.inspect(body.evaluated_get(deps).data,cloth.evaluated_get(deps).data,height)
+                        naked=sample(body);dressed=sample(cloth)
+                        correspondence[str(frame)]=min((v-naked[i]).length for v,i in zip(dressed,cloth_indices))
+                    valid=all(row["intersection_pairs"]==0 and row["inward_samples"]==0 and row["minimum_signed_offset_m"]>=.009 and row["nonadjacent_neckline_self_contact_pairs"]<=baseline[k]["nonadjacent_neckline_self_contact_pairs"] and correspondence[k]>=.008 for k,row in rows.items())
+                    trial={"score":score,"poses":rows,"correspondence_m":correspondence,"accepted":valid}
+                    trials.append(trial);print("NATIVE_COLLAR_TRIAL",json.dumps(trial),flush=True)
+                    if valid:
+                        chosen=trial;contact_rows=rows;break
+                scene.frame_set(1);bpy.context.view_layer.update()
+                diagnostics={"baseline":baseline,"trials":trials,"selected":chosen,"visual_approved":False}
+                a.out.parent.mkdir(parents=True,exist_ok=True)
+                a.out.with_suffix(".collar-diagnostics.json").write_text(json.dumps(diagnostics,indent=2))
+                if chosen is None:
+                    for v,p in zip(cloth.data.vertices,original):v.co=p
+                    cloth.data.update();cloth.update_tag()
+                    raise ValueError("No independently improved collar passed five-pose fit; baseline preserved")
+                cloth_witness["neckline_contact_survey"]=contact_rows
+                cloth_witness["collar_repair"]={"optimization":json.loads(cloth["collar_repair_json"]),"selected":chosen["score"],"baseline":baseline,"visual_approved":False}
+                cloth_witness["rest_correspondence_m"]=chosen["correspondence_m"]["1"]
+                cloth_witness["posed_correspondence_m"]=chosen["correspondence_m"]["31"]
             print("NATIVE_NECKLINE_CONTACT",json.dumps(contact_rows),flush=True)
     eye_obj=None;eye_witness=None
     if a.eyes:

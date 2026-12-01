@@ -64,4 +64,10 @@ def repair(mesh,selected,indices,index,coords,neckline,height):
             current=nxt;new_score=score(current)
             if new_score<best_score:best=[v.copy() for v in current];best_score=new_score
     if best_score>initial:raise ValueError("Collar repair worsened local orientation")
-    return best,{"status":"candidate","affected_vertices":len(local),"moved_vertices":sum((a-b).length>1e-5 for a,b in zip(before,best)),"maximum_displacement_m":max((a-b).length for a,b in zip(before,best)),"orientation_flips_before":initial[0],"orientation_flips_after":best_score[0],"orientation_penalty_before":initial[1],"orientation_penalty_after":best_score[1],"visual_approved":False}
+    variants=[]
+    for scale in (1.,.75,.5,.25,.125,.0625):
+        points=[a.lerp(b,scale) for a,b in zip(before,best)]
+        candidate_score=score(points)
+        if candidate_score<initial:
+            variants.append((points,{"scale":scale,"orientation_flips":candidate_score[0],"orientation_penalty":candidate_score[1],"maximum_displacement_m":max((a-b).length for a,b in zip(before,points))}))
+    return variants,{"status":"candidate","affected_vertices":len(local),"moved_vertices":sum((a-b).length>1e-5 for a,b in zip(before,best)),"maximum_displacement_m":max((a-b).length for a,b in zip(before,best)),"orientation_flips_before":initial[0],"orientation_flips_after":best_score[0],"orientation_penalty_before":initial[1],"orientation_penalty_after":best_score[1],"visual_approved":False}
