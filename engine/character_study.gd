@@ -3,6 +3,10 @@ extends Node3D
 @export var actor_scene: PackedScene
 @export var cloth_texture: Texture2D
 @export var cloth_normal: Texture2D
+@export var skin_color: Texture2D
+@export var skin_normal: Texture2D
+@export var skin_roughness: Texture2D
+@export var eye_texture: Texture2D
 var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
@@ -11,6 +15,7 @@ func _ready() -> void:
 	var actor := actor_scene.instantiate()
 	add_child(actor)
 	var bound := 0
+	var eyes_bound := 0
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
 		for i in range(mesh.mesh.get_surface_count()):
@@ -27,14 +32,43 @@ func _ready() -> void:
 				material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				mesh.set_surface_override_material(i,material)
 				bound += 1
+			elif original != null and original.resource_name.contains("Sourced brown eye candidate"):
+				if eye_texture==null:
+					fail("Missing explicit eye texture")
+					return
+				var eye := StandardMaterial3D.new()
+				eye.albedo_texture=eye_texture
+				eye.roughness=0.24
+				eye.clearcoat_enabled=true
+				eye.clearcoat=0.25
+				eye.clearcoat_roughness=0.12
+				eye.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				mesh.set_surface_override_material(i,eye)
+				eyes_bound+=1
 			elif original != null and original.resource_name.contains("Neutral anatomical"):
 				var skin := StandardMaterial3D.new()
 				skin.albedo_color = Color(0.56,0.38,0.28)
 				skin.roughness = 0.58
 				skin.subsurf_scatter_enabled = true
 				skin.subsurf_scatter_strength = 0.12
+				if skin_color!=null and skin_normal!=null and skin_roughness!=null:
+					skin.albedo_color=Color.WHITE
+					skin.albedo_texture=skin_color
+					skin.normal_enabled=true
+					skin.normal_texture=skin_normal
+					skin.normal_scale=0.28
+					skin.roughness=1.0
+					skin.roughness_texture=skin_roughness
+					skin.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					skin.uv1_scale=Vector3(4,4,1)
+					print("CHARACTER_SKIN_MICRODETAIL_BOUND")
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
+	if eye_texture!=null:
+		if eyes_bound!=1:
+			fail("Expected single bilateral eye material")
+			return
+		print("CHARACTER_SOURCED_EYES_BOUND ",eyes_bound)
 	if bound != 1:
 		fail("Expected one explicit cloth material, got "+str(bound))
 		return

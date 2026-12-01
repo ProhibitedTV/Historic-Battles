@@ -2,7 +2,7 @@
 Preserve binary geometry, animation accessors, skins, and every node transform."""
 import argparse,struct,json,copy
 from pathlib import Path
-import studio,produce,art
+import studio,produce,art,skin_microdetail
 
 def weave_normal(size=256):
     """Original periodic tangent-space normal map, matched to eight-texel weave."""
@@ -37,7 +37,21 @@ def split(source,out):
     if image["mimeType"]!="image/png" or view["buffer"]!=0:raise ValueError("Expected embedded PNG")
     start=8+view.get("byteOffset",0);png=binary[start:start+view["byteLength"]]
     if not png.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("Invalid PNG signature")
-    if len(doc["images"])!=1 or len(doc["textures"])!=1:raise ValueError("Unexpected additional texture maps")
+    eye_png=None;eye_material=None
+    if report.get("eye_witness"):
+        matches=[m for m in doc["materials"] if "Sourced brown eye candidate" in m.get("name","")]
+        if len(matches)!=1:raise ValueError("Missing sourced eye material")
+        eye_material=matches[0]["name"]
+        eye_pbr=matches[0]["pbrMetallicRoughness"]
+        eye_index=eye_pbr.pop("baseColorTexture")["index"]
+        eye_image=doc["images"][doc["textures"][eye_index]["source"]]
+        eye_view=doc["bufferViews"][eye_image["bufferView"]]
+        if eye_index==idx or eye_image["mimeType"]!="image/png" or eye_view["buffer"]!=0:raise ValueError("Invalid embedded eye texture")
+        start=8+eye_view.get("byteOffset",0)
+        eye_png=binary[start:start+eye_view["byteLength"]]
+        if not eye_png.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("Invalid eye PNG")
+        if len(doc["images"])!=2 or len(doc["textures"])!=2:raise ValueError("Unexpected eye texture inventory")
+    elif len(doc["images"])!=1 or len(doc["textures"])!=1:raise ValueError("Unexpected additional texture maps")
     for k in ("images","textures","samplers"):doc.pop(k,None)
     pbr["baseColorFactor"]=[.55,.46,.33,1]
     # Keep all buffer views and bytes, even unreferenced image bytes, to guarantee
@@ -54,6 +68,10 @@ def split(source,out):
     native=art.glb(path)
     if native["skins"]<1 or native["animations"]<1:raise ValueError("Staged rig incomplete")
     result={"status":"technical-character-stage","original_sha256":studio.digest(source),"geometry_sha256":studio.digest(path),"cloth_sha256":studio.digest(texture),"cloth_normal_sha256":studio.digest(normal),"cloth_material":material["name"],"original_binary_sha256":__import__("hashlib").sha256(binary).hexdigest(),"publication_approved":False}
+    if eye_png is not None:
+        (out/"eyes.png").write_bytes(eye_png)
+        result["eyes"]={"sha256":studio.digest(out/"eyes.png"),"material":eye_material,"source_witness":report["eye_witness"]}
+    result["skin_microdetail"]=skin_microdetail.write(out)
     produce.write_json(out/"stage.json",result);return result
 
 if __name__=="__main__":

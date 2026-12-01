@@ -212,6 +212,23 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
             scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
+            if "eyes" in character_record:
+                if studio.digest(character/"eyes.png")!=character_record["eyes"]["sha256"]:raise ValueError("Changed staged eye texture")
+                shutil.copyfile(character/"eyes.png",project/"eyes.png")
+                scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+1),scene,count=1)
+                scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="Texture2D" path="res://eyes.png" id="106"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
+                scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_eye_texture = ExtResource("106")')
+            if "skin_microdetail" in character_record:
+                skin=character_record["skin_microdetail"]
+                names=("skin-color.png","skin-normal.png","skin-roughness.png")
+                if skin["policy"]!="original-periodic-skin-microdetail-v1" or set(skin["files"])!=set(names):raise ValueError("Unexpected skin material inventory")
+                for name in names:
+                    if studio.digest(character/name)!=skin["files"][name]:raise ValueError("Changed skin map")
+                    shutil.copyfile(character/name,project/name)
+                scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
+                resources="".join(f'[ext_resource type="Texture2D" path="res://{name}" id="{97+i}"]\n' for i,name in enumerate(names))
+                scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]',resources+'[sub_resource type="ShaderMaterial" id="Ground"]')
+                scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_skin_color = ExtResource("97")\nstudy_skin_normal = ExtResource("98")\nstudy_skin_roughness = ExtResource("99")')
         if enhanced:
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.0045").replace("light_energy = 1.4","light_energy = 1.0\nlight_angular_distance = 3.5")
         if cinematic47:scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\ncinematic47 = true')
@@ -245,6 +262,7 @@ far = 300.0
         if character_record:
             actor_witness=re.search(r"WOODLAND_ACTOR_GROUND_OFFSET ([0-9.]+)",stdout)
             if not actor_witness or abs(float(actor_witness[1])-0.015)>0.001 or any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing integrated actor witnesses")
+            if character_record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin microdetail binding")
         elif not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:
@@ -334,6 +352,7 @@ far = 300.0
         if botanical_record:
             botanical_native=native_record("NATIVE_SOURCED_FERNS")
             if botanical_native.get("instances")!=700 or botanical_native.get("textured_variants",0)<1 or botanical_native.get("maximum_root_error_m",1)>.001:raise ValueError("Missing native sourced fern witness")
+        if character_record and character_record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye material witness")
         report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
