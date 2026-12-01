@@ -76,7 +76,7 @@ def garment_shell(body,arm,height):
     return cloth,indices
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");p.add_argument("--clothed",action="store_true",help="Export fitted cloth technical study");p.add_argument("--vat-out",type=Path,help="Optional isolated multipart reduced animation study after full GLB export");p.add_argument("--vat-triangles",type=int,choices=(160,1200),default=1200);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     if a.vat_out and not (a.animated and a.clothed):p.error("--vat-out requires --animated --clothed")
     record=read(a.source/"source.json")
     if record["license"]!="CC0-1.0" or any(digest(a.source/n)!=h for n,h in record["files"].items()):raise ValueError("Source identity mismatch")
@@ -184,7 +184,7 @@ def main():
     if a.vat_out:
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         import blender_vat
-        receipt=blender_vat.export_parts([body,cloth],a.vat_out.resolve(),1,61,30,1200,True)
-        if len(receipt["parts"])!=2 or any(row["triangles"]<20 or row["moved_corners"]<5 for row in receipt["parts"]):raise ValueError("Missing multipart deformation")
+        receipt=blender_vat.export_parts([body,cloth],a.vat_out.resolve(),1,61,30,a.vat_triangles,True)
+        if len(receipt["parts"])!=2 or any(row["triangles"]<(5 if a.vat_triangles==160 else 20) or row["moved_corners"]<(3 if a.vat_triangles==160 else 5) for row in receipt["parts"]):raise ValueError("Missing multipart deformation")
         print("NATIVE_MULTIPART_VAT",json.dumps(receipt),flush=True)
 if __name__=="__main__":main()

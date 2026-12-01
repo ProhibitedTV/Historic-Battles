@@ -45,11 +45,13 @@ def validate_foreground(log):
     return f
 
 def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,foreground=None):
-    if count not in (1024,10000,40000) or (width,height) not in ((640,360),(1920,1080),(3840,2160)) or not math.isfinite(cell_m) or not 2<=cell_m<=64:
+    if count not in (1024,10000,38720,40000) or (width,height) not in ((640,360),(1920,1080),(3840,2160)) or not math.isfinite(cell_m) or not 2<=cell_m<=64:
         raise ValueError("Invalid neutral study configuration")
     record=vat.verify(source)
     sampling=studio.read(source/"blender-sampling.json")
-    if studio.digest(source/"vat.json")!=sampling["vat_sha256"] or len(sampling["parts"])!=2 or record["triangles"]>1200 or any(p["moved_corners"]<5 for p in sampling["parts"]):
+    distant=count>=38720 or record["triangles"]<=160
+    if count>=38720 and record["triangles"]>160:raise ValueError("Full population study requires <=160 triangle distant representation")
+    if studio.digest(source/"vat.json")!=sampling["vat_sha256"] or len(sampling["parts"])!=2 or record["triangles"]>1200 or any(p["moved_corners"]<(3 if distant else 5) for p in sampling["parts"]):
         raise ValueError("Expected verified multipart body/garment animation candidate")
     foreground_record=verify_foreground(foreground) if foreground is not None else None
     if out.exists():raise ValueError("Use a new study output; preserve previous evidence")
@@ -68,7 +70,7 @@ def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,f
                 subprocess.run([godot,"--path",str(project),"--rendering-method","forward_plus","--audio-driver","Dummy","--editor","--import"],stdout=log,stderr=subprocess.STDOUT,check=True,timeout=timeout)
             if any(x in (out/"import.log").read_text(errors="replace") for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
                 raise ValueError("Native foreground import failed")
-        produce.write_json(project/"crowd-study.json",{"count":count,"cell_m":cell_m,"foreground":bool(foreground_record)})
+        produce.write_json(project/"crowd-study.json",{"count":count,"cell_m":cell_m,"foreground":bool(foreground_record),"distant":distant})
         (project/"fixture.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://fixture.gd" id="1"]\n[node name="Fixture" type="Node3D"]\nscript = ExtResource("1")\n')
         frames=root/"frames";frames.mkdir()
         cmd=[godot,"--path",str(project),"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",str(frames/"frame.png"),"--fixed-fps","30","--quit-after","12","res://fixture.tscn"]
@@ -101,7 +103,7 @@ def run(source,out,godot,count,width,height,cell_m,ffmpeg="ffmpeg",timeout=900,f
         result={"status":"native-neutral-candidate-load-test","resolution":[width,height],"frames":12,
             "elapsed_seconds":elapsed,"mean_luma_delta":delta,"source_vat_sha256":studio.digest(source/"vat.json"),
             "repeated_candidate_meshes":count,"full_skeletal_candidate_actors":int(bool(foreground_record)),"distinct_approved_human_identities":0,
-            "all_instances_visible_verified":False,"historical_scene":False,"production_approved":False,
+            "representation":"distant-160" if distant else "far-1200","all_instances_visible_verified":False,"historical_scene":False,"production_approved":False,
             "files":{n:studio.digest(out/n) for n in ("first.png","last.png","native.log")},**native}
         produce.write_json(out/"acceptance.json",result)
         return result

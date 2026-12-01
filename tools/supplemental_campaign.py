@@ -96,6 +96,24 @@ def run(a):
             # Measured gate for the next experiment, not a production scene budget.
             if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
                 print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
+        if a.max_count==38720:
+            def distant_build(local):
+                local.mkdir()
+                env=os.environ.copy()
+                for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+                fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
+                if vat.verify(local/"distant-vat")["triangles"]>160:raise ValueError("Distant budget exceeded")
+            distant=stage(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
+            def distant_render(local,count):
+                preview.gpu_gate(c)
+                return crowd.run(distant,local,c["godot"],count,1920,1080,32.0,c["ffmpeg"],foreground=staged)
+            # Independently verify each representation before increasing population.
+            for count in (1024,10000,38720):
+                target=stage(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
+                report=studio.read(target/"acceptance.json")
+                if report["asset_triangle_inventory"]>count*160:raise ValueError("Distant budget witness mismatch")
+                if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                    print("Distant escalation withheld by measured headroom",flush=True);break
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed during supplemental campaign")
         produce.write_json(out/"complete.json",{"revision":revision,"stages":[p.name for p in out.iterdir() if p.is_dir() and (p/"stage-complete.json").exists()],"historical_approved":False,"publication_approved":False})
     except BaseException as exc:
@@ -106,6 +124,6 @@ def run(a):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
-    p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000),default=10000)
+    p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
     p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())
