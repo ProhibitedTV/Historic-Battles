@@ -3,6 +3,9 @@ extends Node3D
 @export var actor_scene: PackedScene
 @export var cloth_texture: Texture2D
 @export var cloth_normal: Texture2D
+@export var skin_color: Texture2D
+@export var skin_normal: Texture2D
+@export var skin_roughness: Texture2D
 var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
@@ -33,6 +36,17 @@ func _ready() -> void:
 				skin.roughness = 0.58
 				skin.subsurf_scatter_enabled = true
 				skin.subsurf_scatter_strength = 0.12
+				if skin_color!=null and skin_normal!=null and skin_roughness!=null:
+					skin.albedo_color=Color.WHITE
+					skin.albedo_texture=skin_color
+					skin.normal_enabled=true
+					skin.normal_texture=skin_normal
+					skin.normal_scale=0.28
+					skin.roughness=1.0
+					skin.roughness_texture=skin_roughness
+					skin.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					skin.uv1_scale=Vector3(4,4,1)
+					print("CHARACTER_SKIN_MICRODETAIL_BOUND")
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
 	if bound != 1:
