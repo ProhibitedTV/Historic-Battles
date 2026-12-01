@@ -2,6 +2,7 @@ extends Node3D
 var rain: MultiMeshInstance3D
 var rain_material: ShaderMaterial
 var accumulation: Node3D
+var gust_leaves: ShaderMaterial
 ## Separate historical interpretation, never a claim of measured ancient weather.
 func configure(p: Dictionary, world: WorldEnvironment, sun: DirectionalLight3D, ground: Material, leaves: ShaderMaterial, surface: Node = null, camera: Camera3D = null) -> Dictionary:
 	if world.environment==null or not ground is ShaderMaterial or leaves==null:return {}
@@ -33,11 +34,14 @@ func configure(p: Dictionary, world: WorldEnvironment, sun: DirectionalLight3D, 
 	leaves.set_shader_parameter("historical_wetness",float(p.wetness))
 	leaves.set_shader_parameter("seasonal_transition",float(p.seasonal_transition))
 	leaves.set_shader_parameter("wind_strength",float(p.wind_strength))
+	gust_leaves=leaves
+	leaves.set_shader_parameter("historical_gust_enabled",float(p.wetness)>.7)
 	var puddles: Dictionary={"count":0,"rim_samples":0,"minimum_rim_clearance_m":0.0}
 	if float(p.wetness)>.7:
 		if surface==null or camera==null:return {}
 		rain_material=ShaderMaterial.new()
 		rain_material.shader=preload("res://historical_rain.gdshader")
+		rain_material.set_shader_parameter("rain_sky_energy",float(p.sky_energy))
 		var quad := QuadMesh.new()
 		quad.size=Vector2(.009,.29)
 		quad.material=rain_material
@@ -58,9 +62,10 @@ func configure(p: Dictionary, world: WorldEnvironment, sun: DirectionalLight3D, 
 		accumulation = preload("res://survey_puddles.gd").new()
 		add_child(accumulation)
 		puddles=accumulation.populate(surface)
-	return {"rain_instances":rain.multimesh.instance_count if rain!=null else 0,"puddles":puddles,"sky_shader":material.shader.resource_path,"cloud_cover":material.get_shader_parameter("cloud_cover"),"sky_energy":material.get_shader_parameter("sky_energy"),"sun_energy":sun.light_energy,"sun_angular_distance":sun.light_angular_distance,"fog_density":env.volumetric_fog_density,"wetness":ground_shader.get_shader_parameter("historical_wetness"),"leaf_wetness":leaves.get_shader_parameter("historical_wetness"),"wind_strength":leaves.get_shader_parameter("wind_strength"),"seasonal_transition":leaves.get_shader_parameter("seasonal_transition"),"solar_elevation":float(p.solar_elevation),"solar_azimuth":float(p.solar_azimuth),"sun_vector":[sun.global_transform.basis.z.x,sun.global_transform.basis.z.y,sun.global_transform.basis.z.z],"sky_ambient":env.ambient_light_source==Environment.AMBIENT_SOURCE_SKY,"visible_rain":rain!=null}
+	return {"rain_instances":rain.multimesh.instance_count if rain!=null else 0,"puddles":puddles,"sky_shader":material.shader.resource_path,"cloud_cover":material.get_shader_parameter("cloud_cover"),"sky_energy":material.get_shader_parameter("sky_energy"),"sun_energy":sun.light_energy,"sun_angular_distance":sun.light_angular_distance,"fog_density":env.volumetric_fog_density,"wetness":ground_shader.get_shader_parameter("historical_wetness"),"leaf_wetness":leaves.get_shader_parameter("historical_wetness"),"wind_strength":leaves.get_shader_parameter("wind_strength"),"seasonal_transition":leaves.get_shader_parameter("seasonal_transition"),"solar_elevation":float(p.solar_elevation),"solar_azimuth":float(p.solar_azimuth),"sun_vector":[sun.global_transform.basis.z.x,sun.global_transform.basis.z.y,sun.global_transform.basis.z.z],"sky_ambient":env.ambient_light_source==Environment.AMBIENT_SOURCE_SKY,"visible_rain":rain!=null,"shared_gust":leaves.get_shader_parameter("historical_gust_enabled"),"rain_sky_energy":rain_material.get_shader_parameter("rain_sky_energy") if rain_material!=null else 0.0}
 
 func advance(seconds: float, camera: Camera3D) -> void:
+	if gust_leaves!=null:gust_leaves.set_shader_parameter("wind_seconds",seconds)
 	if rain_material==null:return
 	rain_material.set_shader_parameter("rain_seconds",seconds)
 	rain_material.set_shader_parameter("rain_center",camera.global_position)
