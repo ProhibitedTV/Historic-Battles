@@ -5,3 +5,6 @@ Velleius Paterculus 2.117 records three legions, six cohorts and three cavalry f
 python tools/cast_plan.py 009-teutoburg-forest --out D:\Historic-Battles\cast
 ```
 Outputs deterministic identity roster and SHA-bound summary; no GPU, models or Anubis execution needed. 
+
+## Full-film population goal
+Plan for approximately **40,000 distinct human identities** across the film, using the existing nominal roster of 38,720 as its initial planning baseline. The remaining 1,280 identity capacity is a production reserve, not a historical estimate of civilians or another population. Civilian and logistical representation needs separate evidence and approved art. Count distinct validated identities, not repeated appearances, asset components or horses. This is an overall art and film-population target, not a claim that every person is visible in a single shot. No placement, movements or combat behavior are specified by this goal. The actual approved population remains unverified; the landscape pilot is unchanged.

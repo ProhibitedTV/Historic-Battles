@@ -22,7 +22,8 @@ def inspect(folder):
     roles={row["role"] for _,row in entries.values()}
     missing_roles=sorted({"character","terrain","vegetation","material","prop","sound"}-roles)
     ready=all(r["scene_ready"] and r["narration_ready"] for r in rows) and not missing_roles and set(active)=={s["id"] for s in planned}
-    return {"episode":folder.name,"status":"ready-for-cinematic-candidate" if ready else "blocked-full-film",
+    goal=studio.read(folder/"art"/"cast.json").get("population_goal")
+    return {"population_goal":goal,"episode":folder.name,"status":"ready-for-cinematic-candidate" if ready else "blocked-full-film",
             "planned_shots":len(rows),"ready_scenes":sum(r["scene_ready"] for r in rows),"ready_narration":sum(r["narration_ready"] for r in rows),
             "active_episode_shots":len(active),"catalog_files":len(entries),"missing_roles":missing_roles,
             "target_seconds":report["target_seconds"],"shots":rows,"publication_approved":False}

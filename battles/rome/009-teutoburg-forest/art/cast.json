@@ -12,6 +12,16 @@
       "id": "archaeology",
       "url": "https://doi.org/10.1002/gea.22031",
       "claim": "Archaeological context and attribution uncertainty."
+    },
+    {
+      "id": "modern-estimate",
+      "url": "https://www.worldhistory.org/article/1010/battle-of-teutoburg-forest/",
+      "claim": "Ancient sources do not establish the size of the Germanic coalition."
+    },
+    {
+      "id": "roman-estimate",
+      "url": "https://historynet.com/learned-teutoburg-forest/",
+      "claim": "Approximate Roman personnel strength is consistent with an editorial budget near 19,000; no exact headcount."
     }
   ],
   "scenario": {
@@ -67,5 +77,12 @@
     "middle": "reduced skeletal geometry",
     "far": "animated instancing or baked motion, not static duplicates"
   },
-  "review": "No automatic promotion; independently review each body, head, wardrobe combination, horse anatomy, equipment date and animation. No individual historical appearance claimed."
+  "review": "No automatic promotion; independently review each body, head, wardrobe combination, horse anatomy, equipment date and animation. No individual historical appearance claimed.",
+  "population_goal": {
+    "human_identity_budget": 40000,
+    "nominal_roster": 38720,
+    "status": "production target, not known historical headcount",
+    "scope": "individual identities across the completed film; not a claim about simultaneous visible attendance or historical placement",
+    "acceptance": "Count distinct validated cast identities, not duplicate appearances or reusable asset components. Keep historical and visual review separate."
+  }
 }
