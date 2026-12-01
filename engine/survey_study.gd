@@ -58,10 +58,22 @@ func _ready() -> void:
 				mesh.surface_set_material(0,material)
 				print("EXPLICIT_BARK_BOUND")
 			if enhanced_woodland and mesh.get_surface_count() == 2:
+				var leaf_arrays := mesh.surface_get_arrays(1)
+				var leaf_uv: PackedVector2Array = leaf_arrays[Mesh.ARRAY_TEX_UV]
+				var leaf_vertices: PackedVector3Array = leaf_arrays[Mesh.ARRAY_VERTEX]
+				if leaf_uv.is_empty() or leaf_uv.size()!=leaf_vertices.size():
+					instance.free()
+					fail("Leaf material requires complete modeled blade UVs")
+					return
 				if foliage_material == null:
 					foliage_material = ShaderMaterial.new()
 					foliage_material.shader = preload("res://foliage_wind.gdshader")
+					foliage_material.set_shader_parameter("midrib_width",0.012)
+					foliage_material.set_shader_parameter("lateral_veins",7.0)
+					foliage_material.set_shader_parameter("transmission_strength",0.36)
+					foliage_material.set_shader_parameter("wind_strength",0.045)
 				mesh.surface_set_material(1,foliage_material)
+				print("NATIVE_FOLIAGE_BINDING ",JSON.stringify({"shader":foliage_material.shader.resource_path,"uv_vertices":leaf_uv.size(),"midrib_width":foliage_material.get_shader_parameter("midrib_width"),"lateral_veins":foliage_material.get_shader_parameter("lateral_veins"),"transmission_strength":foliage_material.get_shader_parameter("transmission_strength"),"wind_strength":foliage_material.get_shader_parameter("wind_strength")}))
 			reviewed_tree_meshes.append(mesh)
 			instance.free()
 	if not reviewed_tree_meshes.is_empty():
