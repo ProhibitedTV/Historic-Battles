@@ -12,6 +12,7 @@ class EditorialClockTests(unittest.TestCase):
         self.assertEqual(p["frames"],29550)
         self.assertEqual(p["samples"],47280000)
         self.assertEqual(len(p["shots"]),26)
+        self.assertTrue(all(s["editorial_action"] and s["story_intent"] for s in p["shots"]))
         self.assertEqual(p["shots"][0]["start_sample"],0)
         self.assertEqual(p["shots"][-1]["end_sample_exclusive"],p["samples"])
         self.assertTrue(all(a["end_sample_exclusive"]==b["start_sample"] for a,b in zip(p["shots"],p["shots"][1:])))
@@ -52,3 +53,34 @@ class EditorialClockTests(unittest.TestCase):
             with wave.open(str(path),"rb") as f:
                 self.assertEqual(f.getnframes(),clock.RATE+17)
                 self.assertEqual(set(f.readframes(f.getnframes())),{0})
+
+    def test_measured_voice_bed_and_caption_integration(self):
+        # Synthetic PCM only: verify real file and sample placement, not TTS quality.
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);voice=root/"voice";audio=voice/"audio";audio.mkdir(parents=True)
+            jobs=screenplay.validate(studio.read(self.folder/"research"/"screenplay.json"),
+                studio.read(self.folder/"research"/"film-storyboard.json"),self.folder.name)
+            records={}
+            for j in jobs:
+                if j["language"]!="en":continue
+                path=audio/(j["id"]+".wav")
+                with wave.open(str(path),"wb") as f:
+                    f.setparams((1,2,clock.RATE,0,"NONE","not compressed"))
+                    f.writeframes(b"\x01\x00"*clock.RATE)
+                records[j["id"]]={"sha256":studio.digest(path),"similarity":1.0,
+                    "words":[{"word":"fixture","start":0.0,"end":1.0}]}
+            produce.write_json(voice/"asr.json",{"shots":records})
+            out=root/"editorial"
+            result=clock.render_voice(self.folder,self.plan,voice,out)
+            self.assertEqual(result["samples"],self.plan["samples"])
+            self.assertFalse(result["picture_locked"])
+            with wave.open(str(out/"narration.wav"),"rb") as f:
+                self.assertEqual(f.getnframes(),self.plan["samples"])
+                self.assertEqual(f.readframes(1),b"\0\0")
+                for row in result["placements"]:
+                    f.setpos(row["start_sample"])
+                    self.assertEqual(f.readframes(1),b"\x01\x00" if row["language"]=="en" else b"\0\0")
+            self.assertTrue((out/"draft-en.srt").read_text().strip())
+            self.assertEqual(result["files"]["draft-en.srt"],studio.digest(out/"draft-en.srt"))
+            self.assertTrue(all(r.get("caption_timing")=="estimated-within-measured-line"
+                for r in result["placements"] if r["language"]=="en"))

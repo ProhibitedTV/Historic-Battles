@@ -14,6 +14,7 @@ def compile_plan(folder):
     script = studio.read(folder/"research"/"screenplay.json")
     summary = storyboard.validate(board, folder.name)
     jobs = screenplay.validate(script, board, folder.name)
+    scene_orders = {s["id"]:s for c in script["chapters"] for s in c["shots"]}
     groups = {}
     for job in jobs:
         groups.setdefault(job["shot"], []).append(job)
@@ -31,6 +32,8 @@ def compile_plan(folder):
                 "start_sample":cursor*spf, "end_sample_exclusive":end*spf,
                 "camera":{k:shot[k] for k in ("lens_mm_equivalent","framing","lighting","motion")},
                 "kind":shot["kind"], "audio_mode":shot["audio_mode"],
+                "editorial_action":scene_orders[shot["id"]]["action"],
+                "story_intent":shot["text"],
                 "evidence_label":shot["evidence_label"], "sources":shot["sources"],
                 "required_assets":shot["required_assets"], "scale_reference":shot["scale_reference"],
                 "dialogue":[{"id":j["id"],"language":j["language"],"speaker":j["speaker"],
