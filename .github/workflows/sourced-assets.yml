@@ -6,6 +6,7 @@ on:
       - 'tools/source_materials.py'
       - 'tools/source_human.py'
       - 'tools/blender_human_core.py'
+      - 'tests/native_human_animation.gd'
       - 'tools/forest_candidates.py'
       - '.github/workflows/sourced-assets.yml'
 permissions:
@@ -40,10 +41,23 @@ jobs:
       - name: Install Blender for native rig conversion
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Convert and deform source anatomy
-        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb"
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/candidate.glb" --animated
       - name: Verify exported embedded skin
         run: |
-          python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["skins"]>=1; print(r)' "$RUNNER_TEMP/human-core/candidate.glb"
+          python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["skins"]>=1 and r["animations"]>=1; print(r)' "$RUNNER_TEMP/human-core/candidate.glb"
+      - name: Verify animation imports and plays in native Godot
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          mkdir -p "$RUNNER_TEMP/rig-project"
+          printf 'config_version=5\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > "$RUNNER_TEMP/rig-project/project.godot"
+          cp "$RUNNER_TEMP/human-core/candidate.glb" "$RUNNER_TEMP/rig-project/"
+          cp tests/native_human_animation.gd "$RUNNER_TEMP/rig-project/"
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/rig-project" --editor --import
+          set -o pipefail
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/rig-project" --script res://native_human_animation.gd | tee "$RUNNER_TEMP/human-core/godot-animation.log"
+          grep NATIVE_GODOT_ANIMATION_PASS "$RUNNER_TEMP/human-core/godot-animation.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

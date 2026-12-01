@@ -23,7 +23,7 @@ def parse_obj(path):
     return vertices,uvs,faces,groups
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--animated",action="store_true",help="Export neutral arm movement engineering clip");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     record=read(a.source/"source.json")
     if record["license"]!="CC0-1.0" or any(digest(a.source/n)!=h for n,h in record["files"].items()):raise ValueError("Source identity mismatch")
     verts,uvs,faces,groups=parse_obj(a.source/"base.obj")
@@ -93,10 +93,25 @@ def main():
     if moved<20:raise ValueError("No meaningful native skin deformation")
     print("NATIVE_DEFORMATION_PASS",moved,"vertices; height",height,flush=True)
     bone.rotation_euler.z=0;bpy.context.view_layer.update()
+    animation_witness=None
+    if a.animated:
+        scene=bpy.context.scene;scene.render.fps=30;scene.frame_start=1;scene.frame_end=61
+        for frame,angle in ((1,0.0),(31,.20),(61,0.0)):
+            scene.frame_set(frame);bone.rotation_euler.z=angle
+            bone.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone.name)
+        action=arm.animation_data.action;action.name="NeutralArmStudy"
+        scene.frame_set(1);rest=sample()
+        scene.frame_set(31);peak=sample()
+        scene.frame_set(61);end=sample()
+        moved_clip=sum((x-y).length>.001 for x,y in zip(rest,peak))
+        closure=max((x-y).length for x,y in zip(rest,end))
+        if moved_clip<20 or closure>1e-5:raise ValueError("Native animation deformation/loop closure failed")
+        animation_witness={"clip":action.name,"fps":30,"duration_seconds":2,"moved_vertices":moved_clip,"loop_closure_max_m":closure}
+        scene.frame_set(1);print("NATIVE_ANIMATION_PASS",json.dumps(animation_witness),flush=True)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
     bpy.ops.object.select_all(action="DESELECT");body.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
-    bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()),export_format="GLB",use_selection=True,export_animations=False)
-    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"blender":bpy.app.version_string,"note":"Neutral anatomical engineering mesh only. Not clothed, textured or historically reviewed. No production use."}
+    bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()),export_format="GLB",use_selection=True,export_animations=a.animated)
+    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"blender":bpy.app.version_string,"note":"Neutral anatomical engineering mesh only. Not clothed, textured or historically reviewed. No production use."}
     a.out.with_suffix(".json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
 if __name__=="__main__":main()
