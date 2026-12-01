@@ -37,9 +37,9 @@ def blade_outline(spec):
         return refined
     return ring
 
-def crown(name,seed,leaf_count):
+def crown(name,seed,leaf_count,dense=False):
     spec=SPECIES[name];c=CROWNS[name];rng=random.Random(seed);wood=f.Surface();old=f.Surface()
-    h=spec["height"];tips=[]
+    h=spec["height"];tips=[];segments=[]
     for stem in range(c["stems"]):
         theta=stem*math.tau/c["stems"]+rng.uniform(-.2,.2)
         radial=(math.cos(theta),0,math.sin(theta))
@@ -52,6 +52,7 @@ def crown(name,seed,leaf_count):
         wood.tube([trunk(t) for t in ts],[radius*((1-t)**.78+.025+.25*math.exp(-25*t)) for t in ts],16,rng,c["bark"])
         for j in range(c["branches"]):
             v=j/max(1,c["branches"]-1);t=c["start"]+(.91-c["start"])*v
+            if dense:t=max(c["start"],min(.94,t+rng.uniform(-.035,.035)))
             angle=j*2.39996+theta+rng.uniform(-.35,.35)
             direction=(math.cos(angle),0,math.sin(angle));side=(-direction[2],0,direction[0])
             # A broad oak crown, narrow birch, dense upright beech, wet-ground alder,
@@ -65,7 +66,9 @@ def crown(name,seed,leaf_count):
                 return f.add(f.add(f.add(origin,f.mul(direction,reach*u)),f.mul(side,reach*.10*math.sin(math.pi*u))),(0,rise*u**1.6+droop,0))
             wood.tube([branch(k/5) for k in range(6)],[radius*(1-.45*v)*x for x in (.37,.29,.21,.13,.06,.012)],8,rng,c["bark"])
             for k in range(6):
-                u=.32+.66*k/5;start=branch(u);a=angle+rng.uniform(-1.2,1.2)
+                u=.32+.66*k/5
+                if dense:u=max(.24,min(.99,u+rng.uniform(-.09,.09)))
+                start=branch(u);a=angle+rng.uniform(-1.2,1.2)
                 twig=f.add(start,(math.cos(a)*height*.055,height*rng.uniform(.02,.05),math.sin(a)*height*.055))
                 wood.tube([start,twig],[radius*.06,radius*.005],5,rng,c["bark"])
                 for k2 in range(3):
@@ -73,6 +76,12 @@ def crown(name,seed,leaf_count):
                     tip=f.add(twig,(math.cos(a2)*height*.021,height*.018,math.sin(a2)*height*.021))
                     wood.tube([twig,tip],[radius*.018,radius*.002],4,rng,c["bark"])
                     tips.append(tip)
+                    segments.append((twig,tip))
+                    if dense:
+                        fork=f.add(twig,f.mul(f.sub(tip,twig),rng.uniform(.3,.75)))
+                        off=f.add(fork,(math.cos(a2+.9)*height*.015,height*rng.uniform(.008,.024),math.sin(a2+.9)*height*.015))
+                        wood.tube([fork,off],[radius*.008,radius*.0015],4,rng,c["bark"])
+                        segments.append((fork,off))
     # Original bark color variation; not photographic or species-certified.
     for i,(x,y,z) in enumerate(wood.p):
         value=math.sin(x*27+z*19+y*2.1)*.5+.5
@@ -83,10 +92,14 @@ def crown(name,seed,leaf_count):
     for i in range(leaf_count):
         tip=tips[i%len(tips)]
         scale=h*.009
+        if dense:
+            a,b=segments[i%len(segments)]
+            tip=f.add(a,f.mul(f.sub(b,a),rng.uniform(.18,1.0)))
+            scale=h*.0065*rng.uniform(.7,1.45)
         old.leaf(f.add(tip,(rng.gauss(0,scale),rng.gauss(0,scale*.8),rng.gauss(0,scale))),rng)
     return wood,old
-def build_tree(name,seed,leaf_count):
-    spec=SPECIES[name];wood,original=crown(name,seed,leaf_count)
+def build_tree(name,seed,leaf_count,dense=False):
+    spec=SPECIES[name];wood,original=crown(name,seed,leaf_count,dense)
     result=f.Surface();rng=random.Random(seed+2000);outline=blade_outline(spec)
     if len(original.p)!=leaf_count*18:raise ValueError("Unexpected original leaf topology")
     for i in range(leaf_count):
@@ -104,16 +117,17 @@ def build_tree(name,seed,leaf_count):
             fcolor=tuple(c*(.89 if j>=len(points)//2 else 1.) for c in color)
             result.tri(points[j],points[k],ridge,fcolor,(uv[j],uv[k],(.5,.46)))
     return wood,result
-def build(out,leaf_count=7200):
-    if not 100<=leaf_count<=7200:raise ValueError("Invalid independent species budget")
+def build(out,leaf_count=7200,dense=False):
+    if not 100<=leaf_count<=(21600 if dense else 7200):raise ValueError("Invalid independent species budget")
     out.mkdir(parents=True)
     rows=[]
     for i,(name,spec) in enumerate(SPECIES.items()):
-        surfaces=build_tree(name,601+i,leaf_count)
+        if dense and name not in ("oak","beech"):continue
+        surfaces=build_tree(name,601+i,leaf_count,dense)
         path=out/(name+".glb");f.glb(path,surfaces);art.glb(path)
         rows.append({"id":name,"latin":spec["latin"],"habitat":spec["habitat"],"file":path.name,"sha256":studio.digest(path),"leaf_count":leaf_count,"leaf_triangles":len(surfaces[1].p)//3,"wood_triangles":len(surfaces[0].p)//3,"nominal_height_m":spec["height"],"outline":blade_outline(spec),"crown":CROWNS[name],"actual_bounds_m":[[min(p[k] for p in surfaces[0].p+surfaces[1].p) for k in range(3)],[max(p[k] for p in surfaces[0].p+surfaces[1].p) for k in range(3)]]})
-    record={"status":"regional-crown-and-leaf-candidate","source":"https://forest.jrc.ec.europa.eu/en/european-atlas/atlas-download-page/","species":rows,"source_code_sha256":studio.digest(Path(__file__)),"branch_source_sha256":studio.digest(Path(f.__file__)),"historical_approved":False,"visual_approved":False,"production_approved":False,"note":"Original species-directed branch and leaf geometry, procedural bark color only; species bark scans and historical distribution not validated."}
+    record={"crown_policy":"distributed-twig-density-v1" if dense else "original-regional-crown-v2","status":"regional-crown-and-leaf-candidate","source":"https://forest.jrc.ec.europa.eu/en/european-atlas/atlas-download-page/","species":rows,"source_code_sha256":studio.digest(Path(__file__)),"branch_source_sha256":studio.digest(Path(f.__file__)),"historical_approved":False,"visual_approved":False,"production_approved":False,"note":"Original species-directed branch and leaf geometry, procedural bark color only; species bark scans and historical distribution not validated."}
     art.record(out/"species.json",record)
     return record
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--leaf-count",type=int,default=7200);a=p.parse_args();print(build(a.out,a.leaf_count))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--leaf-count",type=int,default=7200);p.add_argument("--dense",action="store_true");a=p.parse_args();print(build(a.out,a.leaf_count,a.dense))

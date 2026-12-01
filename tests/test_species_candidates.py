@@ -26,3 +26,9 @@ class SpeciesTests(unittest.TestCase):
             wood,leaves=s.build_tree(name,601,100)
             self.assertGreater(max(p[1] for p in wood.p),3)
             self.assertEqual(len(wood.p),len(wood.c))
+
+    def test_independent_dense_crown(self):
+        wood,leaf=s.build_tree("oak",601,100)
+        denser,variant=s.build_tree("oak",601,300,True)
+        self.assertGreater(len(denser.p),len(wood.p))
+        self.assertEqual(len(variant.p)//3,300*len(s.blade_outline(s.SPECIES["oak"])))

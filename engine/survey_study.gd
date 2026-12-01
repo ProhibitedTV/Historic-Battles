@@ -17,6 +17,9 @@ extends Node3D
 @export var natural_groves := false
 @export var cinematic47 := false
 @export var historical_weather: Dictionary = {}
+@export var historical_bounce := ""
+@export var historical_sky_review := false
+@export var historical_sky_path := ""
 @export var sourced_fern_scene: PackedScene
 @export var diversity_scenes: Array[PackedScene] = []
 @export var preview_pacing := false
@@ -177,7 +180,38 @@ func _ready() -> void:
 		if receipt.is_empty():
 			fail("Historical atmosphere setup failed")
 			return
+		if historical_sky_review:
+			var sky_receipt: Dictionary=preload("res://historical_panorama.gd").install($Environment.environment,historical_sky_path,float(historical_weather.sky_energy))
+			if sky_receipt.is_empty():
+				fail("Historical panorama setup failed")
+				return
+			if not historical_sky_path.is_empty():
+				receipt["sky_shader"]=""
+				receipt["sky_mode"]="panorama"
+			print("NATIVE_HISTORICAL_SKY ",JSON.stringify(sky_receipt))
 		print("NATIVE_HISTORICAL_WEATHER ",JSON.stringify(receipt))
+	if not historical_bounce.is_empty():
+		if historical_weather.is_empty() or historical_bounce not in ["off","on"]:
+			fail("Invalid historical bounce study")
+			return
+		var env: Environment=$Environment.environment
+		env.sdfgi_enabled=historical_bounce=="on"
+		env.sdfgi_use_occlusion=true
+		env.sdfgi_read_sky_light=true
+		env.sdfgi_cascades=4
+		env.sdfgi_min_cell_size=.25
+		env.sdfgi_energy=.65
+		env.volumetric_fog_gi_inject=.25
+		var static_meshes:=0
+		var static_batches:=0
+		for item in find_children("*","GeometryInstance3D",true,false):
+			if item is MeshInstance3D or item is MultiMeshInstance3D:
+				if item is MultiMeshInstance3D and item.multimesh!=null and item.multimesh.mesh is QuadMesh:continue
+				if study_actor!=null and study_actor.is_ancestor_of(item):continue
+				item.gi_mode=GeometryInstance3D.GI_MODE_STATIC
+				if item is MultiMeshInstance3D:static_batches+=1
+				else:static_meshes+=1
+		print("NATIVE_HISTORICAL_BOUNCE ",JSON.stringify({"enabled":env.sdfgi_enabled,"energy":env.sdfgi_energy,"sky_read":env.sdfgi_read_sky_light,"occlusion":env.sdfgi_use_occlusion,"cell_m":env.sdfgi_min_cell_size,"cascades":env.sdfgi_cascades,"fog_gi":env.volumetric_fog_gi_inject,"static_meshes":static_meshes,"static_batches":static_batches,"direct_energy":$Sun.light_energy,"exposure":env.tonemap_exposure,"ambient_energy":env.ambient_light_energy}))
 	if cinematic47:
 		var rig = preload("res://cinematic_lighting47.gd").new()
 		add_child(rig)
