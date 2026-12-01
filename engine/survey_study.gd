@@ -18,6 +18,8 @@ extends Node3D
 @export var cinematic47 := false
 @export var historical_weather: Dictionary = {}
 @export var historical_bounce := ""
+@export var historical_sky_review := false
+@export var historical_sky_path := ""
 @export var sourced_fern_scene: PackedScene
 @export var diversity_scenes: Array[PackedScene] = []
 @export var preview_pacing := false
@@ -178,6 +180,15 @@ func _ready() -> void:
 		if receipt.is_empty():
 			fail("Historical atmosphere setup failed")
 			return
+		if historical_sky_review:
+			var sky_receipt: Dictionary=preload("res://historical_panorama.gd").install($Environment.environment,historical_sky_path,float(historical_weather.sky_energy))
+			if sky_receipt.is_empty():
+				fail("Historical panorama setup failed")
+				return
+			if not historical_sky_path.is_empty():
+				receipt["sky_shader"]=""
+				receipt["sky_mode"]="panorama"
+			print("NATIVE_HISTORICAL_SKY ",JSON.stringify(sky_receipt))
 		print("NATIVE_HISTORICAL_WEATHER ",JSON.stringify(receipt))
 	if not historical_bounce.is_empty():
 		if historical_weather.is_empty() or historical_bounce not in ["off","on"]:
