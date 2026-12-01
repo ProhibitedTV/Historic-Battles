@@ -5,8 +5,7 @@ void vertex(){world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;}
 void fragment(){
     float a=sin(world_xz.x*48.0+world_xz.y*17.0);
     float b=sin(world_xz.y*39.0-world_xz.x*13.0);
-    NORMAL_MAP=vec3(.5+.025*a,.5+.025*b,1.0);
-    NORMAL_MAP_DEPTH=.6;
+    NORMAL=normalize((VIEW_MATRIX*vec4(normalize(vec3(.025*a,1.0,.025*b)),0.0)).xyz);
     ALBEDO=vec3(.033,.027,.019);
     ROUGHNESS=.13;
     SPECULAR=.5;

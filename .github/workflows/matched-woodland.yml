@@ -10,6 +10,9 @@ on:
       - 'engine/survey_study.gd'
       - 'engine/historical_weather.gd'
       - 'engine/historical_overcast.gdshader'
+      - 'engine/historical_rain.gdshader'
+      - 'engine/historical_puddle.gdshader'
+      - 'engine/survey_puddles.gd'
       - 'tools/historical_weather.py'
       - '.github/workflows/matched-woodland.yml'
   workflow_dispatch:

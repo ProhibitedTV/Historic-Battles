@@ -247,6 +247,13 @@ def run(a):
                             cinematic47_review.verify(local,36,3840,2160,True)
                             cinematic47_review.compare(baseline,local)
                         attempt(name+"-physical",lambda:commission(out,scratch,name+"-physical",key(name+"-physical",studio.digest(alternative/"stage.json")),physical))
+                    if a.strand_hair and a.natural_groves:
+                        import historical_weather as hw
+                        def storm_portrait(local):
+                            preview.gpu_gate(c)
+                            survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternative,historical_weather="storm")
+                            hw.compare(baseline,local,"storm",36,3840,2160)
+                        attempt("historical-storm-portrait",lambda:commission(out,scratch,"historical-storm-portrait",key("historical-storm-portrait",[studio.digest(alternative/"stage.json"),hw.load("storm")]),storm_portrait))
                     return baseline
                 attempt("eye-woodland-portrait",eyes_study)
             if a.relaxed_portrait and not a.strand_hair:

@@ -28,6 +28,13 @@ def compare(baseline,candidate,name,frames=24,width=3840,height=2160):
     p=load(name)
     if c.get("historical_weather")!=p:raise ValueError("Changed weather commission")
     validate_native(p,c["historical_weather_native"])
-    result={"status":"matched-historical-weather-candidate","profile":p,"baseline_sha256":b["video_sha256"],"candidate_sha256":c["video_sha256"],"native":c["historical_weather_native"],"visual_approved":False,"historical_approved":False,"publication_approved":False}
+    from PIL import Image
+    import numpy as np
+    def pixels(folder):
+        with Image.open(folder/"first.png") as im:return np.asarray(im.convert("RGB").resize((160,90)),dtype=np.float32)
+    delta=float(np.mean(np.abs(pixels(baseline)-pixels(candidate))))
+    if delta<1.0:raise ValueError("Weather did not produce a meaningful matched pixel difference")
+    if c.get("character_candidate") and not c["historical_weather_native"].get("character_materials"):raise ValueError("Missing wet character material evidence")
+    result={"first_frame_mean_rgb_delta":delta,"status":"matched-historical-weather-candidate","profile":p,"baseline_sha256":b["video_sha256"],"candidate_sha256":c["video_sha256"],"native":c["historical_weather_native"],"visual_approved":False,"historical_approved":False,"publication_approved":False}
     produce.write_json(candidate/"historical-weather-review.json",result)
     return result
