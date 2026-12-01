@@ -1,0 +1,146 @@
+"""Post-preview technical character/crowd campaign, independent of the completed film.
+No AI models or historical claims. Stages use a local Windows-visible scratch project.
+"""
+import argparse,os,shutil,subprocess,sys
+from pathlib import Path
+import studio,produce,film_pipeline as fp,narrated_preview as preview
+import source_human,stage_character,vat,neutral_crowd_fixture as crowd
+import survey_cinematic as survey,production_quality as quality
+
+def inventory(folder):
+    return {p.relative_to(folder).as_posix():studio.digest(p) for p in sorted(folder.rglob("*")) if p.is_file() and p.name!="stage-complete.json"}
+
+def completed(folder,key):
+    receipt=folder/"stage-complete.json"
+    if not receipt.is_file():return False
+    r=studio.read(receipt)
+    if r.get("key")!=key or r.get("files")!=inventory(folder):raise ValueError("Completed stage altered: "+str(folder))
+    return True
+
+def stage(root,scratch,name,key,action):
+    dest=root/name
+    if completed(dest,key):
+        print("REUSE",name,flush=True);return dest
+    recovery=root/"recovery"
+    def archive(path,prefix):
+        if not path.exists():return
+        recovery.mkdir(exist_ok=True);i=1
+        while (recovery/f"{prefix}-{i:04d}").exists():i+=1
+        target=recovery/f"{prefix}-{i:04d}"
+        survey.copy_tree_bytes(path,target)
+        if inventory(path)!=inventory(target):raise ValueError("Recovery copy mismatch")
+        shutil.rmtree(path)
+    archive(dest,name+"-archive")
+    local=scratch/name
+    archive(local,name+"-local")
+    print("STAGE",name,flush=True)
+    action(local)
+    files=inventory(local)
+    if not files:raise ValueError("Empty stage output")
+    survey.copy_tree_bytes(local,dest)
+    if inventory(dest)!=files:raise ValueError("Stage transfer mismatch")
+    produce.write_json(dest/"stage-complete.json",{"key":key,"files":files,"production_approved":False})
+    shutil.rmtree(local)
+    return dest
+
+def run(a):
+    if not a.idle_confirmed:raise ValueError("GPU idle confirmation required")
+    c=studio.read(a.config)
+    if c.get("windows_godot"):os.environ["HISTORIC_BATTLES_WINDOWS_GODOT"]=c["windows_godot"]
+    revision=fp.tracked_revision()
+    preview_receipt=a.campaign/"preview/complete.json"
+    if not preview_receipt.is_file() or studio.read(preview_receipt).get("state")!="complete-candidate":raise ValueError("Complete narrated preview first")
+    for name,h in studio.read(preview_receipt)["files"].items():
+        if studio.digest(preview_receipt.parent/name)!=h:raise ValueError("Preview receipt mismatch")
+    out=a.out.resolve();scratch=a.scratch.resolve();source=a.source.resolve()
+    if out==scratch or out in scratch.parents or scratch in out.parents:raise ValueError("Separate archive and scratch")
+    for path in (out,scratch):
+        for original in (a.campaign.resolve(),source,a.inputs.resolve(),a.forest.resolve()):
+            if path==original or path in original.parents or original in path.parents:raise ValueError("Overlapping source/output")
+    if shutil.disk_usage(scratch.parent).free<4*1024**3 or shutil.disk_usage(out.parent).free<8*1024**3:raise ValueError("Insufficient stage headroom")
+    if not shutil.which(a.blender):raise ValueError("Existing Blender required")
+    lock=Path.home()/".historic-battles-anubis.lock"
+    fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
+    try:
+        out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
+        if not (source/"source.json").exists() and not a.acquire_human:raise ValueError("Pinned human source absent; explicitly authorize acquisition")
+        source_human.acquire(source)
+        plan={"revision":revision,"source":studio.digest(source/"source.json"),"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"botanical_source":studio.digest(a.botanical/"source.json") if a.botanical else None}
+        manifest=out/"plan.json"
+        if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
+        if not manifest.exists():produce.write_json(manifest,plan)
+        def key(name,extra=None):return produce.fingerprint([plan,name,extra])
+        def build(local):
+            local.mkdir()
+            env=os.environ.copy()
+            for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+            fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"ambient-vat"],local/"blender.log",env)
+            stage_character.split(local/"clothed.glb",local/"staged")
+            vat.verify(local/"ambient-vat")
+            crowd.verify_foreground(local/"staged")
+        rig=stage(out,scratch,"character-assets",key("character-assets"),build)
+        staged=rig/"staged";v=rig/"ambient-vat"
+        def portrait(local):
+            preview.gpu_gate(c)
+            survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=staged)
+            quality.verify(local/"survey-study.mp4",36,3840,2160)
+        stage(out,scratch,"woodland-portrait",key("woodland-portrait",studio.digest(staged/"stage.json")),portrait)
+        for count in (1024,10000):
+            if count>a.max_count:break
+            def render(local):
+                preview.gpu_gate(c)
+                result=crowd.run(v,local,c["godot"],count,1920,1080,16.0,c["ffmpeg"],foreground=staged)
+                if result["repeated_candidate_meshes"]!=count:raise ValueError("Native crowd count mismatch")
+            target=stage(out,scratch,f"mixed-{count}",key(f"mixed-{count}",studio.digest(v/"vat.json")),render)
+            report=studio.read(target/"acceptance.json")
+            # Measured gate for the next experiment, not a production scene budget.
+            if count==1024 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                print("Escalation withheld: 1024 study exceeded experimental headroom",flush=True);break
+        if a.max_count==38720:
+            def distant_build(local):
+                local.mkdir()
+                env=os.environ.copy()
+                for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
+                fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"clothed.glb","--animated","--clothed","--vat-out",local/"distant-vat","--vat-triangles","160"],local/"blender.log",env)
+                if vat.verify(local/"distant-vat")["triangles"]>160:raise ValueError("Distant budget exceeded")
+            distant=stage(out,scratch,"distant-assets",key("distant-assets"),distant_build)/"distant-vat"
+            def distant_render(local,count):
+                preview.gpu_gate(c)
+                return crowd.run(distant,local,c["godot"],count,1920,1080,32.0,c["ffmpeg"],foreground=staged)
+            # Independently verify each representation before increasing population.
+            for count in (1024,10000,38720):
+                target=stage(out,scratch,f"distant-{count}",key(f"distant-{count}",studio.digest(distant/"vat.json")),lambda local:distant_render(local,count))
+                report=studio.read(target/"acceptance.json")
+                if report["asset_triangle_inventory"]>count*160:raise ValueError("Distant budget witness mismatch")
+                if count<38720 and (report["median_frame_interval_ms"]>1500 or report["metrics"]["video_memory_bytes"]>6*1024**3):
+                    print("Distant escalation withheld by measured headroom",flush=True);break
+        if a.botanical:
+            import source_botanical
+            botanical=source_botanical.verify(a.botanical)
+            def botanical_render(local):
+                preview.gpu_gate(c)
+                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,botanical=a.botanical)
+                quality.verify(local/"survey-study.mp4",24,3840,2160)
+                report=studio.read(local/"acceptance.json")
+                if report["botanical_source"]!=botanical or report["botanical_native"]["instances"]!=700:raise ValueError("Incomplete botanical comparison")
+            stage(out,scratch,"sourced-fern-woodland",key("sourced-fern-woodland",studio.digest(a.botanical/"source.json")),botanical_render)
+        if a.lighting47:
+            import cinematic47_review
+            def lighting(local):
+                preview.gpu_gate(c)
+                survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,24,3840,2160,2,True,character=staged,cinematic47=True)
+                cinematic47_review.verify(local,24,3840,2160,True)
+            stage(out,scratch,"cinematic47-portrait",key("cinematic47-portrait",studio.digest(staged/"stage.json")),lighting)
+        if fp.tracked_revision()!=revision:raise ValueError("Checkout changed during supplemental campaign")
+        produce.write_json(out/"complete.json",{"revision":revision,"stages":[p.name for p in out.iterdir() if p.is_dir() and (p/"stage-complete.json").exists()],"historical_approved":False,"publication_approved":False})
+    except BaseException as exc:
+        if out.exists():produce.write_json(out/"failure.json",{"error":str(exc),"preview_preserved":True})
+        raise
+    finally:lock.unlink()
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
+    p.add_argument("--botanical",type=Path);p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    run(p.parse_args())

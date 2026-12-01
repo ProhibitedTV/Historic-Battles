@@ -1,0 +1,41 @@
+name: Godot 4.7 cinematic native fixture
+on:
+  pull_request:
+    paths:
+      - 'engine/cinematic_lighting47.gd'
+      - 'tests/cinematic47_fixture.gd'
+      - '.github/workflows/cinematic47.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-lighting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+      - name: Download pinned Godot
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+      - name: Native isolated forward lighting render
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/lighting"
+          cp engine/cinematic_lighting47.gd engine/foliage_wind.gdshader tests/cinematic47_fixture.gd "$RUNNER_TEMP/lighting/"
+          printf '[application]\nconfig/name="HB Lighting Fixture"\nrun/main_scene="res://fixture.tscn"\n[display]\nwindow/size/viewport_width=480\nwindow/size/viewport_height=270\n[rendering]\nrenderer/rendering_method="forward_plus"\nlights_and_shadows/use_physical_light_units=true\n' > "$RUNNER_TEMP/lighting/project.godot"
+          printf '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://cinematic47_fixture.gd" id="1"]\n[node name="Fixture" type="Node3D"]\nscript = ExtResource("1")\n' > "$RUNNER_TEMP/lighting/fixture.tscn"
+          xvfb-run -a ./godot --path "$RUNNER_TEMP/lighting" --rendering-method forward_plus --audio-driver Dummy --fixed-fps 30 --quit-after 10 2>&1 | tee "$RUNNER_TEMP/lighting/native.log"
+          grep 'NATIVE_CINEMATIC47_FIXTURE ' "$RUNNER_TEMP/lighting/native.log"
+          grep 'NATIVE_CINEMATIC47_PIXELS ' "$RUNNER_TEMP/lighting/native.log"
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|ObjectDB instances leaked|resources still in use' "$RUNNER_TEMP/lighting/native.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cinematic47-native-evidence
+          path: ${{ runner.temp }}/lighting/native.log

@@ -1,0 +1,46 @@
+name: Experimental raw capture native
+on:
+  pull_request:
+    paths:
+      - 'experimental/raw_capture/**'
+      - 'tools/verify_raw_capture.py'
+      - 'tests/test_raw_capture.py'
+      - '.github/workflows/raw-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler and isolated render tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          python -m pip install scons pillow
+          python -m unittest discover -s tests -p test_raw_capture.py -v
+      - name: Acquire exact Godot 4.4.1 bindings and editor
+        run: |
+          git init "$RUNNER_TEMP/godot-cpp"
+          git -C "$RUNNER_TEMP/godot-cpp" fetch --depth=1 https://github.com/godotengine/godot-cpp.git e4b7c25e721ce3435a029087e3917a30aa73f06b
+          git -C "$RUNNER_TEMP/godot-cpp" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/godot-cpp" rev-parse HEAD)" = e4b7c25e721ce3435a029087e3917a30aa73f06b
+          curl -fL --retry 3 -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+      - name: Compile actual C++ adapter
+        working-directory: experimental/raw_capture
+        run: |
+          scons -j2 platform=linux target=template_debug bindings="$RUNNER_TEMP/godot-cpp" build_profile="$PWD/build_profile.json"
+          find bin -type f -name '*.so' -print
+      - name: Native MovieMaker PNG and raw comparison
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python tools/raw_native_fixture.py --godot "$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64" --out "$RUNNER_TEMP/raw-fixture"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-capture-native-evidence
+          path: ${{ runner.temp }}/raw-fixture/

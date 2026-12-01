@@ -68,9 +68,12 @@ def stage_tree(source,dest,texture_dir):
     dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
     return True
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,botanical=None):
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None):
     if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
     warmup=render_finish.WARMUP if enhanced and width>=1920 else 0
+    if cinematic47:
+        if not enhanced or width<1920:raise ValueError("Cinematic 4.7 comparison requires enhanced native cinema")
+        warmup=64
     capture_count=frames_count+warmup
     out.parent.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(out.parent).free<max(2*1024**3,capture_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
@@ -81,7 +84,9 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
         temp=Path(tmp);project=temp/"project";copy_tree_bytes(studio.ROOT/"engine",project)
         conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
         if width>=1920:
-            with conf.open("a",encoding="utf-8") as f:f.write(render_finish.settings_text())
+            with conf.open("a",encoding="utf-8") as f:
+                f.write(render_finish.settings_text())
+                if cinematic47:f.write("lights_and_shadows/use_physical_light_units=true\n")
         # Technical crop inside the verified regional sample, no claim about historic events.
         record=terrain.build([path],project/"survey",2026,1,128,bounds=[438436,5804436,438565,5804565],acquisition=source/"acquisition.json")
         context=None
@@ -209,6 +214,7 @@ far = 300.0
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
         if enhanced:
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.0045").replace("light_energy = 1.4","light_energy = 1.0\nlight_angular_distance = 3.5")
+        if cinematic47:scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\ncinematic47 = true')
         if warmup:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nrender_warmup_frames = '+str(warmup))
         if paced:
@@ -247,12 +253,13 @@ far = 300.0
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
-        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None;layered_ground=None;foliage_bindings=[];deadwood=None;tree_batches=None;understory=None;bark_variation=None;woodland_light=None;distant_forest=None
+        detail_counts=[];ground_contact=None;atmosphere=None;portrait_focus=None;composition=None;layered_ground=None;foliage_bindings=[];deadwood=None;tree_batches=None;understory=None;bark_variation=None;woodland_light=None;distant_forest=None;cinematic_receipt=None
         if enhanced:
             def native_record(name):
                 match=re.search(name+r" (\{[^\n]+\})",stdout)
                 if not match:raise ValueError("Missing native witness: "+name)
                 return json.loads(match[1])
+            if cinematic47:cinematic_receipt=native_record("NATIVE_CINEMATIC47")
             understory=native_record("NATIVE_UNDERSTORY")
             distant_forest=native_record("NATIVE_DISTANT_FOREST")
             bark_variation=native_record("NATIVE_BARK_VARIATION")
@@ -297,7 +304,7 @@ far = 300.0
         if warmup:
             settings_witness=re.search(r"NATIVE_RENDER_SETTINGS (\{[^\n]+\})",stdout)
             if not settings_witness or "NATIVE_RENDER_WARMUP_COMPLETE" not in stdout:raise ValueError("Missing renderer warmup/settings evidence")
-            runtime=json.loads(settings_witness[1]);render_finish.validate_runtime(runtime)
+            runtime=json.loads(settings_witness[1]);render_finish.validate_runtime(runtime,warmup)
         paths=sorted(frames.glob("frame*.png"))
         if [f.name for f in paths]!=[f"frame{i:08d}.png" for i in range(capture_count)]:raise ValueError("Frame sequence mismatch")
         paths=paths[warmup:]
@@ -327,8 +334,8 @@ far = 300.0
         if botanical_record:
             botanical_native=native_record("NATIVE_SOURCED_FERNS")
             if botanical_native.get("instances")!=700 or botanical_native.get("textured_variants",0)<1 or botanical_native.get("maximum_root_error_m",1)>.001:raise ValueError("Missing native sourced fern witness")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"botanical_source":botanical_record,"botanical_native":botanical_native}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);p.add_argument("--botanical",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None,botanical=a.botanical.resolve() if a.botanical else None)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);p.add_argument("--cinematic47",action="store_true");p.add_argument("--botanical",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None,cinematic47=a.cinematic47,botanical=a.botanical.resolve() if a.botanical else None)

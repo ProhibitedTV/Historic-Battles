@@ -1,0 +1,7 @@
+# Experimental raw MovieWriter source
+
+This source implements a custom GDExtension MovieWriter that accepts a separate `.hbrgba` extension and writes a small format header followed by exact uncompressed RGBA8 frames, with a completion marker. It intentionally rejects non-8-bit captures, mismatched dimensions, unsupported FPS and existing destinations. It has no captured audio; external mastered audio remains the production source. A verifier checks every frame byte against PNG reference pixels, count, dimensions and completion marker. The source is isolated from engine/ and is **not built or registered in normal production**.
+
+Build against a matching explicitly supplied godot-cpp checkout (Godot 4.4.1 for current CI, 4.7.2 for Anubis) using SCons. Confirm the generated MovieWriter virtual signatures and output library naming against that binding revision before compiling; this initial adapter has not been compiled or run. The template descriptor must be staged only into a disposable fixture project with the resulting library. Registration must occur before MovieMaker chooses the writer; verify engine shutdown ownership and no resource leaks. Do not deploy until native MovieMaker captures and PNG captures match every RGB/RGBA byte and frame count under identical settings. No promise of higher throughput until measured on the RTX 3060 and local disk.
+
+References: https://docs.godotengine.org/en/4.4/classes/class_moviewriter.html and https://docs.godotengine.org/en/4.4/tutorials/scripting/gdextension/gdextension_cpp_example.html.

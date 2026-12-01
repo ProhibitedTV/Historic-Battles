@@ -8,10 +8,10 @@ def main(source,out,godot):
     if studio.digest(source/"candidate.glb")!=record["geometry_sha256"] or studio.digest(source/"cloth.png")!=record["cloth_sha256"]:raise ValueError("Staged character changed")
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as t:
-        p=Path(t);project=p/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
+        p=Path(t);project=p/"project";survey_cinematic.copy_tree_bytes(studio.ROOT/"engine",project)
         conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920","640").replace("1080","360"))
         if studio.digest(source/"cloth-normal.png")!=record["cloth_normal_sha256"]:raise ValueError("Cloth normal changed")
-        for name in ("candidate.glb","cloth.png","cloth-normal.png"):shutil.copy2(source/name,project/name)
+        for name in ("candidate.glb","cloth.png","cloth-normal.png"):shutil.copyfile(source/name,project/name)
         scenes=project/"scenes";scenes.mkdir()
         (scenes/"character-study.tscn").write_text('''[gd_scene load_steps=8 format=3]
 [ext_resource type="Script" path="res://character_study.gd" id="1"]
@@ -59,7 +59,7 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         first,a=forward_fixture.pixels(paths[0],"ffmpeg");last,b=forward_fixture.pixels(paths[-1],"ffmpeg")
         change=sum(abs(x-y) for x,y in zip(first,last))/len(first)
         if change<0.05:raise ValueError("No character movement in fixed camera")
-        for name,path in (("first.png",paths[0]),("last.png",paths[-1])):shutil.copy2(path,out/name)
+        for name,path in (("first.png",paths[0]),("last.png",paths[-1])):shutil.copyfile(path,out/name)
         video=out/"character-study.mp4"
         survey_cinematic.run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-crf","17","-pix_fmt","yuv420p",video],log)
         result={"status":"native-character-study","frames":36,"resolution":[640,360],"mean_pixel_delta":change,"first":a,"last":b,"source":record,"video_sha256":studio.digest(video),"historical_approved":False}
