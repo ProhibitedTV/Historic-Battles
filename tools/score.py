@@ -6,6 +6,38 @@ import studio
 def command(args):
     subprocess.run(list(map(str,args)),check=True)
 
+
+def historical_policy(brief):
+    """Validate structured review requirements when an episode adopts this policy."""
+    policy=brief.get("historical_review")
+    if policy is None:return None
+    if not isinstance(policy,dict):raise ValueError("Invalid historical score policy")
+    for key in ("palette","forbidden","required_checks"):
+        items=policy.get(key)
+        if not isinstance(items,list) or not items or not all(isinstance(x,str) and x.strip() for x in items) or len(set(items))!=len(items):
+            raise ValueError("Invalid historical score policy: "+key)
+    if set(policy["required_checks"])!=set(("listened_to_entire_master","period_palette_plausible","no_anachronistic_instruments_or_production","no_modern_functional_harmony","uncertainty_disclosed")):
+        raise ValueError("Incomplete historical listening review policy")
+    if not isinstance(policy.get("composition"),str) or not policy["composition"].strip():raise ValueError("Missing composition constraints")
+    return policy
+
+def generation_direction(brief,cue):
+    policy=historical_policy(brief)
+    parts=[brief["direction"],cue["direction"]]
+    if policy:
+        parts.extend(("Only this instrumental palette: "+", ".join(policy["palette"])+".",policy["composition"],"Exclude: "+", ".join(policy["forbidden"])+"."))
+    return " ".join(parts)
+
+def verify_historical_review(brief,review,brief_hash,audio_hash,reviewer):
+    policy=historical_policy(brief)
+    if policy is None:return
+    if not isinstance(review,dict) or review.get("brief_sha256")!=brief_hash or review.get("sha256")!=audio_hash or review.get("reviewer")!=reviewer:
+        raise ValueError("Historical review required for these exact score and brief bytes")
+    checks=review.get("checks")
+    if not isinstance(checks,dict) or set(checks)!=set(policy["required_checks"]) or any(v is not True for v in checks.values()):
+        raise ValueError("All historical listening checks must explicitly pass")
+    if not isinstance(review.get("notes"),str) or not review["notes"].strip():raise ValueError("Historical listening notes required")
+
 def read_brief(folder):
     brief=studio.read(folder/"audio"/"score.json")
     if brief["schema"]!=1 or brief["episode"]!=folder.name or not brief["sources"]:
@@ -13,11 +45,13 @@ def read_brief(folder):
     if not -36<=brief["target_lufs"]<=-28:raise ValueError("Score must remain subtle")
     for key in ("period","culture","direction","uncertainty"):
         if not brief[key].strip():raise ValueError("Missing score context")
+    policy=historical_policy(brief)
     seen=set()
     for cue in brief["cues"]:
         ident=studio.slug(cue["id"])
         if ident in seen or not cue["direction"].strip() or not 30<=cue["seconds"]<=600:
             raise ValueError("Invalid cue")
+        if policy and cue.get("key")!="":raise ValueError("Period score must not force a modern key")
         seen.add(ident)
     if not seen:raise ValueError("No cues")
     return brief
@@ -46,12 +80,14 @@ def selection(folder,ffprobe="ffprobe",ffmpeg="ffmpeg"):
         raise ValueError("Music review and rights required")
     path=folder/"audio"/"generated"/"score.wav"
     if studio.digest(path)!=record["sha256"]:raise ValueError("Score hash mismatch")
+    verify_historical_review(brief,record.get("historical_review"),record["brief_sha256"],record["sha256"],record["reviewer"])
     inspect_audio(path,ffprobe,ffmpeg)
     return path,record,brief
 
-def approve(folder,source,reviewer,notes,rights,origin):
+def approve(folder,source,reviewer,notes,rights,origin,historical_review=None):
     brief=read_brief(folder)
     if not all(x.strip() for x in (reviewer,notes,rights,origin)):raise ValueError("Review and rights metadata required")
+    verify_historical_review(brief,historical_review,studio.digest(folder/"audio"/"score.json"),studio.digest(source),reviewer)
     inspect_audio(source)
     target=folder/"audio"/"generated"/"score.wav"
     record=folder/"audio"/"score-selection.json"
@@ -60,6 +96,7 @@ def approve(folder,source,reviewer,notes,rights,origin):
     tmp=target.with_suffix(".tmp.wav");shutil.copy2(source,tmp)
     tmp.replace(target)
     result={"episode":folder.name,"brief_sha256":studio.digest(folder/"audio"/"score.json"),"sha256":studio.digest(target),"reviewer":reviewer,"notes":notes,"rights":rights,"origin":origin,"approved":True}
+    if historical_policy(brief):result["historical_review"]=historical_review
     temp=record.with_suffix(".tmp");temp.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8");temp.replace(record)
 
 def mix(video,track,dest,seconds,target_lufs,ffmpeg="ffmpeg"):
@@ -81,9 +118,10 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("action",choices=["plan","approve","verify"]);p.add_argument("episode")
     p.add_argument("--file",type=Path);p.add_argument("--reviewer",default="");p.add_argument("--notes",default="");p.add_argument("--rights",default="");p.add_argument("--origin",default="")
+    p.add_argument("--historical-review",type=Path,help="Human listening review JSON bound to exact source and score brief")
     a=p.parse_args();folder=studio.episode_folder(a.episode)
     if a.action=="plan":print(json.dumps(read_brief(folder),indent=2))
     elif a.action=="verify":print(selection(folder)[1])
     else:
         if a.file is None:p.error("--file required")
-        approve(folder,a.file,a.reviewer,a.notes,a.rights,a.origin)
+        approve(folder,a.file,a.reviewer,a.notes,a.rights,a.origin,studio.read(a.historical_review) if a.historical_review else None)
