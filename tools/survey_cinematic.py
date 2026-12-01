@@ -396,7 +396,9 @@ far = 300.0
             botanical_native=native_record("NATIVE_SOURCED_FERNS")
             if botanical_native.get("instances")!=700 or botanical_native.get("textured_variants",0)<1 or botanical_native.get("maximum_root_error_m",1)>.001:raise ValueError("Missing native sourced fern witness")
         if photographic_records and stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")!=3:raise ValueError("Incomplete alternate bark binding")
-        if character_record and character_record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye material witness")
+        if character_record and character_record.get("eyes") and ("CHARACTER_SOURCED_EYES_BOUND 1" not in stdout or "CHARACTER_EYE_SOURCE_ALPHA_BOUND 0.5" not in stdout):raise ValueError("Missing native source-alpha eye material witness")
+        if character_record and character_record.get("facial_pigmentation") and "CHARACTER_FACIAL_PIGMENT_BOUND " not in stdout:raise ValueError("Missing native facial pigmentation")
+        if character_record and character_record.get("brow_witness") and "CHARACTER_BROW_FIBERS_BOUND "+str(character_record["brow_witness"]["triangles"]) not in stdout:raise ValueError("Missing native geometric eyebrow witness")
         if character_record and character_record.get("hair_witness"):
             hair_native=native_record("CHARACTER_STRAND_HAIR_BOUND")
             if hair_native!={"surfaces":4,"triangles":character_record["hair_witness"]["triangles"]}:raise ValueError("Incomplete native hair geometry")

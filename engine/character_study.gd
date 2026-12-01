@@ -17,6 +17,7 @@ func _ready() -> void:
 	var bound := 0
 	var hair_surfaces := 0
 	var hair_triangles := 0
+	var brow_triangles := 0
 	var eyes_bound := 0
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
@@ -40,13 +41,25 @@ func _ready() -> void:
 					return
 				var eye := StandardMaterial3D.new()
 				eye.albedo_texture=eye_texture
-				eye.roughness=0.24
+				# The exact source atlas includes an alpha-zero outer corneal shell.
+				# Opaque override previously hid the actual iris and pupil beneath it.
+				eye.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				eye.alpha_scissor_threshold=0.5
+				eye.cull_mode=BaseMaterial3D.CULL_DISABLED
+				eye.metallic_specular=0.3
+				eye.roughness=0.28
+				print("CHARACTER_EYE_SOURCE_ALPHA_BOUND ",eye.alpha_scissor_threshold)
 				eye.clearcoat_enabled=true
 				eye.clearcoat=0.25
 				eye.clearcoat_roughness=0.12
 				eye.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				mesh.set_surface_override_material(i,eye)
 				eyes_bound+=1
+			elif original != null and original.resource_name.contains("Anatomical eyebrow fibers"):
+				var arrays := mesh.mesh.surface_get_arrays(i)
+				var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+				var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+				brow_triangles+=floori(float(indices.size() if not indices.is_empty() else vertices.size())/3.0)
 			elif original != null and original.resource_name.contains("Strand hair fiber"):
 				hair_surfaces+=1
 				var arrays := mesh.mesh.surface_get_arrays(i)
@@ -70,6 +83,16 @@ func _ready() -> void:
 					skin.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 					skin.uv1_scale=Vector3(4,4,1)
 					print("CHARACTER_SKIN_MICRODETAIL_BOUND")
+				var colors: PackedColorArray = mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR] if mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]!=null else PackedColorArray()
+				if not colors.is_empty():
+					skin.vertex_color_use_as_albedo=true
+					var tinted := 0
+					for color in colors:
+						if minf(color.r,minf(color.g,color.b))<0.85:tinted+=1
+					if tinted<20:
+						fail("Incomplete facial pigment colors")
+						return
+					print("CHARACTER_FACIAL_PIGMENT_BOUND ",tinted)
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
 	if eye_texture!=null:
@@ -77,6 +100,8 @@ func _ready() -> void:
 			fail("Expected single bilateral eye material")
 			return
 		print("CHARACTER_SOURCED_EYES_BOUND ",eyes_bound)
+	if brow_triangles>0:
+		print("CHARACTER_BROW_FIBERS_BOUND ",brow_triangles)
 	if hair_surfaces>0:
 		print("CHARACTER_STRAND_HAIR_BOUND ",JSON.stringify({"surfaces":hair_surfaces,"triangles":hair_triangles}))
 	if bound != 1:
