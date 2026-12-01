@@ -23,14 +23,20 @@ func fern() -> ArrayMesh:
 		var angle := float(j)*TAU/7.0
 		var along := Vector3(cos(angle),0,sin(angle))
 		var side := Vector3(-sin(angle),0,cos(angle))
-		for i in range(1,9):
-			var t := float(i)/9.0
+		for i in range(1,15):
+			var t := float(i)/15.0
 			var center := along*t*0.42+Vector3.UP*(0.08+sin(t*PI*0.8)*0.23)
-			var length := 0.085*sin(t*PI)+0.013
+			var length := 0.095*sin(t*PI)+0.009
 			for sign_value in [-1.0,1.0]:
-				var tip := center+side*length*float(sign_value)+along*0.045
-				var col := Color(0.17+0.08*t,0.31+0.13*t,0.065)
-				triangle(st,center,tip,center+along*0.052,col)
+				var tip := center+side*length*float(sign_value)+along*0.04-Vector3.UP*0.012
+				var mid := center.lerp(tip,0.48)
+				var ridge := mid+Vector3.UP*0.008
+				var shoulder := along*0.011*sin(t*PI)+along*0.004
+				var col := Color(0.12+0.06*t,0.25+0.11*t,0.045)
+				triangle(st,center,mid-shoulder,ridge,col)
+				triangle(st,mid-shoulder,tip,ridge,col)
+				triangle(st,tip,mid+shoulder,ridge,col)
+				triangle(st,mid+shoulder,center,ridge,col)
 	st.generate_normals()
 	var mesh := st.commit()
 	mesh.surface_set_material(0,material(Color.WHITE,true))

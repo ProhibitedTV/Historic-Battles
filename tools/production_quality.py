@@ -1,7 +1,7 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
 import studio,render_finish,frame_audit,material_pins
-POLICY="cinema-v12-batched-forest"
+POLICY="cinema-v13-dense-crown"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
 def config(c):
@@ -25,9 +25,9 @@ def validate(report,clip,frames,width,height):
     require_scan(report.get("material_candidate"),"Ground053")
     forest=report.get("forest_candidate") or {}
     require_scan(forest.get("spec",{}).get("bark"),"Bark001")
-    if forest.get("spec",{}).get("geometry_policy")!="smooth-curved-leaf-v2":raise ValueError("Obsolete botanical geometry")
+    if forest.get("spec",{}).get("geometry_policy")!="dense-twig-crown-v3":raise ValueError("Obsolete botanical geometry")
     variants=forest.get("trees",[])
-    if len(variants)<6 or any(row.get("leaf_count",0)<1800 for row in variants) or report.get("explicit_bark_bound")!=len(variants):raise ValueError("All tree variants need photographic bark bindings")
+    if len(variants)<6 or any(row.get("leaf_count",0)<7200 for row in variants) or report.get("explicit_bark_bound")!=len(variants):raise ValueError("All tree variants need photographic bark bindings")
     foliage=report.get("foliage_bindings") or []
     if len(foliage)!=len(variants) or any(x.get("shader")!="res://foliage_wind.gdshader" or x.get("uv_vertices",0)<1 or abs(x.get("midrib_width",0)-.012)>.001 or abs(x.get("lateral_veins",0)-7)>.001 or abs(x.get("transmission_strength",0)-.36)>.001 or abs(x.get("wind_strength",0)-.045)>.001 for x in foliage):raise ValueError("Missing mandatory native leaf surface bindings")
     if report.get("tree_instances",0)<150 or report.get("ground_detail_counts")!=[700,2300,450]:raise ValueError("Incomplete woodland detail budget")
