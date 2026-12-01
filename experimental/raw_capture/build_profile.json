@@ -1,0 +1,9 @@
+{
+  "enabled_classes": [
+    "MovieWriter",
+    "Image",
+    "FileAccess",
+    "AudioServer",
+    "Engine"
+  ]
+}

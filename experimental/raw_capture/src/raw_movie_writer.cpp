@@ -12,6 +12,7 @@ bool RawMovieWriter::_handles_file(const String &file) const {
 Error RawMovieWriter::_write_begin(const Vector2i &movie_size, uint32_t fps, const String &base_path) {
     if (output.is_valid() || movie_size.x <= 0 || movie_size.y <= 0 || movie_size.x > 8192 || movie_size.y > 8192 || fps != 30) return ERR_INVALID_PARAMETER;
     path = base_path;
+    if (path.get_extension().to_lower() != "hbrgba") path += ".hbrgba";
     if (FileAccess::file_exists(path) || FileAccess::file_exists(path + ".complete")) return ERR_ALREADY_EXISTS;
     dimensions = movie_size;
     rate = fps;
@@ -20,6 +21,7 @@ Error RawMovieWriter::_write_begin(const Vector2i &movie_size, uint32_t fps, con
     output = FileAccess::open(path, FileAccess::WRITE);
     if (output.is_null()) return FileAccess::get_open_error();
     // Fixed little-endian header: magic, width, height, fps, bytes/pixel.
+    output->set_big_endian(false);
     output->store_buffer(String("HBRGBA01").to_utf8_buffer());
     output->store_32(dimensions.x);
     output->store_32(dimensions.y);
@@ -32,7 +34,7 @@ Error RawMovieWriter::_write_begin(const Vector2i &movie_size, uint32_t fps, con
 Error RawMovieWriter::_write_frame(const Ref<Image> &frame_image, const void *audio_frame_block) {
     (void)audio_frame_block; // Mastered narration/music is external. No captured audio is claimed.
     if (failed || output.is_null() || frame_image.is_null() || frame_image->get_size() != dimensions) { failed = true; return ERR_INVALID_DATA; }
-    Ref<Image> image = frame_image->duplicate();
+    Ref<Image> image = Image::create_from_data(dimensions.x, dimensions.y, false, frame_image->get_format(), frame_image->get_data());
     if (image.is_null() || image->is_compressed() || image->has_mipmaps()) { failed = true; return ERR_INVALID_DATA; }
     const auto format = image->get_format();
     if (format != Image::FORMAT_RGB8 && format != Image::FORMAT_RGBA8) { failed = true; return ERR_INVALID_DATA; }
