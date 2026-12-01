@@ -66,7 +66,7 @@ def run(args):
         pin=find_sdxl(args.sdxl_revision)
         provenance={"episode":EPISODE,"batch":batch,"batch_sha256":studio.digest(folder/"art"/"first-look.json"),"sdxl_revision":pin,
                     "revision":subprocess.check_output(["git","-C",str(studio.ROOT),"rev-parse","HEAD"],text=True).strip(),
-                    "code_sha256":{name:studio.digest(studio.ROOT/"tools"/name) for name in ("art.py","character_orders.py","material_candidates.py","sound_candidates.py","night_one.py")}}
+                    "code_sha256":{name:studio.digest(studio.ROOT/"tools"/name) for name in ("art.py","character_orders.py","material_candidates.py","sound_candidates.py","forest_candidates.py","night_one.py")}}
         if (out/"night-plan.json").exists() and studio.read(out/"night-plan.json")!=provenance:
             raise ValueError("Night plan changed; use a new output root rather than overwriting candidates")
         produce.write_json(out/"night-plan.json",provenance)
@@ -75,6 +75,7 @@ def run(args):
         stage("cast-inventory","cast_plan.py",[EPISODE,"--out",out/"cast"])
         stage("character-orders","character_orders.py",[EPISODE,"--out",out/"art"])
         stage("soil-material","material_candidates.py",[EPISODE,"--out",out/"materials","--size",batch["material_size"]])
+        stage("forest-meshes","forest_candidates.py",["--out",out/"forest"])
         stage("ambience","sound_candidates.py",[EPISODE,"--out",out/"sounds","--seconds",batch["sound_seconds"]])
         if args.survey:
             survey=out/"survey"
@@ -87,7 +88,7 @@ def run(args):
                     if studio.digest(survey/"overview"/row["file"])!=row["sha256"]:raise ValueError("Cached survey mesh mismatch")
                 for row in record["source_records"]:
                     if studio.digest(survey/"raw"/row["filename"])!=row["sha256"]:raise ValueError("Cached survey source mismatch")
-            stage("survey-cinematic","survey_cinematic.py",["--source",survey/"raw","--out",survey/"render","--godot",args.godot,"--soil",out/"materials"/EPISODE/"soil"],True)
+            stage("survey-cinematic","survey_cinematic.py",["--source",survey/"raw","--out",survey/"render","--godot",args.godot,"--soil",out/"materials"/EPISODE/"soil","--forest",out/"forest"],True)
         stage("base-concepts","art.py",["concepts",EPISODE,"--out",out/"art","--revision",pin],True)
         stage("base-contact-sheets","art.py",["sheets",EPISODE,"--out",out/"art"])
         stage("pilot-concepts","art.py",["concepts",EPISODE,"--cast-orders","--pilot","--out",out/"art","--revision",pin],True)

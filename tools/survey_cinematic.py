@@ -10,7 +10,7 @@ def run(cmd,log):
         raise RuntimeError("Native survey study failed; inspect log")
     return result.stdout
 
-def main(source,out,godot,soil=None):
+def main(source,out,godot,soil=None,forest=None):
     path=source/"dgm1_32_438_5804_1_ni_2017.tif"
     if studio.digest(path)!=PIN:raise ValueError("Official tile changed; preserve accepted source")
     out.mkdir(parents=True,exist_ok=True)
@@ -63,12 +63,39 @@ far = 300.0
                 if studio.digest(soil/name)!=h:raise ValueError("Changed material candidate: "+name)
                 shutil.copy2(soil/name,material_dir/name)
             scene=scene.replace("load_steps=7","load_steps=10").replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Texture2D" path="res://soil/basecolor.png" id="6"]\n[ext_resource type="Texture2D" path="res://soil/normal.png" id="7"]\n[ext_resource type="Texture2D" path="res://soil/roughness.png" id="8"]\n[sub_resource type="StandardMaterial3D" id="Ground"]').replace("albedo_color = Color(0.29,0.25,0.17,1)\nroughness = 0.92","albedo_color = Color(1,1,1,1)\nalbedo_texture = ExtResource(\"6\")\nroughness = 1.0\nroughness_texture = ExtResource(\"8\")\nroughness_texture_channel = 0\nnormal_enabled = true\nnormal_texture = ExtResource(\"7\")")
+        forest_record=None
+        if forest is not None:
+            from PIL import Image
+            forest_record=studio.read(forest/"forest.json")
+            if forest_record["status"]!="candidate" or not forest_record["trees"]:raise ValueError("Expected forest candidates")
+            directory=project/"forest";directory.mkdir()
+            resources=[];refs=[]
+            for i,row in enumerate(forest_record["trees"]):
+                name=studio.relative(row["file"]).as_posix()
+                if "/" in name or studio.digest(forest/name)!=row["sha256"]:raise ValueError("Changed forest candidate")
+                shutil.copy2(forest/name,directory/name)
+                ident=str(20+i)
+                resources.append(f'[ext_resource type="PackedScene" path="res://forest/{name}" id="{ident}"]')
+                refs.append(f'ExtResource("{ident}")')
+            # Deliberately illustrative uniform study mask, not an inferred historical vegetation map.
+            Image.new("RGB",(64,64),(180,180,180)).save(directory/"study-mask.png")
+            resources.append('[ext_resource type="Texture2D" path="res://forest/study-mask.png" id="90"]')
+            import re
+            scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+len(resources)),scene,count=1)
+            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="Ground"]')
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nallow_candidate_vegetation = true\ncandidate_tree_scenes = Array[PackedScene](['+",".join(refs)+'])\nplacement_mask = ExtResource("90")\ncandidate_tree_count = 100')
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
         run([godot,"--headless","--path",project,"--editor","--import"],log)
         frames=temp/"frames";frames.mkdir()
         stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution","480x270","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","12","res://cinematic.tscn","--","res://scenes/survey-study.tscn","0.4","308"],log)
         if "SURVEY_CAMERA_GROUND_CLEARANCE 8" not in stdout:raise ValueError("Missing camera clearance witness")
+        tree_instances=0
+        if forest_record:
+            import re
+            witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
+            if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
+            tree_instances=int(witness[1])
         paths=sorted(frames.glob("frame*.png"))
         if len(paths)!=12:raise ValueError("Frame count mismatch")
         a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
@@ -77,8 +104,8 @@ far = 300.0
         shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
         run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-pix_fmt","yuv420p",out/"survey-study.mp4"],log)
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":12,"camera_clearance_m":8,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":12,"camera_clearance_m":8,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None)

@@ -1,6 +1,8 @@
 extends Node3D
 ## Survey study, not a historical reconstruction. No procedural elevation.
 @export var reviewed_tree_meshes: Array[Mesh] = []
+@export var candidate_tree_scenes: Array[PackedScene] = []
+@export var allow_candidate_vegetation := false
 @export var placement_mask: Texture2D
 @export var seed_value := 308
 @export var candidate_tree_count := 100
@@ -14,6 +16,21 @@ func _ready() -> void:
 		fail("Native survey surface load failed")
 		return
 	seconds = maxf(float(get_meta("shot_seconds",1.0)),0.001)
+	if not candidate_tree_scenes.is_empty():
+		if not allow_candidate_vegetation or not reviewed_tree_meshes.is_empty():
+			fail("Candidate vegetation requires explicit isolated study mode")
+			return
+		for packed in candidate_tree_scenes:
+			var instance := packed.instantiate()
+			var meshes := instance.find_children("*","MeshInstance3D",true,false)
+			if instance is MeshInstance3D:
+				meshes.push_front(instance)
+			if meshes.size() != 1 or meshes[0].mesh == null:
+				instance.free()
+				fail("Expected one native tree mesh per candidate scene")
+				return
+			reviewed_tree_meshes.append(meshes[0].mesh)
+			instance.free()
 	if not reviewed_tree_meshes.is_empty():
 		if placement_mask == null:
 			fail("Vegetation requires an explicit ecological mask")
@@ -28,6 +45,7 @@ func scatter() -> void:
 	if mask == null or mask.is_empty():
 		fail("Invalid ecological mask")
 		return
+	var accepted: Array[Vector2] = []
 	for i in range(candidate_tree_count):
 		var u := rng.randf_range(0.02,0.98)
 		var v := rng.randf_range(0.02,0.98)
@@ -35,6 +53,16 @@ func scatter() -> void:
 		if rng.randf() > pixel.r: continue
 		var x: float = surface.x0+u*(surface.cols-1)
 		var z: float = surface.z0+v*(surface.rows-1)
+		var point := Vector2(x,z)
+		var start := Vector2(surface.x0+0.25*(surface.cols-1),surface.z0+0.75*(surface.rows-1))
+		var finish := Vector2(surface.x0+0.75*(surface.cols-1),surface.z0+0.56*(surface.rows-1))
+		if point.distance_to(Geometry2D.get_closest_point_to_segment(point,start,finish)) < 7.0: continue
+		var crowded := false
+		for old in accepted:
+			if point.distance_squared_to(old)<16.0:
+				crowded = true
+				break
+		if crowded: continue
 		var h: float = surface.elevation_at(x,z)
 		var slope: float = surface.slope_at(x,z)
 		if not is_finite(h) or not is_finite(slope) or slope>28.0: continue
@@ -44,6 +72,10 @@ func scatter() -> void:
 		tree.rotation.y = rng.randf_range(0,TAU)
 		tree.scale = Vector3.ONE*rng.randf_range(0.9,1.1)
 		add_child(tree)
+		accepted.append(point)
+	print("SURVEY_TREE_INSTANCES ",accepted.size())
+	if allow_candidate_vegetation and accepted.size()<8:
+		fail("Insufficient native tree placement witnesses")
 
 func pose(t: float) -> void:
 	var x: float = surface.x0 + lerpf(0.25,0.75,t)*(surface.cols-1)

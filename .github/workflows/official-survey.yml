@@ -6,6 +6,7 @@ on:
       - 'tools/official_survey_fixture.py'
       - 'tools/survey_cinematic.py'
       - 'tools/material_candidates.py'
+      - 'tools/forest_candidates.py'
       - 'engine/survey_surface.gd'
       - 'engine/survey_study.gd'
       - '.github/workflows/official-survey.yml'
@@ -36,6 +37,10 @@ jobs:
         run: python tools/material_candidates.py 009-teutoburg-forest --size 256 --out "$RUNNER_TEMP/official-survey/materials"
       - name: Render textured survey candidate
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/textured" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/materials/009-teutoburg-forest/soil"
+      - name: Generate actual tree geometry
+        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/official-survey/forest" --leaf-count 1200
+      - name: Native terrain and vegetation study
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/wooded" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/materials/009-teutoburg-forest/soil" --forest "$RUNNER_TEMP/official-survey/forest"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
