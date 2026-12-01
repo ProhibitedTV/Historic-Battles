@@ -45,14 +45,47 @@ def bake(data,out):
     record={"schema":1,"format":"rgba32f-le","width":width,"height":height,"fps":fps,"period_seconds":height/fps,"max_displacement_m":max_delta,"triangles":len(indices)//3,"texture_bytes":len(positions)+len(directions),"files":{n:studio.digest(out/n) for n in ("mesh.json","positions.rgba32f","normals.rgba32f")},"publication_approved":False}
     produce.write_json(out/"vat.json",record);return record
 
+MAP_NAMES={"albedo":"atlas-albedo.png","roughness":"atlas-roughness.png"}
+def png_dimensions(path):
+    with path.open("rb") as f:header=f.read(33)
+    if len(header)!=33 or header[:8]!=b"\x89PNG\r\n\x1a\n" or header[12:16]!=b"IHDR":raise ValueError("Expected PNG atlas")
+    w,h=struct.unpack(">II",header[16:24])
+    if not 16<=w<=4096 or not 16<=h<=4096 or w&(w-1) or h&(h-1):raise ValueError("Atlas dimensions must be powers of two within 16–4096")
+    return [w,h]
+
+def attach_maps(out,albedo,roughness):
+    """Bind explicitly authored UV-matched maps; do not silently replace an existing binding."""
+    import shutil
+    r=verify(out)
+    if "surface_maps" in r:raise ValueError("Surface maps already sealed")
+    mesh=studio.read(out/"mesh.json")
+    if not mesh.get("uvs") or len(mesh["uvs"])!=r["width"]:raise ValueError("Atlas requires complete authored UVs")
+    sources={"albedo":albedo,"roughness":roughness}
+    dimensions={k:png_dimensions(p) for k,p in sources.items()}
+    if dimensions["albedo"]!=dimensions["roughness"]:raise ValueError("Atlas sizes disagree")
+    if any((out/n).exists() for n in MAP_NAMES.values()):raise ValueError("Unsealed atlas files; preserve and inspect")
+    for k,source in sources.items():
+        name=MAP_NAMES[k]
+        shutil.copyfile(source,out/name)
+        r["files"][name]=studio.digest(out/name)
+    r["surface_maps"]={"dimensions":dimensions["albedo"],"albedo_color_space":"sRGB","roughness_channel":"red","mipmaps":True,"normal_map":False}
+    produce.write_json(out/"vat.json",r)
+    return verify(out)
+
 def verify(out):
     r=studio.read(out/"vat.json")
-    if r["schema"]!=1 or r["format"]!="rgba32f-le" or set(r["files"])!={"mesh.json","positions.rgba32f","normals.rgba32f"}:raise ValueError("Invalid VAT contract")
+    if r["schema"]!=1 or r["format"]!="rgba32f-le" or set(r["files"])!=({"mesh.json","positions.rgba32f","normals.rgba32f"} | (set(MAP_NAMES.values()) if "surface_maps" in r else set())):raise ValueError("Invalid VAT contract")
     for n,h in r["files"].items():
         if studio.digest(out/n)!=h:raise ValueError("Changed VAT asset: "+n)
     if any((out/n).stat().st_size!=r["width"]*r["height"]*16 for n in ("positions.rgba32f","normals.rgba32f")):raise ValueError("VAT byte count mismatch")
+    if "surface_maps" in r:
+        maps=r["surface_maps"]
+        if maps.get("albedo_color_space")!="sRGB" or maps.get("roughness_channel")!="red" or maps.get("mipmaps") is not True or maps.get("normal_map") is not False or any(png_dimensions(out/name)!=maps["dimensions"] for name in MAP_NAMES.values()):raise ValueError("Invalid atlas contract")
     return r
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("input",type=Path);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
-    print(json.dumps(bake(studio.read(a.input),a.out),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("input",type=Path);p.add_argument("--out",type=Path,required=True);p.add_argument("--albedo",type=Path);p.add_argument("--roughness",type=Path);a=p.parse_args()
+    if bool(a.albedo)!=bool(a.roughness):p.error("Supply both atlas maps")
+    result=bake(studio.read(a.input),a.out)
+    if a.albedo:result=attach_maps(a.out,a.albedo,a.roughness)
+    print(json.dumps(result,indent=2))

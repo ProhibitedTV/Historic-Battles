@@ -26,6 +26,19 @@ class VATTests(unittest.TestCase):
             d["colors"][0]=[2,0,0,1]
             with self.assertRaises(ValueError):vat.bake(d,Path(tmp)/"bad")
             self.assertFalse((Path(tmp)/"bad").exists())
+    def test_sealed_atlas_and_mutation(self):
+        import vat_fixture
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);d=sample();d["uvs"]=[[0,0],[1,0],[0,1]]
+            vat.bake(d,root/"vat")
+            vat_fixture.write_fixture_png(root/"color.png")
+            vat_fixture.write_fixture_png(root/"roughness.png",True)
+            record=vat.attach_maps(root/"vat",root/"color.png",root/"roughness.png")
+            self.assertEqual(record["surface_maps"]["dimensions"],[64,64])
+            self.assertEqual(vat.verify(root/"vat"),record)
+            with self.assertRaises(ValueError):vat.attach_maps(root/"vat",root/"color.png",root/"roughness.png")
+            (root/"vat"/"atlas-albedo.png").write_bytes(b"changed")
+            with self.assertRaises(ValueError):vat.verify(root/"vat")
     def test_invalid_loop(self):
         d=sample();d["frames"].pop()
         with tempfile.TemporaryDirectory() as tmp:

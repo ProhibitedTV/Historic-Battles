@@ -48,6 +48,19 @@ static func load_asset(root: String) -> Dictionary:
 		var image := Image.create_from_data(width,height,false,Image.FORMAT_RGBAF,data)
 		var texture := ImageTexture.create_from_image(image)
 		material.set_shader_parameter(entry[1],texture)
+	if metadata.has("surface_maps"):
+		if uvs.size()!=width:return {}
+		var maps: Dictionary = metadata["surface_maps"]
+		var dimensions: Array = maps["dimensions"]
+		for entry in [["atlas-albedo.png","atlas_albedo"],["atlas-roughness.png","atlas_roughness"]]:
+			var image := Image.new()
+			if image.load(root+"/"+entry[0])!=OK:return {}
+			if image.get_width()!=int(dimensions[0]) or image.get_height()!=int(dimensions[1]):return {}
+			image.generate_mipmaps()
+			if not image.has_mipmaps():return {}
+			material.set_shader_parameter(entry[1],ImageTexture.create_from_image(image))
+		material.set_shader_parameter("use_atlas",true)
+		print("NATIVE_VAT_ATLAS ",JSON.stringify({"dimensions":dimensions,"maps":2,"mipmaps":true,"uv_vertices":uvs.size()}))
 	material.set_shader_parameter("use_vertex_color",not colors.is_empty())
 	material.set_shader_parameter("sample_count",height)
 	material.set_shader_parameter("vertex_count",width)

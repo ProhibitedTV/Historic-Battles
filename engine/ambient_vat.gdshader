@@ -8,6 +8,9 @@ uniform float sample_fps = 30.0;
 uniform float film_seconds = 0.0;
 uniform vec4 surface_color : source_color = vec4(0.56,0.38,0.23,1.0);
 uniform bool use_vertex_color = false;
+uniform bool use_atlas = false;
+uniform sampler2D atlas_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D atlas_roughness : filter_linear_mipmap_anisotropic, repeat_disable;
 varying float shade;
 varying vec3 authored_color;
 void vertex() {
@@ -28,4 +31,8 @@ void vertex() {
 void fragment() {
     ALBEDO = (use_vertex_color ? authored_color : surface_color.rgb)*shade;
     ROUGHNESS = 0.83;
+    if (use_atlas) {
+        ALBEDO = texture(atlas_albedo,UV).rgb*shade;
+        ROUGHNESS = clamp(texture(atlas_roughness,UV).r,0.05,1.0);
+    }
 }
