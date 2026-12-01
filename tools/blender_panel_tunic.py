@@ -11,10 +11,18 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import blender_human_core as core
 
-def build(body,arm,material,height,ease):
+def build(body,arm,material,height,ease,draped=False):
     # Physical proportions commissioned from the measured 1.666m source body.
     # Panel coordinates are a reconstruction hypothesis, not an excavated pattern.
-    nx,nz=32,36
+    nx,nz=(64,72) if draped else (32,36)
+    arm_start=round(nz*25/36)
+    def panel_width(t):
+        base=.255+.025*(1-t)+ease
+        if draped:
+            # A loose waist gather and flared hem; not a body-derived contour.
+            base-=.035*math.exp(-((t-.56)/.15)**2)
+            base-=.035*max(0.,(t-.76)/.24)**2
+        return base*scale
     scale=height/1.66589
     verts=[];faces=[];uvs=[];lookup={}
     seams={"side":0,"shoulder":0}
@@ -24,27 +32,37 @@ def build(body,arm,material,height,ease):
             for i in range(nx+1):
                 u=2*i/nx-1;au=abs(u)
                 # Independent continuous hem and loose rectangular panels.
-                width=(.255+.025*(1-t)+ease)*scale
+                width=panel_width(t)
                 x=u*width
                 top=(1.438-.058*au**1.6+ease*.25)*scale
+                if draped:
+                    # Sloped shoulder seam, rounded upper panel and asymmetrical hanging hem.
+                    top-=.032*au**2*scale
                 z=(.51*scale)*(1-t)+top*t
+                if draped:z+=.010*scale*(1-t)**4*math.sin(u*math.pi*3.5+.4)
                 center=.035*scale
                 front=(.145+ease+.018*math.sin(t*math.pi))*scale
                 back=(.135+ease)*scale
                 # Fold amplitudes fade into the stitched seams and neckline.
                 bulge=(max(0.,1-au**6))**.45
-                armhole=j>=25
+                armhole=j>=arm_start
                 edge_gap=(.135+ease)*scale if armhole else 0.
-                if armhole:edge_gap*=min(1.,(j-24)/4)
+                if armhole:edge_gap*=min(1.,(j-arm_start+1)/max(1,nz/9))
                 depth=(front if side==1 else back)*bulge+edge_gap*(1-bulge)
                 fold=.009*scale*math.sin(u*math.pi*5+.6*t)*math.sin(math.pi*t)**2*(1-au**4)
+                if draped:
+                    # Continuous longitudinal folds with irregular phase and waist gathering.
+                    skirt=(1-t)**.7
+                    fold=scale*(.017*math.sin(u*math.pi*5.5+.7*t+side*.4)+.007*math.sin(u*math.pi*10.5-1.4*t))*skirt*(1-au**4)
+                    depth-=.018*scale*math.exp(-((t-.56)/.13)**2)*bulge
                 depth+=fold
                 # Leave an open central neck slit; seam other top vertices.
                 neckline=j==nz and abs(x)<.105*scale
                 shoulder=j==nz and not neckline
                 if shoulder:depth=0.
-                elif j>=nz-5:
-                    blend=(j-(nz-5))/5
+                elif j>=nz-round(nz*5/36):
+                    blend=(j-(nz-round(nz*5/36)))/round(nz*5/36)
+                    if draped:blend=blend*blend*(3-2*blend)
                     target=(.105+ease*.25)*scale if abs(x)<.105*scale else 0.
                     depth=depth*(1-blend)+target*blend
                 sewn_side=i in (0,nx) and not armhole
@@ -52,12 +70,12 @@ def build(body,arm,material,height,ease):
                 if key in lookup:continue
                 lookup[key]=len(verts)
                 verts.append((x,-(center+side*depth),z))
-                uvs.append((i/nx*4,j/nz*6))
+                uvs.append((i/nx*(20 if draped else 4),j/nz*(32 if draped else 6)))
                 if sewn_side:seams["side"]+=1
                 if shoulder:seams["shoulder"]+=1
     def index(side,j,i):
-        u=2*i/nx-1;x=u*(.255+.025*(1-j/nz)+ease)*scale
-        stitched=(i in (0,nx) and j<25) or (j==nz and abs(x)>=.105*scale)
+        u=2*i/nx-1;x=u*panel_width(j/nz)
+        stitched=(i in (0,nx) and j<arm_start) or (j==nz and abs(x)>=.105*scale)
         return lookup[(0 if stitched else side,j,i)]
     for side in (1,-1):
         for j in range(nz):
@@ -112,7 +130,7 @@ def build(body,arm,material,height,ease):
                 if v not in seen:seen.add(v);unseen.discard(v);todo.append(v)
         loops.append(len(seen))
     if len(loops)!=4:raise ValueError("Expected hem, two armholes and neckline, got "+str(loops))
-    return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True}
+    return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True,"drape_policy":"authored-gravity-inspired-v1" if draped else "rectangular-control","weave_uv_tiles":[20,32] if draped else [4,6]}
 
 def evaluated_surfaces(body,obj):
     deps=bpy.context.evaluated_depsgraph_get()
@@ -198,7 +216,7 @@ def fit_panel(body,obj,arm,height,original):
     return pose_rows(body,obj,height),history
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--source",type=Path,required=True);p.add_argument("--eyes",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p=argparse.ArgumentParser();p.add_argument("--source",type=Path,required=True);p.add_argument("--eyes",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--draped",action="store_true");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     a.out.mkdir(parents=True)
     baseline=a.out/"baseline.glb"
     sys.argv=["blender","--","--source",str(a.source),"--eyes",str(a.eyes),"--out",str(baseline),"--animated","--clothed","--relaxed-cloth","--expressive-neutral","--strand-hair"]
@@ -209,7 +227,7 @@ def main():
     scene=bpy.context.scene;trials=[];chosen=None;garment=None
     for ease in (.015,.035,.055,.075):
         scene.frame_set(1);bpy.context.view_layer.update()
-        garment,pattern=build(body,arm,material,height,ease)
+        garment,pattern=build(body,arm,material,height,ease,a.draped)
         original=[v.co.copy() for v in garment.data.vertices]
         rows,history=fit_panel(body,garment,arm,height,original)
         valid=valid_fit(rows)
