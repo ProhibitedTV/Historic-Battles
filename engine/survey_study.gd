@@ -27,6 +27,7 @@ extends Node3D
 var warmup_remaining := 0
 var weather_controller: Node3D
 @export var full_body_framing := false
+@export var directed_continuity := false
 var full_body_margin := 1.0
 var full_body_samples := 0
 @export var study_actor_scene: PackedScene
@@ -240,6 +241,14 @@ func place_study_actor() -> bool:
 		var slope: float = surface.slope_at(x,z)
 		var camera_h: float = surface.elevation_at(x,z+(4.4 if full_body_framing else 2.8))
 		if not is_finite(h) or not is_finite(camera_h) or not is_finite(slope) or slope>12.0 or absf(camera_h-h)>0.5:continue
+		# Both angles must select the same surveyed footing. Check endpoints
+		# of each camera traverse, independent of the requested shot.
+		if directed_continuity:
+			var valid := true
+			for offset: Vector2 in [Vector2(0,2.8),Vector2(.28,2.8),Vector2(0,4.4),Vector2(.45,4.4)]:
+				var sample: float = surface.elevation_at(x+offset.x,z+offset.y)
+				if not is_finite(sample) or absf(sample-h)>.5:valid=false
+			if not valid:continue
 		study_actor = preload("res://character_study.gd").new()
 		study_actor.actor_scene = study_actor_scene
 		study_actor.cloth_texture = study_cloth_texture
@@ -253,6 +262,8 @@ func place_study_actor() -> bool:
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)
 		print("WOODLAND_ACTOR_GROUND_OFFSET ",study_actor.position.y-h)
+		if directed_continuity:
+			print("NATIVE_DIRECTED_ANCHOR ",JSON.stringify({"position_m":[x,h+.015,z],"ground_m":h,"slope_deg":slope,"candidate_index":i,"yaw_deg":study_actor.rotation_degrees.y}))
 		return true
 	fail("No safe level footing for portrait study")
 	return false

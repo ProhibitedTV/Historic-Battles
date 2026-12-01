@@ -5,6 +5,7 @@ import argparse,array,math,subprocess
 from pathlib import Path
 import studio,produce,production_quality as quality,historical_weather as hw
 import picture_integrity,render_finish,preview_ambience as ambience
+import editorial_continuity as editorial
 SOURCE="8d6bb5ee65509ef1df22f7a9a9e163a45f34fa358257b4606f7d544518c3c4e1"
 FRAMES=60
 ROWS=({"id":"environment","frames":FRAMES},{"id":"human-scale","frames":FRAMES},{"id":"human-detail","frames":FRAMES})
@@ -26,6 +27,7 @@ def validate_shots(out):
     survey_cinematic.validate_character_framing(medium["composition"],medium["portrait_focus"],False,True)
     survey_cinematic.validate_character_framing(portrait["composition"],portrait["portrait_focus"],False,False)
     if medium["composition"]["coverage_samples"]<FRAMES-2 or not medium.get("historical_weather_native",{}).get("character_materials"):raise ValueError("Incomplete full-body sequence witnesses")
+    editorial.validate_cut(wide,medium,portrait,FRAMES)
     actor=portrait.get("character_candidate") or {}
     if wide.get("character_candidate") is not None or actor.get("original_sha256")!=SOURCE or actor.get("textile_candidate",{}).get("source_glb_sha256")!=SOURCE or not actor.get("hair_witness") or not actor.get("eyes"):raise ValueError("Incorrect character source")
     if not portrait.get("portrait_focus") or not portrait.get("historical_weather_native",{}).get("character_materials"):raise ValueError("Missing integrated character witnesses")
@@ -35,7 +37,7 @@ def assemble(out,ffmpeg="ffmpeg",ffprobe="ffprobe"):
     if (out/"sequence.mp4").exists():raise ValueError("Preserve existing sequence")
     n=sum(row["frames"] for row in ROWS)*1600
     wind,leaves,events=ambience.synthesize(n)
-    raw=array.array("h",(round(.65*a+.35*b) for a,b in zip(wind,leaves)))
+    raw=editorial.mix_perspective(wind,leaves,ROWS)
     rms=math.sqrt(sum(x*x for x in raw)/len(raw))
     if rms<1:raise ValueError("Silent ambience")
     scale=min(32768*10**(-32/20)/rms,.8*32767/max(abs(x) for x in raw))
@@ -50,7 +52,7 @@ def assemble(out,ffmpeg="ffmpeg",ffprobe="ffprobe"):
     info=produce.check_video(argparse.Namespace(ffprobe=ffprobe),dest,sum(row['frames'] for row in ROWS),1920,1080)
     render_finish.verify_color(next(s for s in info["streams"] if s["codec_type"]=="video"))
     decoded=picture_integrity.verify(dest,out,ROWS,ffmpeg)
-    result={"status":"integrated-woodland-human-scale-candidate","frames":sum(row['frames'] for row in ROWS),"audio_samples":n,"source_glb_sha256":SOURCE,"picture_integrity":decoded,"ambience_levels":ambience.levels(bed),"foliage_events":len(events),"shots":[{"id":row["id"],"native_receipt_sha256":studio.digest(out/"studies"/row["id"]/"acceptance.json"),"video_sha256":report["video_sha256"]} for row,report in zip(ROWS,reports)],"files":{p.name:studio.digest(p) for p in sorted(out.iterdir()) if p.is_file()},"historical_approved":False,"visual_approved":False,"listening_approved":False,"publication_approved":False}
+    result={"editorial":editorial.cut_receipt(reports,ROWS),"status":"integrated-woodland-human-scale-candidate","frames":sum(row['frames'] for row in ROWS),"audio_samples":n,"source_glb_sha256":SOURCE,"picture_integrity":decoded,"ambience_levels":ambience.levels(bed),"foliage_events":len(events),"shots":[{"id":row["id"],"native_receipt_sha256":studio.digest(out/"studies"/row["id"]/"acceptance.json"),"video_sha256":report["video_sha256"]} for row,report in zip(ROWS,reports)],"files":{p.name:studio.digest(p) for p in sorted(out.iterdir()) if p.is_file()},"historical_approved":False,"visual_approved":False,"listening_approved":False,"publication_approved":False}
     produce.write_json(out/"sequence-review.json",result);print(result,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);a=p.parse_args();assemble(a.out)
