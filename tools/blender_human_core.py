@@ -60,7 +60,7 @@ def garment_shell(body,arm,height,relaxed=False):
         if relaxed and neckline:
             distance=min((v.co-mesh.vertices[j].co).length for j in neckline)
             blend=max(0.0,min(1.0,distance/.045));blend=blend*blend*(3-2*blend)
-            ease=.006+(ease-.006)*blend
+            ease=.010+(ease-.010)*blend
             # Reduce the normal-offset discontinuity at the cut edge; retain
             # matching source topology and skin weights for the independent rig.
         coords.append(v.co+n*ease)
