@@ -70,6 +70,10 @@ jobs:
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/distant.glb" --animated --clothed --vat-out "$RUNNER_TEMP/human-core/distant-vat" --vat-triangles 160
       - name: Independent relaxed garment and multi-joint neutral animation candidate
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/relaxed.glb" --animated --clothed --relaxed-cloth --expressive-neutral
+      - name: Acquire and build independent full-detail sourced eye candidate
+        run: |
+          python tools/source_eyes.py --out "$RUNNER_TEMP/human-eyes"
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/eyes.glb" --animated --clothed --relaxed-cloth --expressive-neutral --eyes "$RUNNER_TEMP/human-eyes"
       - name: Verify exported embedded skin
         run: |
           python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["skins"]>=1 and r["animations"]>=1; print(r)' "$RUNNER_TEMP/human-core/candidate.glb"
@@ -108,8 +112,10 @@ jobs:
           python tools/official_survey_fixture.py --out "$RUNNER_TEMP/human-core/survey"
           python tools/source_materials.py --out "$RUNNER_TEMP/human-core/scans" --download
           python tools/forest_candidates.py --out "$RUNNER_TEMP/human-core/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/human-core/scans/tree-bark"
+      - name: Stage full sourced eye candidate and skin maps
+        run: python tools/stage_character.py --source "$RUNNER_TEMP/human-core/eyes.glb" --out "$RUNNER_TEMP/eye-rig-project"
       - name: Native combined woodland and character study
-        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/human-core/survey/raw" --soil "$RUNNER_TEMP/human-core/scans/forest-ground" --forest "$RUNNER_TEMP/human-core/trees" --character "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/combined" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 36 --width 1920 --height 1080
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/human-core/survey/raw" --soil "$RUNNER_TEMP/human-core/scans/forest-ground" --forest "$RUNNER_TEMP/human-core/trees" --character "$RUNNER_TEMP/eye-rig-project" --out "$RUNNER_TEMP/human-core/combined" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 36 --width 1920 --height 1080
       - uses: actions/upload-artifact@v4
         if: always()
         with:
