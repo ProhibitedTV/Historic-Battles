@@ -62,7 +62,7 @@ void RawMovieWriter::_write_end() {
     receipt->close();
 }
 
-// Engine retains the MovieWriter registration. This prototype is loaded only in
+// The engine registry borrows a raw pointer. This prototype is loaded only in
 // an isolated capture fixture. Registration timing/ownership must be tested.
 static RawMovieWriter *writer = nullptr;
 static void initialize(ModuleInitializationLevel level) {
@@ -73,8 +73,9 @@ static void initialize(ModuleInitializationLevel level) {
 }
 static void terminate(ModuleInitializationLevel level) {
     if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
-    // MovieWriter has no public remove_writer API. Do not unload this library
-    // from a live engine. Engine shutdown owns the registry lifecycle.
+    // Godot 4.4.1 Main::cleanup ends capture before SCENE extension teardown.
+    // The registry does not delete custom writers. No live reload is permitted.
+    if (writer) memdelete(writer);
     writer = nullptr;
 }
 extern "C" GDExtensionBool GDE_EXPORT hb_raw_capture_init(GDExtensionInterfaceGetProcAddress address, GDExtensionClassLibraryPtr library, GDExtensionInitialization *initialization) {
