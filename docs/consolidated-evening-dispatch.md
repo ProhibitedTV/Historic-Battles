@@ -6,12 +6,14 @@ Required: config JSON with actual Godot/Windows console bridge paths, ffmpeg, ff
 
 ```bash
 python tools/production_dispatch.py \
- --config "$HB_CONFIG" --audio "$HB_AUDIO" --inputs "$HB_INPUTS" --forest "$HB_FOREST" \
+ --expected-revision "$HB_REVISION" --config "$HB_CONFIG" --audio "$HB_AUDIO" --inputs "$HB_INPUTS" --forest "$HB_FOREST" \
  --campaign "$HB_CAMPAIGN" --out "$HB_EXPERIMENTS" --scratch "$HB_SCRATCH" \
  --source "$HB_HUMAN" --eyes "$HB_EYES" --acquire-human --acquire-eyes \
  --photographic "$HB_PHOTOS" --acquire-photographic --diversity "$HB_PLANTS" --acquire-diversity \
  --botanical "$HB_FERNS" --acquire-botanical --natural-groves --strand-hair --lighting47 \
  --raw-delivery "$HB_DLL_DELIVERY" --max-count 38720 --idle-confirmed
 ```
+
+Set HB_REVISION to the exact reviewed 40-character commit, not a branch name. `--film-only` completes or reuses only the mandatory narrated excerpt. The Windows path, configured Godot version and actual PATH ffmpeg/ffprobe binaries are checked before rendering. Recovery discards rebuildable .godot imports but verifies all retained diagnostic bytes.
 
 The primary deliverable is campaign/preview/preview.mp4 and its complete.json checksum seal. All optional experiments are separately sealed. Combined woodland is not automatically promoted. Physical lighting gets 64 warmup frames plus captured frames; experimental raw capture must match the exact commissioned DLL, Windows engine and GL receipt. Production uses PNG. Never infer native performance from software-rendered CI.

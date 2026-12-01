@@ -102,8 +102,10 @@ def render_shots(c,src,forest,out,scratch,plan):
             survey_cinematic.copy_tree_bytes(local,archive)
             shutil.rmtree(local)
         produce.write_json(out/"job-status.json",{"state":"running","stage":ident,"publication_approved":False})
+        gpu_ownership.assert_owned()
         gpu_gate(c)
         needed=max(2*1024**3,(row["frames"]+render_finish.WARMUP)*WIDTH*HEIGHT*4)+1024**3
+        if shutil.disk_usage(out).free<8*1024**3:raise ValueError("Archive headroom exhausted before shot")
         if shutil.disk_usage(scratch).free<needed:raise ValueError("Insufficient local scratch for planned shot")
         print("RENDER",ident,row["frames"],"frames",flush=True)
         survey_cinematic.main(src/"survey/raw",local,c["godot"],src/"sourced/forest-ground",forest,row["frames"],WIDTH,HEIGHT,row["view"],True,title=(ident=="preview-01"),paced=True)

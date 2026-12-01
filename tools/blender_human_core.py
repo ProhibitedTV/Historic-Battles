@@ -22,7 +22,7 @@ def parse_obj(path):
     if not faces:raise ValueError("No body faces in source; groups: "+str(sorted(groups)))
     return vertices,uvs,faces,groups
 
-def garment_shell(body,arm,height,relaxed=False):
+def garment_shell(body,arm,height,relaxed=False,refine_neckline=False):
     """First fitted cloth engineering prototype, not a historically approved cut.
     Preserve source topology/weights at each selected vertex; validate correspondence in motion."""
     import numpy as np
@@ -64,6 +64,26 @@ def garment_shell(body,arm,height,relaxed=False):
             # Reduce the normal-offset discontinuity at the cut edge; retain
             # matching source topology and skin weights for the independent rig.
         coords.append(v.co+n*ease)
+    if refine_neckline:
+        # Local edge relaxation, capped to 2mm, without changing body topology
+        # or the independent crowd garment. Keep outward normal clearance.
+        neighbors={i:[] for i in neckline}
+        for edge,count in edge_counts.items():
+            i,j=edge
+            if count==1 and i in neckline and j in neckline:
+                neighbors[i].append(j);neighbors[j].append(i)
+        refined=coords.copy()
+        for i,adj in neighbors.items():
+            if len(adj)!=2:continue
+            p=coords[index[i]];target=sum((coords[index[j]] for j in adj),Vector())/2
+            step=(target-p)*.35
+            if step.length>.002:step=step.normalized()*.002
+            n=mesh.vertices[i].normal.normalized()
+            candidate=p+step
+            separation=(candidate-mesh.vertices[i].co).dot(n)
+            if separation<.010:candidate+=n*(.010-separation)
+            refined[index[i]]=candidate
+        coords=refined
     cloth_mesh=bpy.data.meshes.new("FittedClothStudy")
     cloth_mesh.from_pydata(coords,[],[[index[i] for i in p.vertices] for p in selected]);cloth_mesh.update()
     if cloth_mesh.validate():raise ValueError("Invalid garment shell")
@@ -158,7 +178,7 @@ def main():
         # Explicit normalize source influences, no nearest-bone invention.
         for name,w in rows:groups[name].add([mapping[index]],w/total,"REPLACE")
     body.parent=arm;mod=body.modifiers.new("Skin","ARMATURE");mod.object=arm
-    cloth,cloth_indices=garment_shell(body,arm,height,a.relaxed_cloth) if a.clothed else (None,[])
+    cloth,cloth_indices=garment_shell(body,arm,height,a.relaxed_cloth,a.strand_hair and a.relaxed_cloth) if a.clothed else (None,[])
     bpy.context.view_layer.update()
     # Isolated, neutral deformation test; no claim of validated animation retargeting.
     candidates=[n for n in bones if n.startswith("upperarm") and n.endswith(".L")]
@@ -211,6 +231,16 @@ def main():
         if moved_clip<20 or closure>1e-5:raise ValueError("Native animation deformation/loop closure failed")
         animation_witness={"clip":action.name,"fps":30,"duration_seconds":2,"moved_vertices":moved_clip,"loop_closure_max_m":closure,"authored_motion_bones":sorted(motion),"expressive_neutral":a.expressive_neutral}
         scene.frame_set(1);print("NATIVE_ANIMATION_PASS",json.dumps(animation_witness),flush=True)
+        if a.strand_hair and cloth:
+            sys.path.insert(0,str(Path(__file__).resolve().parent))
+            import blender_garment_fit
+            contact_rows={}
+            for frame in (1,16,31,46,61):
+                scene.frame_set(frame);bpy.context.view_layer.update()
+                contact_rows[str(frame)]=blender_garment_fit.inspect(body.evaluated_get(deps).data,cloth.evaluated_get(deps).data,height)
+            scene.frame_set(1);bpy.context.view_layer.update()
+            cloth_witness["neckline_contact_survey"]=contact_rows
+            print("NATIVE_NECKLINE_CONTACT",json.dumps(contact_rows),flush=True)
     eye_obj=None;eye_witness=None
     if a.eyes:
         sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -229,7 +259,7 @@ def main():
     pigmentation=None;brow_obj=None;brow_witness=None
     if a.strand_hair and a.eyes:
         import blender_facial_pigmentation
-        pigmentation=blender_facial_pigmentation.apply(body,arm,height)
+        pigmentation=blender_facial_pigmentation.apply(body,arm,height,eye_obj)
         print("NATIVE_FACIAL_PIGMENTATION",json.dumps(pigmentation),flush=True)
         import blender_brow_fibers
         brow_obj,brow_witness=blender_brow_fibers.build(body,arm)

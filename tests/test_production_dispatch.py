@@ -37,3 +37,9 @@ class ProductionDispatchTests(unittest.TestCase):
             finally:
                 # Simulate an operator resolving the lost lease; never do this in production.
                 g._owner=None;g._depth=0;g._path=None;g._identity=None
+
+    def test_exact_revision(self):
+        sha="a"*40
+        d.check_revision(sha,sha)
+        for wrong in ("main","a"*7,"b"*40,None):
+            with self.assertRaises(ValueError):d.check_revision(sha,wrong)

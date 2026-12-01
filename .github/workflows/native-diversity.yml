@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'engine/botanical_diversity.gd'
+      - 'tests/botanical_diversity_fixture.gd'
       - '.github/workflows/native-diversity.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +25,7 @@ jobs:
           xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path "$RUNNER_TEMP/diversity" --rendering-method forward_plus --audio-driver Dummy --quit-after 10 2>&1 | tee "$RUNNER_TEMP/native.log"
           grep DIVERSITY_FIXTURE_COMPLETE "$RUNNER_TEMP/native.log"
           grep NATIVE_BOTANICAL_DIVERSITY "$RUNNER_TEMP/native.log"
+          python -c 'import json,sys;rows=[json.loads(l.split("NATIVE_BOTANICAL_DIVERSITY ",1)[1]) for l in open(sys.argv[1]) if "NATIVE_BOTANICAL_DIVERSITY " in l];assert len(rows)==1 and [x["camera_corridor_allocated"] for x in rows[0]]==[20,80,240]' "$RUNNER_TEMP/native.log"
           ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|ObjectDB instances leaked' "$RUNNER_TEMP/native.log"
       - uses: actions/upload-artifact@v4
         if: always()

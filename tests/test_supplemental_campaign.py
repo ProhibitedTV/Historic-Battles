@@ -35,3 +35,14 @@ class SupplementalCampaignTests(unittest.TestCase):
             sub=root/"nested";sub.mkdir()
             (sub/"stage-complete.json").write_bytes(b"nested proof")
             self.assertIn("nested/stage-complete.json",s.inventory(root))
+
+    def test_recovery_excludes_rebuildable_import_cache(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/"out";root.mkdir();scratch=Path(d)/"scratch";scratch.mkdir()
+            local=scratch/"one";local.mkdir();(local/"native.log").write_text("failed native render")
+            cache=local/"project"/".godot";cache.mkdir(parents=True);(cache/"cache.bin").write_bytes(b"cache")
+            def action(path):path.mkdir();(path/"new.txt").write_text("new")
+            s.stage(root,scratch,"one","key",action)
+            archived=root/"recovery"/"one-local-0001"
+            self.assertEqual((archived/"native.log").read_text(),"failed native render")
+            self.assertFalse((archived/"project"/".godot").exists())
