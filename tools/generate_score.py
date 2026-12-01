@@ -10,9 +10,12 @@ def main():
     p.add_argument("--runner-sha256",required=True)
     p.add_argument("--checkpoint-record",type=Path,required=True,help="Existing reviewed Afterhours checkpoint.json")
     p.add_argument("--profile",choices=["legacy","studio","studio-4b-cpu"],default="studio")
+    p.add_argument("--cue",action="append",help="Only generate selected cue IDs")
     p.add_argument("--takes",type=int,default=2);p.add_argument("--launch",action="store_true")
     a=p.parse_args()
     folder=studio.episode_folder(a.episode);brief=score.read_brief(folder)
+    cues=[c for c in brief["cues"] if not a.cue or c["id"] in a.cue]
+    if not cues or (a.cue and set(a.cue)!={c["id"] for c in cues}):p.error("Unknown cue")
     if not 1<=a.takes<=4:p.error("Takes must be 1–4")
     if not a.launch:
         print(json.dumps(brief,indent=2));return
@@ -38,7 +41,7 @@ def main():
     if total-used<8192:raise RuntimeError("Need 8 GiB free VRAM")
     os.chdir(backend.HOME);sys.path.insert(0,str(backend.HOME))
     models=None
-    for cue in brief["cues"]:
+    for cue in cues:
         for take in range(a.takes):
             spec={"brief_sha256":studio.digest(folder/"audio"/"score.json"),"cue":cue,"seed":cue["seed"]+take,
                   "profile":profile,"checkpoint_sha256":studio.digest(a.checkpoint_record),"runner_sha256":a.runner_sha256}

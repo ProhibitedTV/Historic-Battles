@@ -6,6 +6,7 @@ extends Node3D
 @export var placement_mask: Texture2D
 @export var seed_value := 308
 @export var candidate_tree_count := 100
+@export var view_preset := 0
 @onready var surface = $Surface
 @onready var camera: Camera3D = $Camera
 var elapsed := 0.0
@@ -78,6 +79,8 @@ func scatter() -> void:
 		fail("Insufficient native tree placement witnesses")
 
 func pose(t: float) -> void:
+	if view_preset == 1 or view_preset == 3:
+		t = 1.0-t
 	var x: float = surface.x0 + lerpf(0.25,0.75,t)*(surface.cols-1)
 	var z: float = surface.z0 + lerpf(0.75,0.56,t)*(surface.rows-1)
 	var tx: float = surface.x0+0.55*(surface.cols-1)
@@ -87,7 +90,8 @@ func pose(t: float) -> void:
 	if not is_finite(h) or not is_finite(th):
 		fail("Camera exceeds surveyed coverage")
 		return
-	camera.position = Vector3(x,h+8.0,z)
+	var clearance: float = [8.0,14.0,3.0,6.0,18.0][clampi(view_preset,0,4)]
+	camera.position = Vector3(x,h+clearance,z)
 	camera.look_at(Vector3(tx,th+1.0,tz))
 	if elapsed == 0.0:
 		print("SURVEY_CAMERA_GROUND_CLEARANCE ",camera.position.y-h)

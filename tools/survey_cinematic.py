@@ -1,23 +1,26 @@
 """Render a source-pinned modern Kalkriese regional survey crop with real height-following camera."""
-import argparse,json,shutil,subprocess,tempfile
+import argparse,json,shutil,subprocess,tempfile,math
 from pathlib import Path
 import studio,terrain,forward_fixture
 PIN="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe"
-def run(cmd,log):
-    result=subprocess.run(list(map(str,cmd)),capture_output=True,text=True,timeout=240)
+def run(cmd,log,timeout=240):
+    result=subprocess.run(list(map(str,cmd)),capture_output=True,text=True,timeout=timeout)
     with log.open("a",encoding="utf-8") as f:f.write(result.stdout+result.stderr)
     if result.returncode or any(s in result.stdout+result.stderr for s in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):
         print(result.stdout+result.stderr,flush=True)
         raise RuntimeError("Native survey study failed; inspect log")
     return result.stdout
 
-def main(source,out,godot,soil=None,forest=None):
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0):
+    if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
+    out.parent.mkdir(parents=True,exist_ok=True)
+    if shutil.disk_usage(out.parent).free<max(2*1024**3,frames_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
     path=source/"dgm1_32_438_5804_1_ni_2017.tif"
     if studio.digest(path)!=PIN:raise ValueError("Official tile changed; preserve accepted source")
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         temp=Path(tmp);project=temp/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
-        conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920","480").replace("1080","270"))
+        conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
         # Technical crop inside the verified regional sample, no claim about historic events.
         record=terrain.build([path],project/"survey",2026,1,128,bounds=[438436,5804436,438565,5804565],acquisition=source/"acquisition.json")
         scenes=project/"scenes";scenes.mkdir()
@@ -85,6 +88,10 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+len(resources)),scene,count=1)
             scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nallow_candidate_vegetation = true\ncandidate_tree_scenes = Array[PackedScene](['+",".join(refs)+'])\nplacement_mask = ExtResource("90")\ncandidate_tree_count = 100')
+        if view:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\\nview_preset = '+str(view))
+        if frames_count!=12:
+            scene+='\\n[node name="StudyLabel" type="CanvasLayer" parent="."]\\n[node name="Label" type="Label" parent="StudyLabel"]\\noffset_left = 24.0\\noffset_top = 20.0\\ntext = "MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY"\\ntheme_override_colors/font_shadow_color = Color(0,0,0,1)\\ntheme_override_constants/shadow_offset_x = 2\\ntheme_override_constants/shadow_offset_y = 2\\ntheme_override_font_sizes/font_size = 18\\n'
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
         # GLB editor thumbnails require real texture storage; the dummy headless renderer
@@ -92,8 +99,8 @@ far = 300.0
         import_cmd=[godot,"--audio-driver","Dummy","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
-        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution","480x270","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","12","res://cinematic.tscn","--","res://scenes/survey-study.tscn","0.4","308"],log)
-        if "SURVEY_CAMERA_GROUND_CLEARANCE 8" not in stdout:raise ValueError("Missing camera clearance witness")
+        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))
+        if "SURVEY_CAMERA_GROUND_CLEARANCE " not in stdout:raise ValueError("Missing camera clearance witness")
         tree_instances=0
         if forest_record:
             import re
@@ -101,15 +108,15 @@ far = 300.0
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
         paths=sorted(frames.glob("frame*.png"))
-        if len(paths)!=12:raise ValueError("Frame count mismatch")
+        if len(paths)!=frames_count:raise ValueError("Frame count mismatch")
         a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
         if change<0.5:raise ValueError("Static survey footage")
         shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
         run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-pix_fmt","yuv420p",out/"survey-study.mp4"],log)
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":12,"camera_clearance_m":8,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":[8,14,3,6,18][view],"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view)
