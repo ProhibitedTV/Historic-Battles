@@ -17,7 +17,8 @@ def require_scan(record,asset):
     material_pins.verify(record,asset)
     if set(record.get("dimensions",{}))!=MAPS or any(max(v)!=1024 or min(v)<128 for v in record["dimensions"].values()):raise ValueError("Invalid production map dimensions: "+asset)
 
-def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False):
+def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False,sky_review=False):
+    if report.get("historical_sky") is not None and not sky_review:raise ValueError("Photographic sky requires separate matched review")
     if report.get('historical_bounce') is not None and not bounce_review:raise ValueError('Historical bounce requires separate matched review')
     if report.get('historical_weather') is not None and not weather_review:raise ValueError('Historical weather requires independent visual review')
     if (width,height) not in RESOLUTIONS.values():raise ValueError("Technical resolution cannot be delivered")
@@ -64,7 +65,7 @@ def validate(report,clip,frames,width,height,*,photographic_review=False,diversi
     finish=report.get("render_finishing") or {}
     render_finish.validate_runtime(finish.get("runtime") or {})
     if report.get("cinematic47") is not None:raise ValueError("Experimental lighting requires independent review")
-    if finish.get("warmup_discarded")!=(64 if bounce_review and report.get("historical_bounce") else render_finish.WARMUP) or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
+    if finish.get("warmup_discarded")!=(64 if (bounce_review and report.get("historical_bounce")) or (sky_review and report.get("historical_sky")) else render_finish.WARMUP) or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
     render_finish.verify_color(finish.get("color") or {})
     if report.get("character_candidate") is None:
         shot=report.get("composition") or {};view=report.get("view_preset")
