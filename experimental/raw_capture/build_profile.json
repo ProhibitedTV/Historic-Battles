@@ -4,6 +4,14 @@
     "Image",
     "FileAccess",
     "AudioServer",
-    "Engine"
+    "Engine",
+    "OS",
+    "ClassDB",
+    "WorkerThreadPool",
+    "ResourceLoader",
+    "ResourceSaver",
+    "ProjectSettings",
+    "RefCounted",
+    "Object"
   ]
 }
