@@ -24,3 +24,13 @@ class ForestTests(unittest.TestCase):
         for n in wood.n+leaves.n:
             self.assertAlmostEqual(sum(v*v for v in n),1.0,places=6)
         self.assertEqual(len(set(leaves.p[:18])),7)
+
+    def test_byte_only_tree_staging(self):
+        import survey_cinematic
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);src=root/"src";src.mkdir();(src/"nested").mkdir();(src/"nested"/"asset.bin").write_bytes(b"asset");(src/".godot").mkdir()
+            with patch("shutil.copystat",side_effect=PermissionError("DrvFS")):
+                survey_cinematic.copy_tree_bytes(src,root/"dst")
+            self.assertEqual((root/"dst"/"nested"/"asset.bin").read_bytes(),b"asset")
+            self.assertFalse((root/"dst"/".godot").exists())

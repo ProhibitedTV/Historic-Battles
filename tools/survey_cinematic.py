@@ -21,6 +21,17 @@ def run(cmd,log,timeout=240):
         raise RuntimeError("Native survey study failed; inspect log")
     return result.stdout
 
+def copy_tree_bytes(source,dest):
+    """Copy staged Godot source bytes, not POSIX metadata onto DrvFS/SMB."""
+    dest.mkdir()
+    for item in sorted(source.iterdir()):
+        if item.name==".godot":continue
+        if item.is_symlink():raise ValueError("Unexpected symlink in renderer staging")
+        target=dest/item.name
+        if item.is_dir():copy_tree_bytes(item,target)
+        elif item.is_file():shutil.copyfile(item,target)
+        else:raise ValueError("Unexpected renderer source: "+str(item))
+
 def stage_tree(source,dest,texture_dir):
     """Stage geometry-only GLB and shared explicit PBR textures, retaining source bytes."""
     import struct
@@ -31,7 +42,7 @@ def stage_tree(source,dest,texture_dir):
     if kind!=b"JSON":raise ValueError("Missing GLB JSON")
     doc=json.loads(raw[20:20+n]);binary=raw[20+n:]
     if not doc.get("images"):
-        shutil.copy2(source,dest);return False
+        shutil.copyfile(source,dest);return False
     length,kind=struct.unpack_from("<I4s",binary)
     if kind!=b"BIN\x00" or length!=len(binary)-8:raise ValueError("Invalid GLB binary")
     bark=doc["materials"][0];pbr=bark["pbrMetallicRoughness"]
@@ -67,7 +78,7 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
     if studio.digest(path)!=PIN:raise ValueError("Official tile changed; preserve accepted source")
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        temp=Path(tmp);project=temp/"project";shutil.copytree(studio.ROOT/"engine",project,ignore=shutil.ignore_patterns(".godot"))
+        temp=Path(tmp);project=temp/"project";copy_tree_bytes(studio.ROOT/"engine",project)
         conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
         if width>=1920:
             with conf.open("a",encoding="utf-8") as f:f.write(render_finish.settings_text())
@@ -115,7 +126,7 @@ far = 300.0
             material_dir=project/"soil";material_dir.mkdir()
             for name,h in material_record["files"].items():
                 if studio.digest(soil/name)!=h:raise ValueError("Changed material candidate: "+name)
-                shutil.copy2(soil/name,material_dir/name)
+                shutil.copyfile(soil/name,material_dir/name)
             scene=scene.replace("load_steps=7","load_steps=10").replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Texture2D" path="res://soil/basecolor.png" id="6"]\n[ext_resource type="Texture2D" path="res://soil/normal.png" id="7"]\n[ext_resource type="Texture2D" path="res://soil/roughness.png" id="8"]\n[sub_resource type="StandardMaterial3D" id="Ground"]').replace("albedo_color = Color(0.29,0.25,0.17,1)\nroughness = 0.92","albedo_color = Color(1,1,1,1)\nalbedo_texture = ExtResource(\"6\")\nroughness = 1.0\nroughness_texture = ExtResource(\"8\")\nroughness_texture_channel = 0\nnormal_enabled = true\nnormal_texture = ExtResource(\"7\")")
         if enhanced:
             if material_record is None:raise ValueError("Enhanced woodland requires complete soil maps")
@@ -161,7 +172,7 @@ far = 300.0
             character_record=studio.read(character/"stage.json")
             for name,key in (("candidate.glb","geometry_sha256"),("cloth.png","cloth_sha256"),("cloth-normal.png","cloth_normal_sha256")):
                 if studio.digest(character/name)!=character_record[key]:raise ValueError("Changed staged character")
-                shutil.copy2(character/name,project/name)
+                shutil.copyfile(character/name,project/name)
             import re
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
             scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
@@ -251,7 +262,7 @@ far = 300.0
         a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
         if change<(0.05 if character_record else 0.5):raise ValueError("Static survey footage")
-        shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
+        shutil.copyfile(paths[0],out/"first.png");shutil.copyfile(paths[-1],out/"last.png")
         if warmup:
             run(render_finish.encode_args("ffmpeg",frames/"frame%08d.png",out/"survey-study.mp4",frames_count,warmup),log,timeout=max(240,frames_count*10))
         else:
@@ -264,7 +275,7 @@ far = 300.0
             image_audit["review_sheet"]=frame_audit.contact_sheet(paths,out/"review-sheet.png")
             frame_audit.validate(image_audit,out/"survey-study.mp4",frames_count)
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
-        shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
+        shutil.copyfile(project/"survey"/"terrain.json",out/"terrain.json")
         report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))

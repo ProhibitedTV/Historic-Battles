@@ -52,7 +52,7 @@ class Surface:
             distance=next_distance
     def leaf(self,point,rng):
         axis=unit((rng.uniform(-1,1),rng.uniform(-.9,.9),rng.uniform(-1,1)))
-        side,_=basis(axis);length=rng.uniform(.065,.14);width=length*rng.uniform(.25,.46)
+        side,_=basis(axis);length=rng.uniform(.09,.19);width=length*rng.uniform(.52,.78)
         # Six-corner blade with a raised midrib and subtly unequal shoulders.
         normal=unit(cross(axis,side));ridge=add(point,mul(normal,length*.065))
         outline=[add(point,mul(axis,-length*.5)),
@@ -61,7 +61,7 @@ class Surface:
                  add(point,mul(axis,length*.5)),
                  add(add(point,mul(axis,length*.16)),mul(side,-width*.47)),
                  add(add(point,mul(axis,-length*.20)),mul(side,-width*.42))]
-        color=(rng.uniform(.07,.17),rng.uniform(.19,.38),rng.uniform(.025,.08))
+        color=(rng.uniform(.09,.24),rng.uniform(.20,.40),rng.uniform(.035,.10))
         uv=[(.5,0),(0,.32),(0,.71),(.5,1),(1,.66),(1,.30)]
         for i in range(6):
             j=(i+1)%6;shade=1.0 if i<3 else .86
@@ -70,24 +70,38 @@ class Surface:
 def tree(seed,height,leaf_count=2400):
     rng=random.Random(seed);wood=Surface();leaves=Surface()
     bark=(.22,.15,.095);form=seed%3;radius=height*rng.uniform(.022,.036);spread=(1.0,1.22,.78)[form];crown_start=(.28,.36,.44)[form]
-    points=[(0,0,0),(radius*.35,height*.20,0),(-radius*.3,height*.48,radius*.6),(radius*.7,height*.74,-radius*.3),(radius*.4,height,0)]
-    wood.tube(points,[radius*1.5,radius,radius*.72,radius*.43,radius*.035],20,rng,bark)
+    lean=(rng.uniform(-.065,.065)*height,0,rng.uniform(-.065,.065)*height)
+    def trunk(t):
+        return (lean[0]*t+radius*.34*math.sin(t*5),height*t,lean[2]*t+radius*.26*math.sin(t*7))
+    points=[trunk(i/10) for i in range(11)]
+    wood.tube(points,[radius*(1-t)**.78+.02*radius+(radius*.48*math.exp(-t*30)) for t in (i/10 for i in range(11))],20,rng,bark)
     for j in range(7):
         a=j*math.tau/7+rng.uniform(-.25,.25);direction=(math.cos(a),0,math.sin(a))
-        wood.tube([(0,radius*.55,0),add(mul(direction,radius*2),(0,radius*.12,0)),add(mul(direction,radius*rng.uniform(3,5)),(0,-radius*.12,0))],[radius*.43,radius*.23,radius*.025],7,rng,bark)
+        wood.tube([(0,radius*.25,0),add(mul(direction,radius*.9),(0,radius*.09,0)),add(mul(direction,radius*1.7),(0,-radius*.08,0)),add(mul(direction,radius*rng.uniform(2.2,3.5)),(0,-radius*.24,0))],[radius*.32,radius*.20,radius*.09,radius*.012],9,rng,bark)
     tips=[]
-    for j in range(11):
-        y=height*(crown_start+(.89-crown_start)*j/10);a=j*2.39996+rng.uniform(-.4,.4);direction=(math.cos(a),0,math.sin(a))
-        reach=height*rng.uniform(.19,.32)*spread*(1-.045*j)
-        start=(0,y,0);bend=add(add(start,mul(direction,reach*.50)),(0,height*.10,0));end=add(add(start,mul(direction,reach)),(0,height*.16,0))
-        wood.tube([start,bend,end],[radius*.40,radius*.23,radius*.035],12,rng,bark)
-        for k in range(4):
-            theta=a+rng.uniform(-1.25,1.25);u=(math.cos(theta),0,math.sin(theta));anchor=add(bend,mul(sub(end,bend),k/4))
-            tip=add(add(anchor,mul(u,height*rng.uniform(.055,.12))),(0,height*rng.uniform(.055,.12),0))
-            wood.tube([anchor,add(anchor,mul(sub(tip,anchor),.5)),tip],[radius*.13,radius*.07,radius*.009],5,rng,bark);tips.append(tip)
+    for j in range(15):
+        t=crown_start+(.94-crown_start)*j/14
+        a=j*2.39996+rng.uniform(-.48,.48);direction=(math.cos(a),0,math.sin(a));side=(-direction[2],0,direction[0])
+        reach=height*rng.uniform(.18,.30)*spread*(1-.036*j)
+        start=trunk(t)
+        def branch(u):
+            return add(add(add(start,mul(direction,reach*u)),mul(side,reach*.13*math.sin(u*math.pi))), (0,height*(.05*u+.11*u*u),0))
+        wood.tube([branch(i/5) for i in range(6)],[radius*x*(1-.024*j) for x in (.38,.31,.24,.16,.09,.018)],10,rng,bark)
+        for k in range(6):
+            theta=a+rng.uniform(-1.40,1.40);u=(math.cos(theta),0,math.sin(theta));anchor=branch(.32+.64*k/5)
+            tip=add(add(anchor,mul(u,height*rng.uniform(.045,.10))),(0,height*rng.uniform(.025,.085),0))
+            mid=add(add(anchor,mul(sub(tip,anchor),.5)),(0,-height*.012,0))
+            wood.tube([anchor,mid,tip],[radius*.095,radius*.04,radius*.006],6,rng,bark)
+            for n in range(3):
+                theta2=theta+(-.8,0,.8)[n]+rng.uniform(-.2,.2)
+                twig_anchor=add(mid,mul(sub(tip,mid),n/3))
+                twig_tip=add(twig_anchor,(math.cos(theta2)*height*.028,height*rng.uniform(.015,.038),math.sin(theta2)*height*.028))
+                wood.tube([twig_anchor,twig_tip],[radius*.025,radius*.003],4,rng,bark)
+                tips.append(twig_tip)
+    # Distributed small leaf clusters follow 270 actual twig endpoints instead of a sparse crown cloud.
     for i in range(leaf_count):
         tip=tips[i%len(tips)]
-        p=add(tip,(rng.gauss(0,height*.04),rng.gauss(0,height*.035),rng.gauss(0,height*.04)))
+        p=add(tip,(rng.gauss(0,height*.013),rng.gauss(0,height*.011),rng.gauss(0,height*.013)))
         leaves.leaf(p,rng)
     return wood,leaves
 
@@ -122,14 +136,14 @@ def glb(path,surfaces,bark=None):
     data=json.dumps(doc,separators=(",",":")).encode();data+=b" "*(-len(data)%4)
     path.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(data)+8+len(blob))+struct.pack("<I4s",len(data),b"JSON")+data+struct.pack("<I4s",len(blob),b"BIN\x00")+blob)
 
-def build(out,count=6,leaf_count=1800,bark=None):
+def build(out,count=6,leaf_count=7200,bark=None):
     if not 1<=count<=12 or not 100<=leaf_count<=10000:raise ValueError("Invalid candidate budget")
     out.mkdir(parents=True,exist_ok=True);manifest=out/"forest.json"
     bark_record=None
     if bark:
         bark_record=studio.read(bark/"material.json")
         if bark_record["source"]["license"]!="CC0-1.0" or any(studio.digest(bark/name)!=h for name,h in bark_record["files"].items()):raise ValueError("Unverified bark source")
-    spec={"geometry_policy":"smooth-curved-leaf-v2","bark":bark_record,"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
+    spec={"geometry_policy":"dense-twig-crown-v3","bark":bark_record,"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
     if manifest.exists():
         record=studio.read(manifest)
         if record["spec"]!=spec or any(studio.digest(out/r["file"])!=r["sha256"] for r in record["trees"]):raise ValueError("Existing forest differs; preserve candidate version")
@@ -144,4 +158,4 @@ def build(out,count=6,leaf_count=1800,bark=None):
     art.record(manifest,result);return result
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=6);p.add_argument("--leaf-count",type=int,default=1800);p.add_argument("--bark",type=Path);a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count,a.bark),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=6);p.add_argument("--leaf-count",type=int,default=7200);p.add_argument("--bark",type=Path);a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count,a.bark),indent=2))

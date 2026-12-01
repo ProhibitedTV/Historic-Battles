@@ -37,7 +37,7 @@ jobs:
       - run: python -m pip install pillow
       - run: python tools/source_materials.py --out "$RUNNER_TEMP/sourced" --download
       - name: Generate tree GLBs with embedded photographic bark
-        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/sourced/trees" --count 6 --leaf-count 1800 --bark "$RUNNER_TEMP/sourced/tree-bark"
+        run: python tools/forest_candidates.py --out "$RUNNER_TEMP/sourced/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/sourced/tree-bark"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -94,7 +94,7 @@ jobs:
           python -m pip install numpy rasterio pillow
           python tools/official_survey_fixture.py --out "$RUNNER_TEMP/human-core/survey"
           python tools/source_materials.py --out "$RUNNER_TEMP/human-core/scans" --download
-          python tools/forest_candidates.py --out "$RUNNER_TEMP/human-core/trees" --count 6 --leaf-count 1800 --bark "$RUNNER_TEMP/human-core/scans/tree-bark"
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/human-core/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/human-core/scans/tree-bark"
       - name: Native combined woodland and character study
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/human-core/survey/raw" --soil "$RUNNER_TEMP/human-core/scans/forest-ground" --forest "$RUNNER_TEMP/human-core/trees" --character "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/combined" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --enhanced --frames 36 --width 1920 --height 1080
       - uses: actions/upload-artifact@v4
