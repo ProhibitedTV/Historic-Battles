@@ -31,8 +31,20 @@ def runtime(c,scratch):
         if not re.match(r"^[A-Za-z]:",windows_path):
             raise ValueError("Windows renderer scratch must be drive-backed")
     version=subprocess.check_output([c["godot"],"--version"],text=True,timeout=30).strip()
-    if not version.startswith("4.7.2.stable"):raise ValueError("Unexpected native Godot version: "+version)
+    if not re.match(r"^4\.7\.2[.-]stable(?:[.\s(]|$)",version):raise ValueError("Unexpected native Godot version: "+version)
     return version
+
+def check_source_paths(a,campaign,scratch,out):
+    for dest in (campaign,scratch,out):
+        for src in (a.inputs.resolve(),a.forest.resolve(),a.audio.resolve(),a.source.resolve()):
+            if dest==src or dest in src.parents or src in dest.parents:raise ValueError("Source/output overlap: "+str(src))
+    for dest in (campaign,out):
+        if not dest.parent.is_dir():raise ValueError("Missing archive parent: "+str(dest.parent))
+
+def require_scratch(available,shots):
+    needed=max(max(2*1024**3,(row["frames"]+render_finish.WARMUP)*3840*2160*4)+1024**3 for row in shots)
+    if available<needed:raise ValueError("Insufficient scratch for sealed shot plan")
+    return needed
 
 def preflight_sources(a, c, campaign, scratch):
     import production_quality as quality,survey_cinematic as survey
@@ -52,8 +64,9 @@ def preflight_sources(a, c, campaign, scratch):
     plan=campaign/"preview/plan.json"
     max_frames=studio.read(plan)["max_frames"] if plan.is_file() else min(180,(available-3*1024**3)//(3840*2160*4)-render_finish.WARMUP)
     shots=preview.shot_plan(window["frames"],max_frames)
+    needed=require_scratch(available,shots)
     if shutil.disk_usage(campaign.parent).free<8*1024**3:raise ValueError("Insufficient archive headroom")
-    return {"preview_frames":window["frames"],"shots":len(shots),"scratch_free_bytes":available,"audio_files":len(files),"tree_variants":len(record["trees"])}
+    return {"preview_frames":window["frames"],"shots":len(shots),"scratch_free_bytes":available,"scratch_required_bytes":needed,"audio_files":len(files),"tree_variants":len(record["trees"])}
 
 def run(a):
     require_start()
@@ -62,6 +75,7 @@ def run(a):
     for x,y in ((campaign,scratch),(out,scratch),(campaign,out)):
         if x==y or x in y.parents or y in x.parents:raise ValueError("Separate film, experiments and scratch")
     if not scratch.is_dir():raise ValueError("Existing scratch parent required")
+    check_source_paths(a,campaign,scratch,out)
     c=studio.read(a.config)
     for name in ("numpy","rasterio","PIL"):
         try:importlib.import_module(name)
@@ -75,12 +89,11 @@ def run(a):
         rows=subprocess.check_output(["nvidia-smi","--query-gpu=name,memory.free","--format=csv,noheader"],text=True).strip().splitlines()
         if len(rows)!=1 or "RTX 3060" not in rows[0]:raise ValueError("Expected one dedicated RTX 3060")
         processes=subprocess.check_output(["nvidia-smi","--query-compute-apps=pid,process_name","--format=csv,noheader"],text=True).strip()
-        if processes:raise ValueError("GPU compute processes still active: "+processes)
+        if processes and processes.lower()!="no running processes found":raise ValueError("GPU compute processes active or query unavailable: "+processes)
         preview.gpu_gate(c)
         print("PRODUCTION GPU",rows[0],"ENGINE",runtime(c,scratch),flush=True)
-        if a.preflight_only:
-            print("PREFLIGHT VERIFIED",preflight_sources(a,c,campaign,scratch),flush=True)
-            return
+        print("PREFLIGHT VERIFIED",preflight_sources(a,c,campaign,scratch),flush=True)
+        if a.preflight_only:return
         preview_campaign.main(argparse.Namespace(config=a.config,audio=a.audio,inputs=a.inputs,forest=a.forest,out=campaign,scratch=scratch/"film",idle_confirmed=True))
         receipt=campaign/"preview/complete.json"
         record=studio.read(receipt)

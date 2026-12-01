@@ -43,3 +43,9 @@ class ProductionDispatchTests(unittest.TestCase):
         d.check_revision(sha,sha)
         for wrong in ("main","a"*7,"b"*40,None):
             with self.assertRaises(ValueError):d.check_revision(sha,wrong)
+
+    def test_sealed_scratch_requirement(self):
+        rows=[{"frames":180}]
+        needed=max(2*1024**3,(180+d.render_finish.WARMUP)*3840*2160*4)+1024**3
+        self.assertEqual(d.require_scratch(needed,rows),needed)
+        with self.assertRaises(ValueError):d.require_scratch(needed-1,rows)

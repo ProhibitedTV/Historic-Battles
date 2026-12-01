@@ -17,3 +17,12 @@ class SpeciesTests(unittest.TestCase):
             root=Path(d)/"species";r=s.build(root,100)
             self.assertFalse(r["production_approved"])
             for row in r["species"]:self.assertEqual(studio.digest(root/row["file"]),row["sha256"])
+
+    def test_distinct_crown_structure(self):
+        self.assertEqual(s.CROWNS["hazel"]["stems"],5)
+        self.assertGreater(s.CROWNS["oak"]["spread"],s.CROWNS["birch"]["spread"])
+        self.assertGreater(len(s.blade_outline(s.SPECIES["oak"])),20)
+        for name in s.SPECIES:
+            wood,leaves=s.build_tree(name,601,100)
+            self.assertGreater(max(p[1] for p in wood.p),3)
+            self.assertEqual(len(wood.p),len(wood.c))
