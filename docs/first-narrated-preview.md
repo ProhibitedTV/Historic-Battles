@@ -1,0 +1,7 @@
+# First narrated documentary preview
+
+The preview is a self-contained landscape excerpt, not the complete 985-second film. It uses the existing measured survey-return narration, draft-time English captions, and the original candidate score. It deliberately does not imply that people or historical action have been rendered. The earlier score brief remains bound by the audio receipt; its candidates are not approved under the new historical score policy.
+
+Run on Anubis only when idle. Pass the verified audio-night root, commissioned survey/material root, existing dense-crown forest directory, fresh output directory on Z:, and separate local scratch on C:. The runner chooses unique camera views and partitions the measured line into native 4K/30fps shots based on available scratch, never cuts speech or repeats shots. It preserves rejected stages, seals valid clips, and resumes only the same plan and revision. No model inference, network downloads or audio regeneration. It retains all native quality gates, checks decoded picture identity across final mux, and includes English captions as both SRT and embedded selectable subtitles. Score and visual review remain mandatory before any publication.
+
+The initial run uses the V3 engineering baseline. V4 material, atmosphere and organic understory work should be integrated and locally reviewed before commissioning a final candidate. This renderer is not a cast or historical scene pipeline.
