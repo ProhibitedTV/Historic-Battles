@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "locale": "es",
+  "status": "translation-draft",
+  "source_lines": [
+    {
+      "id": "woodland-life-line-1",
+      "source": "For the people who lived beyond the Rhine, this land was not the edge of the world. It was home. Roman writers left us their own descriptions of its inhabitants, but not the voices of ordinary families. The speech in this scene is a linguistic reconstruction, not a preserved conversation.",
+      "translation": "Para quienes vivían más allá del Rin, esta tierra no era el confín del mundo. Era su hogar. Los escritores romanos nos dejaron sus propias descripciones de sus habitantes, pero no las voces de las familias corrientes. El habla de esta escena es una reconstrucción lingüística, no una conversación conservada."
+    },
+    {
+      "id": "woodland-life-line-2",
+      "source": "Water.",
+      "translation": "Agua."
+    },
+    {
+      "id": "roman-presence-line-1",
+      "source": "Under Augustus, Rome sought to extend its authority east of the Rhine. Imperial administration brought Roman law and demands into contact with communities whose relationships with Rome differed. What looked like a frontier to the imperial government was a landscape of existing societies and obligations.",
+      "translation": "Bajo Augusto, Roma intentó extender su autoridad al este del Rin. La administración imperial puso las leyes y exigencias romanas en contacto con comunidades cuyas relaciones con Roma eran diversas. Lo que el gobierno imperial veía como una frontera era un territorio con sociedades y obligaciones propias."
+    },
+    {
+      "id": "roman-presence-line-2",
+      "source": "Greetings.",
+      "translation": "Saludos."
+    },
+    {
+      "id": "roman-presence-line-3",
+      "source": "Greetings.",
+      "translation": "Saludos."
+    },
+    {
+      "id": "frontier-context-line-1",
+      "source": "In the year nine of the Common Era, Augustus was still the first emperor. Roman influence beyond the Rhine was substantial, but it did not mean that the region had become a settled province. The difference between political claims and durable control would become painfully clear.",
+      "translation": "En el año nueve de nuestra era, Augusto seguía siendo el primer emperador. La influencia romana más allá del Rin era considerable, pero eso no significaba que la región se hubiera convertido en una provincia consolidada. La diferencia entre las pretensiones políticas y el control duradero quedaría dolorosamente clara."
+    },
+    {
+      "id": "varus-portrait-line-1",
+      "source": "Publius Quinctilius Varus belonged to Rome's governing elite and had held high office. The surviving accounts portray him through the lens of the disaster that ended his command. Their judgments tell us much about Roman political expectations, but they are not impartial portraits.",
+      "translation": "Publio Quintilio Varo pertenecía a la élite gobernante de Roma y había ocupado altos cargos. Los relatos conservados lo retratan a través del desastre que puso fin a su mando. Sus juicios revelan mucho sobre las expectativas políticas romanas, pero no son retratos imparciales."
+    },
+    {
+      "id": "arminius-portrait-line-1",
+      "source": "Arminius came from a prominent Cheruscan family. Velleius describes his previous connection with Roman service and his Roman citizenship and equestrian rank. He was therefore not a stranger to the imperial world. His role in the defeat made him a central figure in the surviving accounts.",
+      "translation": "Arminio procedía de una familia destacada de los queruscos. Veleyo describe sus vínculos anteriores con el servicio romano, así como su ciudadanía romana y su rango ecuestre. Por tanto, conocía el mundo imperial. Su papel en la derrota lo convirtió en una figura central de los relatos conservados."
+    },
+    {
+      "id": "roman-ordinary-life-line-1",
+      "source": "Do you have water?",
+      "translation": "¿Tienes agua?"
+    },
+    {
+      "id": "roman-ordinary-life-line-2",
+      "source": "I do. Here.",
+      "translation": "Sí. Aquí tienes."
+    },
+    {
+      "id": "roman-ordinary-life-line-3",
+      "source": "Thank you.",
+      "translation": "Gracias."
+    },
+    {
+      "id": "source-perspectives-line-1",
+      "source": "Velleius Paterculus wrote close to the events and had served in the Roman military. Cassius Dio wrote much later. Neither supplies a complete independent record of every person's experience. Their explanations reflect literary conventions and Roman assumptions. We will show the distinction between what they report and what our artists reconstruct.",
+      "translation": "Veleyo Patérculo escribió en una época cercana a los acontecimientos y había servido en el ejército romano. Casio Dion escribió mucho después. Ninguno ofrece un relato independiente y completo de las experiencias de cada persona. Sus explicaciones reflejan convenciones literarias y presupuestos romanos. Distinguiremos entre lo que cuentan y lo que reconstruyen nuestros artistas."
+    },
+    {
+      "id": "army-count-line-1",
+      "source": "Velleius names three legions, three cavalry formations and six auxiliary cohorts among the Roman losses. Those are recorded formations, not a surviving roll of individuals. Their actual strengths are uncertain. No reliable exact total for the opposing coalition survives. The scale of the disaster is clear even where precise numbers are not.",
+      "translation": "Veleyo menciona tres legiones, tres formaciones de caballería y seis cohortes auxiliares entre las pérdidas romanas. Son formaciones documentadas, no una lista conservada de individuos. Se desconoce su número efectivo de integrantes. Tampoco se conserva una cifra total fiable de la coalición contraria. La magnitud del desastre es evidente, aunque las cifras exactas no lo sean."
+    },
+    {
+      "id": "human-scale-line-1",
+      "source": "I am tired.",
+      "translation": "Estoy cansado."
+    },
+    {
+      "id": "human-scale-line-2",
+      "source": "The work tires me too.",
+      "translation": "El trabajo también me cansa."
+    },
+    {
+      "id": "materials-life-line-1",
+      "source": "Archaeology preserves fragments of the material world these people inhabited. Objects can reveal manufacture, exchange and everyday work. A reconstructed object is still a modern interpretation: its condition, material and appearance must be compared with the surviving evidence rather than chosen simply for dramatic effect.",
+      "translation": "La arqueología conserva fragmentos del mundo material que habitaron estas personas. Los objetos revelan aspectos de la fabricación, el intercambio y las tareas cotidianas. Un objeto reconstruido sigue siendo una interpretación moderna: su estado, material y aspecto deben compararse con las pruebas conservadas, no elegirse solo por su efecto dramático."
+    },
+    {
+      "id": "animals-life-line-1",
+      "source": "The horse is drinking water.",
+      "translation": "El caballo está bebiendo agua."
+    },
+    {
+      "id": "conflict-introduction-line-1",
+      "source": "The Roman force under Varus suffered a devastating defeat. Three legions were lost, together with associated formations. For the empire this was a political and military catastrophe. For the people involved, it was a human disaster whose individual stories are mostly beyond recovery.",
+      "translation": "La fuerza romana al mando de Varo sufrió una derrota devastadora. Se perdieron tres legiones y las formaciones asociadas. Para el imperio fue una catástrofe política y militar. Para quienes estuvieron implicados fue un desastre humano cuyas historias individuales son, en su mayoría, irrecuperables."
+    },
+    {
+      "id": "conflict-tableau-line-1",
+      "source": "The accounts agree on the severity of the Roman defeat. They cannot tell us what every individual saw or heard. The images here convey the uncertainty and human cost of ancient conflict, rather than claim to reproduce its precise course.",
+      "translation": "Los relatos coinciden en la gravedad de la derrota romana. No pueden decirnos lo que vio u oyó cada individuo. Estas imágenes transmiten la incertidumbre y el coste humano de los conflictos antiguos, sin pretender reproducir con exactitud su desarrollo."
+    },
+    {
+      "id": "historical-uncertainty-line-1",
+      "source": "No surviving record allows us to reconstruct this catastrophe minute by minute. The names of a few leaders survive, while most people remain anonymous. Archaeology can test parts of the written tradition, but it cannot turn it into a complete eyewitness film. Certainty and reconstruction must remain separate.",
+      "translation": "Ningún testimonio conservado permite reconstruir esta catástrofe minuto a minuto. Sobreviven los nombres de unos pocos dirigentes, mientras que la mayoría de las personas permanece en el anonimato. La arqueología puede contrastar parte de la tradición escrita, pero no convertirla en una filmación de testigos presenciales. Debemos distinguir la certeza de la reconstrucción."
+    },
+    {
+      "id": "survey-return-line-1",
+      "source": "The landscape we can measure today is not the landscape of the year nine. Modern elevation data gives us a defensible physical reference, while archaeological research helps identify changes over the centuries. We cannot simply project a modern forest back into antiquity.",
+      "translation": "El paisaje que podemos medir hoy no es el del año nueve. Los datos modernos de elevación nos ofrecen una referencia física fundamentada, mientras que la investigación arqueológica ayuda a identificar los cambios ocurridos a lo largo de los siglos. No podemos trasladar sin más un bosque moderno a la Antigüedad."
+    },
+    {
+      "id": "artifact-witness-line-1",
+      "source": "At Kalkriese, archaeological finds demonstrate Roman military activity and conflict in the early imperial period. Each object is evidence of something specific. A find can help establish a period or a kind of activity without proving the entire story that later writers told.",
+      "translation": "En Kalkriese, los hallazgos arqueológicos demuestran actividad militar romana y conflicto durante el período imperial temprano. Cada objeto constituye una prueba de algo concreto. Un hallazgo puede ayudar a establecer una época o un tipo de actividad sin demostrar toda la historia que narraron escritores posteriores."
+    },
+    {
+      "id": "ancient-surface-line-1",
+      "source": "Investigators examine buried soils and deposits because landscapes change. Erosion, sediment accumulation and later human use can obscure earlier surfaces. Research at Kalkriese has used dated deposits and soil profiles to investigate the ancient environment and question older interpretations.",
+      "translation": "Los investigadores examinan suelos y depósitos enterrados porque los paisajes cambian. La erosión, la acumulación de sedimentos y los usos humanos posteriores pueden ocultar superficies anteriores. En Kalkriese se han estudiado depósitos fechados y perfiles de suelo para investigar el entorno antiguo y cuestionar interpretaciones previas."
+    },
+    {
+      "id": "interpretation-line-1",
+      "source": "Kalkriese is central to the debate about Varus's defeat, but its archaeological interpretation is not closed. Recent geoarchaeological work has questioned how some features should be understood. Historical reconstruction must remain open to correction when new evidence changes the picture.",
+      "translation": "Kalkriese ocupa un lugar central en el debate sobre la derrota de Varo, pero su interpretación arqueológica no está cerrada. Estudios geoarqueológicos recientes han cuestionado la interpretación de algunos elementos. La reconstrucción histórica debe admitir correcciones cuando nuevas pruebas cambian el panorama."
+    },
+    {
+      "id": "roman-response-line-1",
+      "source": "The biographer Suetonius, writing later, preserves a famous account of Augustus's distress. He attributes these words to the emperor.",
+      "translation": "El biógrafo Suetonio, que escribió posteriormente, conserva un célebre relato de la aflicción de Augusto. Atribuye al emperador estas palabras."
+    },
+    {
+      "id": "roman-response-line-2",
+      "source": "Quintilius Varus, give me back my legions!",
+      "translation": "¡Quintilio Varo, devuélveme mis legiones!"
+    },
+    {
+      "id": "roman-response-line-3",
+      "source": "Rome's involvement in Germania did not end immediately. Tacitus describes a later Roman army paying tribute to the dead, six years after the disaster.",
+      "translation": "La participación de Roma en Germania no terminó de inmediato. Tácito describe cómo un ejército romano posterior rindió homenaje a los muertos, seis años después del desastre."
+    },
+    {
+      "id": "closing-reflection-line-1",
+      "source": "The defeat exposed the limits of imperial power. It also reminds us how unevenly the past survives: in a few written accounts, in fragments of material evidence, and in landscapes transformed by time. Our reconstruction brings that evidence into view, without pretending to replace what has been lost.",
+      "translation": "La derrota puso de manifiesto los límites del poder imperial. También nos recuerda lo desigual que es la supervivencia del pasado: en unos pocos relatos escritos, en fragmentos de pruebas materiales y en paisajes transformados por el tiempo. Nuestra reconstrucción muestra esas pruebas sin pretender sustituir lo que se ha perdido."
+    }
+  ],
+  "title": "El bosque de Teutoburgo | La derrota de Roma",
+  "description": "Reconstrucción cinematográfica basada en fuentes históricas y arqueológicas. Las escenas ilustrativas y el habla antigua reconstruida no son registros de los acontecimientos. Narración sintética y música original; versión candidata pendiente de revisión."
+}
