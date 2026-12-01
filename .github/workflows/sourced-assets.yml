@@ -10,6 +10,8 @@ on:
       - 'tools/stage_character.py'
       - 'tools/character_fixture.py'
       - 'engine/character_study.gd'
+      - 'engine/survey_study.gd'
+      - 'tools/survey_cinematic.py'
       - 'tools/forest_candidates.py'
       - '.github/workflows/sourced-assets.yml'
 permissions:
@@ -34,7 +36,7 @@ jobs:
           path: ${{ runner.temp }}/sourced/
   human-core:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,6 +72,14 @@ jobs:
           grep NATIVE_GODOT_ANIMATION_PASS "$RUNNER_TEMP/human-core/godot-animation.log"
       - name: Render animated clothed character in native Forward+
         run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/character-render" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64"
+      - name: Acquire pinned environmental inputs for integrated portrait
+        run: |
+          python -m pip install numpy rasterio pillow
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/human-core/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/human-core/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/human-core/trees" --leaf-count 1200 --bark "$RUNNER_TEMP/human-core/scans/tree-bark"
+      - name: Native combined woodland and character study
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/human-core/survey/raw" --soil "$RUNNER_TEMP/human-core/scans/forest-ground" --forest "$RUNNER_TEMP/human-core/trees" --character "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/combined" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --enhanced --frames 36 --width 1920 --height 1080
       - uses: actions/upload-artifact@v4
         if: always()
         with:

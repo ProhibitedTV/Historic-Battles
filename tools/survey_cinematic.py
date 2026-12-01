@@ -47,7 +47,7 @@ def stage_tree(source,dest,texture_dir):
     dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
     return True
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False):
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None):
     if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
     out.parent.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(out.parent).free<max(2*1024**3,frames_count*width*height*4):raise ValueError('Insufficient scratch for study frames')
@@ -135,12 +135,24 @@ far = 300.0
         if enhanced:
             if forest is None:raise ValueError('Enhanced woodland requires forest candidates')
             scene=scene.replace('candidate_tree_count = 100','candidate_tree_count = 420\nenhanced_woodland = true')
+        character_record=None
+        if character is not None:
+            if not enhanced:raise ValueError("Character study requires enhanced woodland")
+            character_record=studio.read(character/"stage.json")
+            for name,key in (("candidate.glb","geometry_sha256"),("cloth.png","cloth_sha256")):
+                if studio.digest(character/name)!=character_record[key]:raise ValueError("Changed staged character")
+                shutil.copy2(character/name,project/name)
+            import re
+            scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+2),scene,count=1)
+            scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[sub_resource type="StandardMaterial3D" id="Ground"]')
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")')
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if width>=1920:
             scene=scene.replace("fog_density = 0.002","cinematic_quality = true\nfog_density = 0.0025").replace("shadow_enabled = true","shadow_enabled = true\ndirectional_shadow_max_distance = 160.0\nlight_angular_distance = 1.0")
         if frames_count!=12 or width>=1920:
             scene+='\n[node name="StudyLabel" type="CanvasLayer" parent="."]\n[node name="Label" type="Label" parent="StudyLabel"]\noffset_left = 24.0\noffset_top = 20.0\ntext = "MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY"\ntheme_override_colors/font_shadow_color = Color(0,0,0,1)\ntheme_override_constants/shadow_offset_x = 2\ntheme_override_constants/shadow_offset_y = 2\ntheme_override_font_sizes/font_size = 18\n'
+        if character_record:scene=scene.replace("MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY","ILLUSTRATIVE CHARACTER / WOODLAND ENGINEERING STUDY")
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
         # GLB editor thumbnails require real texture storage; the dummy headless renderer
@@ -151,7 +163,10 @@ far = 300.0
         stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))
         import re
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
-        if not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
+        if character_record:
+            actor_witness=re.search(r"WOODLAND_ACTOR_GROUND_OFFSET ([0-9.]+)",stdout)
+            if not actor_witness or abs(float(actor_witness[1])-0.015)>0.001 or "CHARACTER_CLOTH_BOUND 1" not in stdout:raise ValueError("Missing integrated actor witnesses")
+        elif not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:
             if all(bark_modes) and stdout.count("EXPLICIT_BARK_BOUND")!=len(forest_record["trees"]):raise ValueError("Photographic bark binding witness mismatch")
@@ -173,14 +188,14 @@ far = 300.0
                 if image.size!=(width,height):raise ValueError("Native PNG size mismatch: "+str(image.size))
         a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
-        if change<0.5:raise ValueError("Static survey footage")
+        if change<(0.05 if character_record else 0.5):raise ValueError("Static survey footage")
         shutil.copy2(paths[0],out/"first.png");shutil.copy2(paths[-1],out/"last.png")
         run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-preset","slow","-crf","17","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709",out/"survey-study.mp4"],log)
         stream=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-of","json",str(out/"survey-study.mp4")],text=True))["streams"][0]
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":[8,14,3,6,18][view],"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None)

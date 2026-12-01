@@ -11,6 +11,9 @@ extends Node3D
 @export var candidate_tree_count := 100
 @export var view_preset := 0
 @export var enhanced_woodland := false
+@export var study_actor_scene: PackedScene
+@export var study_cloth_texture: Texture2D
+var study_actor: Node3D
 @onready var surface = $Surface
 @onready var camera: Camera3D = $Camera
 var elapsed := 0.0
@@ -66,7 +69,33 @@ func _ready() -> void:
 			var detail = preload("res://woodland_detail.gd").new()
 			add_child(detail)
 			detail.populate(surface,seed_value)
+	if study_actor_scene != null:
+		if not enhanced_woodland or study_cloth_texture == null:
+			fail("Character study needs enhanced woodland and explicit cloth")
+			return
+		if not place_study_actor():return
 	pose(0.0)
+
+func place_study_actor() -> bool:
+	# Neutral portrait-scale staging inside the illustrative camera clearing.
+	# Search for local level footing; no assertion of an ancient location.
+	for i in range(19):
+		var t := 0.2+float(i)*0.03
+		var x: float = surface.x0+lerpf(0.25,0.75,t)*(surface.cols-1)
+		var z: float = surface.z0+lerpf(0.75,0.56,t)*(surface.rows-1)
+		var h: float = surface.elevation_at(x,z)
+		var slope: float = surface.slope_at(x,z)
+		var camera_h: float = surface.elevation_at(x,z+2.8)
+		if not is_finite(h) or not is_finite(camera_h) or not is_finite(slope) or slope>12.0 or absf(camera_h-h)>0.5:continue
+		study_actor = preload("res://character_study.gd").new()
+		study_actor.actor_scene = study_actor_scene
+		study_actor.cloth_texture = study_cloth_texture
+		study_actor.position = Vector3(x,h+0.015,z)
+		add_child(study_actor)
+		print("WOODLAND_ACTOR_GROUND_OFFSET ",study_actor.position.y-h)
+		return true
+	fail("No safe level footing for portrait study")
+	return false
 
 func scatter() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -108,6 +137,12 @@ func scatter() -> void:
 		fail("Insufficient native tree placement witnesses")
 
 func pose(t: float) -> void:
+	if study_actor != null:
+		camera.fov = 36.0
+		var center := study_actor.position+Vector3(0,1.13,0)
+		camera.position = center+Vector3(0.28*sin(t*PI*0.5),0.15,2.8)
+		camera.look_at(center)
+		return
 	if view_preset == 1 or view_preset == 3:
 		t = 1.0-t
 	var x: float = surface.x0 + lerpf(0.25,0.75,t)*(surface.cols-1)
