@@ -17,7 +17,7 @@ def validate(data,ident):
     seen=set();chapters=set()
     for chapter in data["chapters"]:
         ident=studio.slug(chapter["id"])
-        if ident in chapters or not 15<=chapter["target_seconds"]<=600 or not chapter["shots"]:raise ValueError("Invalid chapter")
+        if ident in chapters or type(chapter["target_seconds"]) is not int or chapter["target_seconds"]<15 or not chapter["shots"]:raise ValueError("Invalid chapter")
         chapters.add(ident)
         if sum(s["seconds"] for s in chapter["shots"])!=chapter["target_seconds"]:raise ValueError("Chapter shot durations do not reconcile")
         for shot in chapter["shots"]:
@@ -35,7 +35,8 @@ def validate(data,ident):
             seen.add(ident)
     total=sum(c["target_seconds"] for c in data["chapters"])
     if total*delivery["fps"]!=delivery["frame_budget"]:raise ValueError("Frame budget mismatch")
-    return {"frames":delivery["frame_budget"],"chapters":len(chapters),"shots":len(seen),"target_seconds":sum(c["target_seconds"] for c in data["chapters"]),"historical_timing_verified":False}
+    if not chapters:raise ValueError("Empty film")
+    return {"runtime_policy":"evidence-led-no-total-runtime-cap","frames":delivery["frame_budget"],"chapters":len(chapters),"shots":len(seen),"target_seconds":sum(c["target_seconds"] for c in data["chapters"]),"historical_timing_verified":False}
 def export(folder,out,film=False):
     path=folder/"research"/("film-storyboard.json" if film else "storyboard.json");data=studio.read(path)
     report=validate(data,folder.name)

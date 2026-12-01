@@ -1,6 +1,6 @@
 # Historic Battles
 
-Local-first historical documentaries, rendered on Anubis. **Prototype: schematic 3D animatic, not photorealistic or publication approved.**
+Local-first historical reconstruction films, rendered on Anubis. **Evidence determines runtime; no arbitrary episode length cap.** Current production milestone: narrated landscape pilot and verified individual scene/rig components, not a completed historical battle film. See [unattended production contract](docs/unattended-production.md) and [single-launch pilot](docs/single-launch-film.md).
 
 ## Start on Anubis (Windows PowerShell)
 Install Python 3.11, FFmpeg/ffprobe, a CUDA-enabled PyTorch build compatible with your driver, and Godot 4.x console executable. Reuse an existing Qwen TTS environment if compatible. Use local SSD scratch; copy only finished delivery files to NAS. Do not run simultaneously with NightGrid GPU jobs.

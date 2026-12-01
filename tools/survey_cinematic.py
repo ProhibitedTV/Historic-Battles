@@ -96,7 +96,7 @@ far = 300.0
         log=out/"native.log";log.write_text("")
         # GLB editor thumbnails require real texture storage; the dummy headless renderer
         # emits null texture errors after successful GLB import. Keep strict error checking.
-        import_cmd=[godot,"--audio-driver","Dummy","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
+        import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","gl_compatibility","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
         stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))

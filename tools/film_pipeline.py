@@ -61,10 +61,9 @@ def assemble(c,work,rows,music,w,h):
     clips=work/"concat.txt"
     clips.write_text("".join("file 'studies/"+r["id"]+"/survey-study.mp4'\n" for r in rows),encoding="utf-8")
     voice=work/"foreground.wav"
-    with wave.open(str(voice),"wb") as dst:
-        dst.setparams((1,2,48000,0,"NONE","not compressed"))
-        for r in rows:
-            with wave.open(str(work/"stems"/(r["id"]+".wav")),"rb") as src:dst.writeframesraw(src.readframes(src.getnframes()))
+    audio_list=work/"concat-audio.txt"
+    audio_list.write_text("".join("file 'stems/"+studio.slug(r["id"])+".wav'\n" for r in rows),encoding="utf-8")
+    command([c["ffmpeg"],"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",audio_list,"-c:a","pcm_s16le","-rf64","auto",voice])
     dry=work/"foreground.tmp.mp4"
     command([c["ffmpeg"],"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",clips,"-i",voice,"-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-ar","48000","-t",str(seconds),dry])
     args=argparse.Namespace(ffprobe=c["ffprobe"])
@@ -75,11 +74,16 @@ def assemble(c,work,rows,music,w,h):
     command([c["ffmpeg"],"-v","error","-xerror","-i",tmp,"-f","null","-"])
     # Check the final mixed stream is not silent; human listening review remains mandatory.
     import array
-    pcm=subprocess.check_output([c["ffmpeg"],"-v","error","-i",str(tmp),"-map","0:a","-ac","1","-ar","8000","-f","s16le","-"])
-    a=array.array("h");a.frombytes(pcm)
-    if not a or math.sqrt(sum(x*x for x in a)/len(a))<100:raise ValueError("Silent final mix")
+    total=0;energy=0
+    with subprocess.Popen([c["ffmpeg"],"-nostdin","-v","error","-i",str(tmp),"-map","0:a","-ac","1","-ar","8000","-f","s16le","-"],stdout=subprocess.PIPE) as proc:
+        while True:
+            raw=proc.stdout.read(65536)
+            if not raw:break
+            a=array.array("h");a.frombytes(raw);total+=len(a);energy+=sum(x*x for x in a)
+        if proc.wait():raise ValueError("Audio RMS decode failed")
+    if not total or math.sqrt(energy/total)<100:raise ValueError("Silent final mix")
     tmp.replace(final);dry.unlink()
-    return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(sum(x*x for x in a)/len(a)),"publication_approved":False}
+    return {"frames":frames,"seconds":seconds,"resolution":[w,h],"video_sha256":studio.digest(final),"audio_rms":math.sqrt(energy/total),"publication_approved":False}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true");a=p.parse_args()
