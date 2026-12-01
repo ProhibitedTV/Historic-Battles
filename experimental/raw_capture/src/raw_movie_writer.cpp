@@ -66,14 +66,14 @@ void RawMovieWriter::_write_end() {
 // an isolated capture fixture. Registration timing/ownership must be tested.
 static RawMovieWriter *writer = nullptr;
 static void initialize(ModuleInitializationLevel level) {
-    if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
+    if (level != MODULE_INITIALIZATION_LEVEL_SERVERS) return;
     GDREGISTER_CLASS(RawMovieWriter);
     writer = memnew(RawMovieWriter);
     MovieWriter::add_writer(writer);
 }
 static void terminate(ModuleInitializationLevel level) {
-    if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
-    // Godot 4.4.1 Main::cleanup ends capture before SCENE extension teardown.
+    if (level != MODULE_INITIALIZATION_LEVEL_SERVERS) return;
+    // Godot 4.4.1 Main::cleanup ends capture before SERVERS extension teardown.
     // The registry does not delete custom writers. No live reload is permitted.
     if (writer) memdelete(writer);
     writer = nullptr;
@@ -82,6 +82,6 @@ extern "C" GDExtensionBool GDE_EXPORT hb_raw_capture_init(GDExtensionInterfaceGe
     GDExtensionBinding::InitObject init(address, library, initialization);
     init.register_initializer(initialize);
     init.register_terminator(terminate);
-    init.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
+    init.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SERVERS);
     return init.init();
 }
