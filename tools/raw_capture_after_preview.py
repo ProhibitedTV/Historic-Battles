@@ -15,9 +15,10 @@ def run(a):
     if dll.suffix.lower()!=".dll" or not dll.is_file() or studio.digest(dll)!=a.library_sha256:raise ValueError("Exact compiled Windows library required")
     if a.delivery:
         delivery=json.loads(a.delivery.read_text(encoding="utf-8-sig"))
+        if delivery!=studio.read(studio.ROOT/"experimental/raw_capture/windows-delivery-commission.json"):raise ValueError("DLL does not match the commissioned CI artifact")
         if delivery["engine_version"]!="4.7.2-stable" or delivery["library"]!=dll.name or delivery["library_sha256"]!=a.library_sha256 or delivery["engine_sha256"]!=studio.digest(godot) or delivery["production_approved"] is not False:raise ValueError("Windows delivery provenance mismatch")
         gl=a.delivery.parent/"gl-equivalence.json"
-        if studio.digest(gl)!=delivery["gl_receipt_sha256"] or studio.read(gl).get("pixel_exact") is not True:raise ValueError("Windows compatibility proof mismatch")
+        if studio.digest(gl)!=delivery["gl_receipt_sha256"] or json.loads(gl.read_text(encoding="utf-8-sig")).get("pixel_exact") is not True:raise ValueError("Windows compatibility proof mismatch")
     if any(p==q or p in q.parents or q in p.parents for p,q in ((root,scratch),(root,a.campaign.resolve()),(scratch,a.campaign.resolve()),(root,dll),(scratch,dll))):raise ValueError("Separate scratch/archive/source")
     revision=fp.tracked_revision()
     lock=Path.home()/".historic-battles-anubis.lock"
