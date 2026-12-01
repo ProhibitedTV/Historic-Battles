@@ -1,0 +1,3 @@
+# Botanical diversity intake
+
+Commission three independently verified CC0 Poly Haven sources: Shrub 04 (branching low growth), Shrub 03 (upright seed spikes), Grass Medium 02 (grass tufts). Each source must satisfy the existing 64 MiB download and 100,000 triangle geometry caps; an oversized grass source is rejected rather than placed repeatedly in the scene. Provider metadata, MD5 and SHA-256 are rechecked on reuse. Do not substitute a different source under an existing receipt. No historical ecology claim. Native placement and matched image review are separate next steps; do not use the fern placement quota for shrubs or grass.

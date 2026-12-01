@@ -63,7 +63,7 @@ def run(a):
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
         out.mkdir(exist_ok=True);scratch.mkdir(exist_ok=True)
-        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
+        plan={"revision":revision,"source_path":str(source),"acquire_human":a.acquire_human,"preview":studio.digest(preview_receipt),"config":studio.digest(a.config),"forest":studio.digest(a.forest/"forest.json"),"terrain":studio.digest(a.inputs/"survey/raw/dgm1_32_438_5804_1_ni_2017.tif"),"count_ceiling":a.max_count,"lighting47":a.lighting47,"relaxed_portrait":a.relaxed_portrait,"strand_hair":a.strand_hair,"eye_path":str(a.eyes.resolve()) if a.eyes else None,"acquire_eyes":a.acquire_eyes,"botanical_path":str(a.botanical.resolve()) if a.botanical else None,"acquire_botanical":a.acquire_botanical,"photographic_path":str(a.photographic.resolve()) if a.photographic else None,"acquire_photographic":a.acquire_photographic}
         manifest=out/"plan.json"
         if manifest.exists() and studio.read(manifest)!=plan:raise ValueError("Changed supplemental plan")
         if not manifest.exists():produce.write_json(manifest,plan)
@@ -146,16 +146,27 @@ def run(a):
                         local.mkdir()
                         env=os.environ.copy()
                         for var in ("PYTHONHOME","PYTHONPATH","LD_LIBRARY_PATH"):env.pop(var,None)
-                        fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"eyes.glb","--animated","--clothed","--relaxed-cloth","--expressive-neutral","--eyes",a.eyes],local/"blender.log",env)
+                        fp.logged_command([a.blender,"--background","--python-exit-code","1","--python",studio.ROOT/"tools/blender_human_core.py","--","--source",source,"--out",local/"eyes.glb","--animated","--clothed","--relaxed-cloth","--expressive-neutral","--eyes",a.eyes]+(["--strand-hair"] if a.strand_hair else []),local/"blender.log",env)
                         report=stage_character.split(local/"eyes.glb",local/"staged")
                         if report["eyes"]["sha256"]!=eye_source["files"]["brown_eye.png"]:raise ValueError("Eye texture differs from pinned source")
+                        if a.strand_hair and (report.get("hair_witness",{}).get("strands")!=9000 or report["hair_witness"]["triangles"]!=504000):raise ValueError("Missing validated full-detail hair inventory")
                     rig_path=commission(out,scratch,"eye-character-assets",key("eye-character-assets",eye_source),build_eyes)
                     alternative=rig_path/"staged"
                     def eyes_portrait(local):
                         preview.gpu_gate(c)
                         survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternative)
                         quality.verify(local/"survey-study.mp4",36,3840,2160)
-                    return commission(out,scratch,"eye-woodland-portrait",key("eye-woodland-portrait",studio.digest(alternative/"stage.json")),eyes_portrait)
+                    name="full-quality-woodland-portrait" if a.strand_hair else "eye-woodland-portrait"
+                    baseline=commission(out,scratch,name,key(name,studio.digest(alternative/"stage.json")),eyes_portrait)
+                    if a.lighting47:
+                        import cinematic47_review
+                        def physical(local):
+                            preview.gpu_gate(c)
+                            survey.main(a.inputs/"survey/raw",local,c["godot"],a.inputs/"sourced/forest-ground",a.forest,36,3840,2160,2,True,character=alternative,cinematic47=True)
+                            cinematic47_review.verify(local,36,3840,2160,True)
+                            cinematic47_review.compare(baseline,local)
+                        attempt(name+"-physical",lambda:commission(out,scratch,name+"-physical",key(name+"-physical",studio.digest(alternative/"stage.json")),physical))
+                    return baseline
                 attempt("eye-woodland-portrait",eyes_study)
             if a.relaxed_portrait:
                 def build_relaxed(local):
@@ -222,5 +233,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","campaign","inputs","forest","source","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--blender",default="/usr/bin/blender");p.add_argument("--max-count",type=int,choices=(1024,10000,38720),default=10000)
-    p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
-    run(p.parse_args())
+    p.add_argument("--strand-hair",action="store_true");p.add_argument("--eyes",type=Path);p.add_argument("--acquire-eyes",action="store_true");p.add_argument("--photographic",type=Path);p.add_argument("--acquire-photographic",action="store_true");p.add_argument("--relaxed-portrait",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--acquire-botanical",action="store_true");p.add_argument("--lighting47",action="store_true");p.add_argument("--acquire-human",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    a=p.parse_args()
+    if a.strand_hair and not a.eyes:p.error("--strand-hair requires --eyes source")
+    run(a)
