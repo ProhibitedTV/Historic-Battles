@@ -19,6 +19,29 @@ func coverage(camera: Camera3D, feet: Vector3) -> float:
 	if not rect.has_point(a) or not rect.has_point(b):return 0.0
 	return absf(a.y-b.y)/rect.size.y
 
+# Fit the actual stationary animated sole vertices to the triangular survey,
+# not the ground at the actor origin. Keep both feet supported without tilt.
+func fit_feet(surface: Node, base: Vector3, basis: Basis, feet: Array) -> Dictionary:
+	var required: Array[float] = []
+	var contact_heights: Array[float] = []
+	for foot: Array in feet:
+		var foot_max := -INF
+		for raw: Array in foot:
+			var local := basis*Vector3(float(raw[0]),float(raw[1]),float(raw[2]))
+			var ground: float=surface.elevation_at(base.x+local.x,base.z+local.z)
+			if not is_finite(ground):return {}
+			var root := ground-local.y
+			required.append(root)
+			foot_max=maxf(foot_max,root)
+		contact_heights.append(foot_max)
+	if contact_heights.size()!=2:return {}
+	var root_y := maxf(contact_heights[0],contact_heights[1])
+	var gap := maxf(root_y-contact_heights[0],root_y-contact_heights[1])
+	if gap>.035:return {}
+	var penetration := 0.0
+	for root in required:penetration=maxf(penetration,root-root_y)
+	return {"root_y":root_y,"gap":gap,"penetration":penetration}
+
 func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vector2], seed: int) -> bool:
 	var forward := -camera.global_transform.basis.z
 	forward.y=0
@@ -34,8 +57,12 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 		var triangles: int=int(metadata["triangles"])
 		if triangles!=TRI_LIMITS[tier]:return false
 		var mesh: Mesh=asset["mesh"]
-		var foot_offset := -mesh.get_aabb().position.y
-		if absf(foot_offset)>.35:return false
+		var support = JSON.parse_string(FileAccess.get_file_as_string("res://population-"+TIERS[tier]+"/sole-support.json"))
+		if not support is Dictionary or support.get("stationary")!=true or int(support.get("samples",0))!=int(metadata["height"]):return false
+		var feet: Array=support["feet"]
+		if feet.size()!=2 or feet[0].size()<3 or feet[1].size()<3:return false
+		var max_sole_gap := 0.0
+		var max_sole_penetration := 0.0
 		var transforms: Array[Transform3D]=[]
 		var points: Array[Vector3]=[]
 		var max_root_error := 0.0
@@ -62,12 +89,18 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 			pos.y=h
 			var size := coverage(camera,pos)
 			if size<(.06 if tier==0 else .025) or size>(.20 if tier==0 else .085):continue
-			var placement := Transform3D(Basis(Vector3.UP,rng.randf_range(-PI,PI)),pos+Vector3(0,foot_offset,0))
+			var basis := Basis(Vector3.UP,rng.randf_range(-PI,PI))
+			var fit := fit_feet(surface,pos,basis,feet)
+			if fit.is_empty():continue
+			var fitted_y: float=fit["root_y"]
+			var placement := Transform3D(basis,Vector3(pos.x,fitted_y,pos.z))
+			max_sole_gap=maxf(max_sole_gap,float(fit["gap"]))
+			max_sole_penetration=maxf(max_sole_penetration,float(fit["penetration"]))
 			transforms.append(placement)
 			points.append(pos)
 			occupied.append(point)
 			tree_clearance=minf(tree_clearance,nearest)
-			max_root_error=maxf(max_root_error,absf(placement.origin.y-foot_offset-h))
+			max_root_error=maxf(max_root_error,absf(placement.origin.y-fitted_y))
 		if transforms.size()!=COUNTS[tier] or max_root_error>.001:return false
 		var batch = preload("res://spatial_vat_batch.gd").new()
 		batch.body_mesh=mesh
@@ -85,7 +118,7 @@ func populate(surface: Node, camera: Camera3D, hero: Vector3, trees: Array[Vecto
 		var hash := HashingContext.new()
 		hash.start(HashingContext.HASH_SHA256)
 		hash.update(var_to_bytes(transforms))
-		receipts.append({"tier":TIERS[tier],"count":transforms.size(),"triangles_per_mesh":triangles,"triangle_inventory":triangles*transforms.size(),"rest_foot_offset_m":foot_offset,"max_rest_root_error_m":max_root_error,"minimum_tree_root_distance_m":tree_clearance,"layout_sha256":hash.finish().hex_encode(),"vat_sha256":FileAccess.get_sha256("res://population-"+TIERS[tier]+"/vat.json")})
+		receipts.append({"tier":TIERS[tier],"count":transforms.size(),"triangles_per_mesh":triangles,"triangle_inventory":triangles*transforms.size(),"sole_samples":support["samples"],"sole_vertices":[feet[0].size(),feet[1].size()],"max_sole_gap_m":max_sole_gap,"max_sole_penetration_m":max_sole_penetration,"max_rest_root_error_m":max_root_error,"minimum_tree_root_distance_m":tree_clearance,"layout_sha256":hash.finish().hex_encode(),"vat_sha256":FileAccess.get_sha256("res://population-"+TIERS[tier]+"/vat.json")})
 	return true
 
 func advance(seconds: float,camera: Camera3D) -> void:

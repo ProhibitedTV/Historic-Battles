@@ -316,6 +316,7 @@ far = 300.0
                 folder=project/("population-"+tier);folder.mkdir()
                 for name in ("vat.json",*item["record"]["files"]):
                     shutil.copyfile(item["path"]/name,folder/name)
+                (folder/"sole-support.json").write_text(json.dumps(item["sole_support"],separators=(",",":")))
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\npopulation_study = true')
         if full_body:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nfull_body_framing = true')
