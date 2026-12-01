@@ -1,0 +1,17 @@
+{
+  "enabled_classes": [
+    "MovieWriter",
+    "Image",
+    "FileAccess",
+    "AudioServer",
+    "Engine",
+    "OS",
+    "ClassDB",
+    "WorkerThreadPool",
+    "ResourceLoader",
+    "ResourceSaver",
+    "ProjectSettings",
+    "RefCounted",
+    "Object"
+  ]
+}

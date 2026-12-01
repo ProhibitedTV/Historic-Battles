@@ -1,6 +1,12 @@
 name: Sourced environment assets
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/blender_human_core.py'
+      - 'tools/blender_vat.py'
+      - 'tools/neutral_crowd_fixture.py'
+      - '.github/workflows/sourced-assets.yml'
   push:
     paths:
       - 'tools/source_materials.py'
@@ -72,29 +78,30 @@ jobs:
           python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); import art; r=art.glb(Path(sys.argv[1])); assert r["meshes"]>=2 and r["materials"]>=2 and r["skins"]>=1 and r["animations"]>=1; print(r)' "$RUNNER_TEMP/human-core/clothed.glb"
       - name: Verify animation imports and plays in native Godot
         run: |
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          chmod +x Godot_v4.7.2-stable_linux.x86_64
           mkdir -p "$RUNNER_TEMP/rig-project"
           printf 'config_version=5\n[rendering]\nrenderer/rendering_method="forward_plus"\n' > "$RUNNER_TEMP/rig-project/project.godot"
           python tools/stage_character.py --source "$RUNNER_TEMP/human-core/clothed.glb" --out "$RUNNER_TEMP/rig-project"
           cp tests/native_human_animation.gd "$RUNNER_TEMP/rig-project/"
           set -o pipefail
-          xvfb-run -a ./Godot_v4.4.1-stable_linux.x86_64 --audio-driver Dummy --rendering-method forward_plus --path "$RUNNER_TEMP/rig-project" --editor --import 2>&1 | tee "$RUNNER_TEMP/human-core/godot-import.log"
+          xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --audio-driver Dummy --rendering-method forward_plus --path "$RUNNER_TEMP/rig-project" --editor --import 2>&1 | tee "$RUNNER_TEMP/human-core/godot-import.log"
           if grep -E "ERROR:|SCRIPT ERROR|ObjectDB instances leaked" "$RUNNER_TEMP/human-core/godot-import.log"; then exit 1; fi
           set -o pipefail
-          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/rig-project" --script res://native_human_animation.gd | tee "$RUNNER_TEMP/human-core/godot-animation.log"
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/rig-project" --script res://native_human_animation.gd | tee "$RUNNER_TEMP/human-core/godot-animation.log"
           grep NATIVE_GODOT_ANIMATION_PASS "$RUNNER_TEMP/human-core/godot-animation.log"
       - name: Render animated clothed character in native Forward+
-        run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/character-render" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64"
+        run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/character-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
       - name: Native isolated multipart background character study
-        run: xvfb-run -a python tools/multipart_vat_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/vat-render" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64"
+        run: xvfb-run -a python tools/multipart_vat_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/vat-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
       - name: Native 1024-instance neutral human candidate load study
-        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/crowd-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 640 --height 360 --idle-confirmed
+        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --out "$RUNNER_TEMP/human-core/crowd-1024" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --count 1024 --width 640 --height 360 --idle-confirmed
       - name: Native mixed skeletal foreground and animated background study
-        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/mixed-crowd-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
+        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/ambient-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/mixed-crowd-1024" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
       - name: Native distant representation sample
-        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/distant-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/distant-1024" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
+        run: xvfb-run -a python tools/neutral_crowd_fixture.py --source "$RUNNER_TEMP/human-core/distant-vat" --foreground "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/distant-1024" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --count 1024 --width 1920 --height 1080 --idle-confirmed
       - name: Acquire pinned environmental inputs for integrated portrait
         run: |
           python -m pip install numpy rasterio pillow
@@ -102,7 +109,7 @@ jobs:
           python tools/source_materials.py --out "$RUNNER_TEMP/human-core/scans" --download
           python tools/forest_candidates.py --out "$RUNNER_TEMP/human-core/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/human-core/scans/tree-bark"
       - name: Native combined woodland and character study
-        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/human-core/survey/raw" --soil "$RUNNER_TEMP/human-core/scans/forest-ground" --forest "$RUNNER_TEMP/human-core/trees" --character "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/combined" --godot "$PWD/Godot_v4.4.1-stable_linux.x86_64" --enhanced --frames 36 --width 1920 --height 1080
+        run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/human-core/survey/raw" --soil "$RUNNER_TEMP/human-core/scans/forest-ground" --forest "$RUNNER_TEMP/human-core/trees" --character "$RUNNER_TEMP/rig-project" --out "$RUNNER_TEMP/human-core/combined" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 36 --width 1920 --height 1080
       - uses: actions/upload-artifact@v4
         if: always()
         with:
