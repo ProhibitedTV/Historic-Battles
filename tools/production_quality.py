@@ -1,7 +1,7 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
 import studio,render_finish,frame_audit,material_pins
-POLICY="cinema-v14-organic-woodland"
+POLICY="cinema-v15-survey-context"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
 def config(c):
@@ -40,7 +40,7 @@ def validate(report,clip,frames,width,height):
     atmosphere=report.get("atmosphere") or {}
     if atmosphere.get("sky")!="physical" or abs(atmosphere.get("turbidity",0)-5.5)>0.001 or abs(atmosphere.get("fog_density",0)-.0045)>0.0001 or abs(atmosphere.get("fog_anisotropy",0)-.33)>0.001 or abs(atmosphere.get("ambient_inject",0)-.38)>0.001 or abs(atmosphere.get("tonemap_white",0)-4.0)>0.001:raise ValueError("Missing physical atmosphere acceptance")
     layered=report.get("layered_ground") or {}
-    if layered.get("shader")!="survey_ground.gdshader" or layered.get("maps")!=["base_color","normal_map","roughness_map","height_map"] or layered.get("geometry_displaced") is not False or layered.get("tiles",0)<1 or abs(layered.get("macro_scale",0)-.17)>.001 or abs(layered.get("secondary_scale",0)-.47)>.001 or abs(layered.get("moss_strength",0)-.72)>.001:raise ValueError("Missing native layered ground acceptance")
+    if layered.get("shader")!="survey_ground.gdshader" or layered.get("maps")!=["base_color","normal_map","roughness_map","height_map"] or layered.get("geometry_displaced") is not False or layered.get("tiles",0)<1 or abs(layered.get("macro_scale",0)-.17)>.001 or abs(layered.get("secondary_scale",0)-.47)>.001 or abs(layered.get("moss_strength",0)-.72)>.001 or abs(layered.get("microdetail_strength",0)-.55)>.001 or layered.get("tiles")!=9:raise ValueError("Missing native layered ground acceptance")
     organic=report.get("understory") or {}
     counts=[4200,720,160,4200]
     if organic.get("families")!=["grass","shrub","sapling","leaf_litter"] or organic.get("counts")!=counts or organic.get("grounded_roots")!=5080 or organic.get("aligned_leaf_litter")!=4200 or not 0<=organic.get("max_root_offset_m",1)<=.013 or not 0<organic.get("max_leaf_gap_m",1)<=.091 or organic.get("cell_m")!=16 or not 0<organic.get("batches",0)<sum(counts):raise ValueError("Missing V4 grounded understory")
@@ -51,6 +51,11 @@ def validate(report,clip,frames,width,height):
     if bark.get("shared_scan") is not True or len(colors)!=len(variants) or any(len(v)!=3 or any(not .25<=n<=1 for n in v) for v in colors) or len(set(tuple(v) for v in colors))<6:raise ValueError("Missing V4 bark variation")
     light=report.get("woodland_light") or {}
     if abs(light.get("sun_energy",0)-1.0)>.001 or abs(light.get("angular_distance_deg",0)-3.5)>.001:raise ValueError("Missing V4 lighting witness")
+    distant=report.get("distant_forest") or {}
+    context=report.get("context_terrain") or {}
+    if distant.get("instances")!=480 or distant.get("full_mesh") is not True or distant.get("cell_m")!=32 or not 0<distant.get("batches",0)<=480 or not 3<=distant.get("minimum_inner_distance_m",0) or not 0<=distant.get("maximum_root_error_m",1)<=.001 or not 0<=distant.get("maximum_transform_error",1)<=.001 or distant.get("survey_rows")!=385 or distant.get("survey_cols")!=385:raise ValueError("Missing distant forest acceptance")
+    if report.get("seam_normals")!="shared-context-grid" or not 0<distant.get("submitted_triangles",0)<=30_000_000:raise ValueError("Missing shared-grid seam or background geometry budget")
+    if context.get("bounds")!=[438308,5804308,438693,5804693] or context.get("mesh_stride_m")!=1 or len(context.get("tiles",[]))!=9 or context.get("surface")!="modern-survey" or context.get("inputs")!=[{"file":"dgm1_32_438_5804_1_ni_2017.tif","sha256":report["source_sha256"]}]:raise ValueError("Missing matched surrounding survey")
     finish=report.get("render_finishing") or {}
     render_finish.validate_runtime(finish.get("runtime") or {})
     if finish.get("warmup_discarded")!=render_finish.WARMUP or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
@@ -59,7 +64,7 @@ def validate(report,clip,frames,width,height):
         shot=report.get("composition") or {};view=report.get("view_preset")
         if type(view) is not int or not 0<=view<=4 or shot.get("name")!=["wide-reveal","elevated-drift","ground-dolly","compressed-pan","canopy-overview"][view] or shot.get("view")!=view or shot.get("samples",0)<frames-2 or shot.get("minimum_clearance_m",0)<[8,14,3,6,18][view]-.001 or shot.get("travel_m",0)<4:raise ValueError("Missing mandatory camera composition evidence")
     audit=frame_audit.validate(report.get("frame_audit") or {},clip,frames)
-    return {"policy":POLICY,"tree_batches":batch,"deadwood":deadwood,"foliage_bindings":foliage,"layered_ground":layered,"frame_audit":audit,"composition":report.get("composition"),"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"],"understory":organic,"bark_variation":bark,"woodland_light":light}
+    return {"policy":POLICY,"tree_batches":batch,"deadwood":deadwood,"foliage_bindings":foliage,"layered_ground":layered,"frame_audit":audit,"composition":report.get("composition"),"render_finishing":finish,"atmosphere":atmosphere,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"],"understory":organic,"bark_variation":bark,"woodland_light":light,"distant_forest":distant,"context_terrain":context}
 
 def verify(clip,frames,width,height):
     return validate(studio.read(clip.parent/"acceptance.json"),clip,frames,width,height)
