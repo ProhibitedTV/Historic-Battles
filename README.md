@@ -2,23 +2,30 @@
 
 Local-first historical reconstruction films, rendered on Anubis. **Evidence determines runtime; no arbitrary episode length cap.** Current production milestone: narrated landscape pilot and verified individual scene/rig components, not a completed historical battle film. See [unattended production contract](docs/unattended-production.md) and [single-launch pilot](docs/single-launch-film.md).
 
-## Start on Anubis (Windows PowerShell)
-Install Python 3.11, FFmpeg/ffprobe, a CUDA-enabled PyTorch build compatible with your driver, and Godot 4.x console executable. Reuse an existing Qwen TTS environment if compatible. Use local SSD scratch; copy only finished delivery files to NAS. Do not run simultaneously with NightGrid GPU jobs.
+## Production commissioning on Anubis
 
-```powershell
-git clone https://github.com/ProhibitedTV/Historic-Battles.git
-cd Historic-Battles
-# In the existing CUDA-enabled Python environment:
-python -m pip install qwen-tts soundfile huggingface-hub
+There is one mandatory visual policy: **cinema-v12-batched-forest**, with native 4K as the default and 1080p as the minimum deliberate delivery resolution. No lower-detail production edition. The current runnable production is the five-shot narrated landscape candidate; it is not the full historical film.
+
+Reuse existing WSL Python environments, offline Qwen/ASR caches, Afterhours ACE-Step runner and checkpoint ledger, and installed Godot. Do not download duplicate models or run alongside NightGrid GPU work. Prefer a spacious Windows-visible output volume if using Windows Godot through the WSL bridge. The bridge is unit-tested but not yet verified on Anubis.
+
+From the existing repository in WSL:
+
+```bash
 python tools/produce.py validate
-python tools/produce.py render 009-teutoburg-forest --godot "C:\path\to\Godot_console.exe" --out "D:\Historic-Battles"
+python tools/film_readiness.py 009-teutoburg-forest
+python tools/commission_film.py --help
 ```
 
-Replace the paths with actual writable local storage and your installed executable. First run needs the Qwen model in the local Hugging Face cache. To explicitly download it, use:
-```powershell
-python -c "from huggingface_hub import snapshot_download; print(snapshot_download('Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice'))"
-```
-Supply the resulting 40-character snapshot revision with --revision to pin future runs. Without it, the cached main revision is resolved offline and recorded. CPU fallback is explicit (--device cpu). For CI or a quick engine test, add --smoke (synthetic silence, short shots, never a publishable result).
+Commission using the actual installed paths and exact cached revisions as described in [single-launch film](docs/single-launch-film.md). Commissioning without --launch only preflights; execution requires explicit --launch --idle-confirmed. For the same commissioned configuration, an actual native renderer-only probe can run before expensive inference, and a later same-plan launch resumes from accepted evidence.
+
+For changed revisions or configurations use a new job ID; never overwrite sealed previous evidence. No unattended publication. Technical smoke/preview commands are for engineering validation only.
+
+## Reconciled validation evidence
+
+- [Main revision c6e98bf: standard CI, 56 tests](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46560497679)
+- [Same revision: native 1080p combined character/woodland and pinned materials](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46560497639): 36 retained frames, 177 trees in 24 full-detail batches, zero reported transform error, 3,450 ground details and 24 fallen timbers.
+- [Earlier 014c909: completed HD/UHD and five-shot native mux](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46558534655): 120-frame synthetic-audio assembly with decoded-picture identity. Historical engineering evidence only; this is not an alternative lower-quality production edition.
+- [Current mandatory-policy HD/UHD gate](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46560497746): consult its actual conclusion before local commissioning. A successful technical test does not establish visual or historical approval.
 
 ## Scale to an entire channel
 
@@ -50,7 +57,7 @@ Every episode receives its own output folder, audio/ and shots/ caches, preview.
 See [Anubis art pipeline](docs/art-department.md) for episode-specific work orders, pinned offline SDXL concept generation, contact sheets and reviewed GLB intake. Cinematic camera, crowd and atmosphere components are available for authored scenes.
 
 ## Anubis production queue
-See [dispatcher](docs/anubis.md), [mesh refinement](docs/mesh-production.md) and [materials and original audio candidates](docs/material-sound.md). The native Linux CI smoke test validates Godot PNG frames, H.264/AAC output, decoding and cleanup. It uses a 640×360 silent schematic preview; Forward+ photorealism is not yet verified.
+See [dispatcher](docs/anubis.md), [mesh refinement](docs/mesh-production.md) and [materials and original audio candidates](docs/material-sound.md). The native Linux CI smoke test validates Godot PNG frames, H.264/AAC output, decoding and cleanup. It uses a 640×360 silent schematic preview; Native Forward+ landscape and character studies have passed technical acceptance; photorealism remains subject to visual review.
 
 ## Woodland cinematography
 See [woodland candidate and character refinement](docs/woodland-production.md). Candidate rendering is isolated from approved cinematic production; native Forward+ and non-silent test evidence is retained separately.
