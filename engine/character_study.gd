@@ -6,6 +6,7 @@ extends Node3D
 @export var skin_color: Texture2D
 @export var skin_normal: Texture2D
 @export var skin_roughness: Texture2D
+@export var eye_texture: Texture2D
 var player: AnimationPlayer
 var clip := ""
 var elapsed := 0.0
@@ -16,6 +17,7 @@ func _ready() -> void:
 	var bound := 0
 	var hair_surfaces := 0
 	var hair_triangles := 0
+	var eyes_bound := 0
 	for item in actor.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
 		for i in range(mesh.mesh.get_surface_count()):
@@ -32,6 +34,19 @@ func _ready() -> void:
 				material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				mesh.set_surface_override_material(i,material)
 				bound += 1
+			elif original != null and original.resource_name.contains("Sourced brown eye candidate"):
+				if eye_texture==null:
+					fail("Missing explicit eye texture")
+					return
+				var eye := StandardMaterial3D.new()
+				eye.albedo_texture=eye_texture
+				eye.roughness=0.24
+				eye.clearcoat_enabled=true
+				eye.clearcoat=0.25
+				eye.clearcoat_roughness=0.12
+				eye.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				mesh.set_surface_override_material(i,eye)
+				eyes_bound+=1
 			elif original != null and original.resource_name.contains("Strand hair fiber"):
 				hair_surfaces+=1
 				var arrays := mesh.mesh.surface_get_arrays(i)
@@ -57,6 +72,11 @@ func _ready() -> void:
 					print("CHARACTER_SKIN_MICRODETAIL_BOUND")
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
+	if eye_texture!=null:
+		if eyes_bound!=1:
+			fail("Expected single bilateral eye material")
+			return
+		print("CHARACTER_SOURCED_EYES_BOUND ",eyes_bound)
 	if hair_surfaces>0:
 		print("CHARACTER_STRAND_HAIR_BOUND ",JSON.stringify({"surfaces":hair_surfaces,"triangles":hair_triangles}))
 	if bound != 1:

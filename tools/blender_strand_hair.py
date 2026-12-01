@@ -21,7 +21,7 @@ def build(body,arm,height):
         if tri.area<=1e-10:continue
         area+=tri.area;cumulative.append(area);candidates.append((pts,tri.normal.copy()))
     if area<.005 or len(candidates)<20:raise ValueError("Insufficient sampled scalp")
-    tree=BVHTree.FromPolygons([v.co for v in mesh.vertices],[tuple(p.vertices) for p in mesh.polygons])
+    tree=BVHTree.FromPolygons([v.co for v in mesh.vertices],[tuple(t.vertices) for t in mesh.loop_triangles],all_triangles=True)
     verts=[];faces=[];material_ids=[];max_root=0.0;min_z=height;max_z=0.0
     strands=9000;segments=7;sides=4
     for strand in range(strands):
@@ -29,7 +29,7 @@ def build(body,arm,height):
         a=math.sqrt(rng.random());b=rng.random()
         root=pts[0]*(1-a)+pts[1]*(a*(1-b))+pts[2]*(a*b)
         nearest,_,_,distance=tree.find_nearest(root)
-        if nearest is None or distance>.0005:raise ValueError("Hair root off scalp")
+        if nearest is None or distance>.0005:raise ValueError("Hair root off scalp: "+str((tuple(root),distance)))
         max_root=max(max_root,distance)
         normal=normal.normalized()
         # Swept backward and sideways from a gently offset part.

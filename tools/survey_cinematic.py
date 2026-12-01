@@ -233,6 +233,12 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+3),scene,count=1)
             scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="PackedScene" path="res://candidate.glb" id="94"]\n[ext_resource type="Texture2D" path="res://cloth.png" id="95"]\n[ext_resource type="Texture2D" path="res://cloth-normal.png" id="96"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_actor_scene = ExtResource("94")\nstudy_cloth_texture = ExtResource("95")\nstudy_cloth_normal = ExtResource("96")')
+            if "eyes" in character_record:
+                if studio.digest(character/"eyes.png")!=character_record["eyes"]["sha256"]:raise ValueError("Changed staged eye texture")
+                shutil.copyfile(character/"eyes.png",project/"eyes.png")
+                scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+1),scene,count=1)
+                scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]','[ext_resource type="Texture2D" path="res://eyes.png" id="106"]\n[sub_resource type="ShaderMaterial" id="Ground"]')
+                scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_eye_texture = ExtResource("106")')
             if "skin_microdetail" in character_record:
                 skin=character_record["skin_microdetail"]
                 names=("skin-color.png","skin-normal.png","skin-roughness.png")
@@ -368,6 +374,10 @@ far = 300.0
             botanical_native=native_record("NATIVE_SOURCED_FERNS")
             if botanical_native.get("instances")!=700 or botanical_native.get("textured_variants",0)<1 or botanical_native.get("maximum_root_error_m",1)>.001:raise ValueError("Missing native sourced fern witness")
         if photographic_records and stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")!=3:raise ValueError("Incomplete alternate bark binding")
+        if character_record and character_record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye material witness")
+        if character_record and character_record.get("hair_witness"):
+            hair_native=native_record("CHARACTER_STRAND_HAIR_BOUND")
+            if hair_native!={"surfaces":4,"triangles":character_record["hair_witness"]["triangles"]}:raise ValueError("Incomplete native hair geometry")
         report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"photographic_comparison":photographic_records,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
