@@ -142,6 +142,7 @@ def run(a):
     if c.get("windows_godot"):os.environ["HISTORIC_BATTLES_WINDOWS_GODOT"]=c["windows_godot"]
     revision=fp.tracked_revision()
     window,audio_files,old_brief=sealed_audio(audio)
+    # V4 adds runtime strata and material/lighting witnesses; retain the sealed V3 tree meshes.
     forest_meta=studio.read(forest/"forest.json")
     if forest_meta["spec"]["geometry_policy"]!="dense-twig-crown-v3":raise ValueError("Need current woodland candidate")
     for row in forest_meta["trees"]:

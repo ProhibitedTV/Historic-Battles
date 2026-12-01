@@ -28,12 +28,14 @@ jobs:
         run: |
           ./godot --headless --path engine --editor --import > import.log 2>&1
           cat import.log
-          for script in stage cinematic camera_track crowd ambient_extra_batch spatial_vat_batch native_static_hlod vat_asset atmosphere geo_context actor_track woodland survey_terrain survey_surface survey_study editorial_light; do
+          for script in stage cinematic camera_track crowd ambient_extra_batch spatial_vat_batch native_static_hlod vat_asset atmosphere geo_context actor_track woodland survey_terrain survey_surface survey_study editorial_light woodland_understory; do
             ./godot --headless --path engine --script "res://$script.gd" --check-only
           done
           if grep -E 'SCRIPT ERROR|Parse Error' import.log; then exit 1; fi
       - name: Install native render dependencies
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth ffmpeg libgl1-mesa-dri
+      - name: Native grounded understory geometry fixture
+        run: xvfb-run -a ./godot --path engine --rendering-method gl_compatibility --script res://understory_fixture.gd
       - name: Native end-to-end pilot mux fixture
         run: |
           python -m unittest discover -s tests -p test_film_pipeline.py -v
