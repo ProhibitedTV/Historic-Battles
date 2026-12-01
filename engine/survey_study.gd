@@ -112,7 +112,16 @@ func _ready() -> void:
 			if not diversity_scenes.is_empty():
 				var diversity = preload("res://botanical_diversity.gd").new()
 				add_child(diversity)
-				if not diversity.populate(surface,diversity_scenes,seed_value):
+				var focus_points: Array[Vector2] = []
+				var shot_index := clampi(view_preset,0,4)
+				for step in range(5):
+					var t := float(step)/4.0
+					var origin := camera_path(t)
+					var uv: Vector2 = SHOT_TARGETS_START[shot_index].lerp(SHOT_TARGETS_END[shot_index],t)
+					var target := Vector2(surface.x0+uv.x*(surface.cols-1),surface.z0+uv.y*(surface.rows-1))
+					for fraction in [0.22,0.42,0.62]:
+						focus_points.append(origin.lerp(target,fraction))
+				if not diversity.populate(surface,diversity_scenes,seed_value,focus_points):
 					fail("Incomplete native botanical diversity")
 					return
 			var understory = preload("res://woodland_understory.gd").new()

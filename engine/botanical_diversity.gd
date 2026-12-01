@@ -11,7 +11,7 @@ func triangles(mesh: Mesh) -> int:
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
 		count+=floori(float(indices.size() if not indices.is_empty() else verts.size())/3.0)
 	return count
-func populate(surface: Node, sources: Array[PackedScene], seed_value: int) -> bool:
+func populate(surface: Node, sources: Array[PackedScene], seed_value: int, focus_points: Array[Vector2] = []) -> bool:
 	if sources.size()!=IDS.size():return false
 	var loader = preload("res://woodland_detail.gd").new()
 	add_child(loader)
@@ -25,12 +25,20 @@ func populate(surface: Node, sources: Array[PackedScene], seed_value: int) -> bo
 		var occupied := {}
 		var count := 0
 		var submitted := 0
+		var foreground_count := 0
 		var min_space: float = [1.5,0.75,0.35][k]
 		var separation := min_space*min_space
 		for attempt in range(QUOTAS[k]*40):
 			if count>=QUOTAS[k]:break
 			var x: float=surface.x0+rng.randf_range(.05,.95)*(surface.cols-1)
 			var z: float=surface.z0+rng.randf_range(.05,.95)*(surface.rows-1)
+			# Allocate part of the existing inventory to the visible camera-to-target
+			# corridor, preserving the same total mesh and triangle budget.
+			if not focus_points.is_empty() and count<QUOTAS[k]/2:
+				var anchor: Vector2 = focus_points[rng.randi_range(0,focus_points.size()-1)]
+				x=anchor.x+rng.randf_range(-11.0,11.0)
+				z=anchor.y+rng.randf_range(-11.0,11.0)
+				if x<surface.x0+1 or z<surface.z0+1 or x>surface.x0+surface.cols-2 or z>surface.z0+surface.rows-2:continue
 			if sin(x*.16+k*1.3)*cos(z*.21-k*.7)<-.15:continue
 			var h: float=surface.elevation_at(x,z)
 			var slope: float=surface.slope_at(x,z)
@@ -50,6 +58,7 @@ func populate(surface: Node, sources: Array[PackedScene], seed_value: int) -> bo
 			var key := Vector3i(floori(x/16),variant,floori(z/16))
 			if not buckets.has(key):buckets[key]=[]
 			buckets[key].append(pose)
+			if not focus_points.is_empty() and count<QUOTAS[k]/2:foreground_count+=1
 			count+=1
 			submitted+=triangles(variants[variant])
 		if count!=QUOTAS[k] or submitted>LIMITS[k]:return false
@@ -74,7 +83,7 @@ func populate(surface: Node, sources: Array[PackedScene], seed_value: int) -> bo
 			node.multimesh=mm
 			add_child(node)
 		if error>.001:return false
-		report.append({"asset":IDS[k],"instances":count,"variants":variants.size(),"triangles":submitted,"batches":buckets.size(),"root_error_m":error,"cell_m":16,"minimum_spacing_m":min_space})
+		report.append({"asset":IDS[k],"instances":count,"variants":variants.size(),"triangles":submitted,"batches":buckets.size(),"root_error_m":error,"cell_m":16,"minimum_spacing_m":min_space,"camera_corridor_allocated":foreground_count})
 	loader.queue_free()
 	print("NATIVE_BOTANICAL_DIVERSITY ",JSON.stringify(report))
 	return true

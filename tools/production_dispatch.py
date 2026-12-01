@@ -1,5 +1,5 @@
 """One unattended entry point: sealed narrated PNG preview before optional studies."""
-import argparse,datetime
+import argparse,datetime,shutil,subprocess,importlib.util
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import gpu_ownership,preview_campaign,supplemental_campaign,studio,film_pipeline as fp
@@ -18,9 +18,15 @@ def run(a):
     for x,y in ((campaign,scratch),(out,scratch),(campaign,out)):
         if x==y or x in y.parents or y in x.parents:raise ValueError("Separate film, experiments and scratch")
     if not scratch.is_dir():raise ValueError("Existing scratch parent required")
+    c=studio.read(a.config)
+    for name in ("numpy","rasterio","PIL"):
+        if importlib.util.find_spec(name) is None:raise ValueError("Missing production Python dependency: "+name)
+    for exe in (c["godot"],c["ffmpeg"],c["ffprobe"],"nvidia-smi"):
+        if not shutil.which(exe):raise ValueError("Missing executable dependency: "+exe)
     revision=fp.tracked_revision()
     token=gpu_ownership.acquire()
     try:
+        print("PRODUCTION GPU",subprocess.check_output(["nvidia-smi","--query-gpu=name,memory.free","--format=csv,noheader"],text=True).strip(),flush=True)
         preview_campaign.main(argparse.Namespace(config=a.config,audio=a.audio,inputs=a.inputs,forest=a.forest,out=campaign,scratch=scratch/"film",idle_confirmed=True))
         receipt=campaign/"preview/complete.json"
         record=studio.read(receipt)
