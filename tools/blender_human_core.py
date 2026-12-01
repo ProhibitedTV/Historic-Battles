@@ -215,6 +215,11 @@ def main():
         import blender_strand_hair
         hair_obj,hair_witness=blender_strand_hair.build(body,arm,height)
         print("NATIVE_STRAND_HAIR",json.dumps(hair_witness),flush=True)
+    pigmentation=None
+    if a.strand_hair and a.eyes:
+        import blender_facial_pigmentation
+        pigmentation=blender_facial_pigmentation.apply(body,arm,height)
+        print("NATIVE_FACIAL_PIGMENTATION",json.dumps(pigmentation),flush=True)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
     bpy.ops.object.select_all(action="DESELECT");body.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
@@ -222,7 +227,7 @@ def main():
     if eye_obj:eye_obj.select_set(True)
     if hair_obj:hair_obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(a.out.resolve()),export_format="GLB",use_selection=True,export_animations=a.animated)
-    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"eye_witness":eye_witness,"hair_witness":hair_witness,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
+    report={"status":"candidate-technical-rig","source_sha256":digest(a.source/"source.json"),"output_sha256":digest(a.out),"height_m":height,"body_vertices":len(used),"body_faces":len(faces),"bones":len(bones),"deformation_witness_vertices":moved,"animation_witness":animation_witness,"cloth_witness":cloth_witness,"eye_witness":eye_witness,"hair_witness":hair_witness,"facial_pigmentation":pigmentation,"blender":bpy.app.version_string,"note":"Technical rig and optional fitted cloth candidate; not a historically reviewed costume. No production use."}
     a.out.with_suffix(".json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
     if a.vat_out:
         sys.path.insert(0,str(Path(__file__).resolve().parent))

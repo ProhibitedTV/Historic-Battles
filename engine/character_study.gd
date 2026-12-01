@@ -77,6 +77,16 @@ func _ready() -> void:
 					skin.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 					skin.uv1_scale=Vector3(4,4,1)
 					print("CHARACTER_SKIN_MICRODETAIL_BOUND")
+				var colors: PackedColorArray = mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR] if mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]!=null else PackedColorArray()
+				if not colors.is_empty():
+					skin.vertex_color_use_as_albedo=true
+					var tinted := 0
+					for color in colors:
+						if minf(color.r,minf(color.g,color.b))<0.85:tinted+=1
+					if tinted<20:
+						fail("Incomplete facial pigment colors")
+						return
+					print("CHARACTER_FACIAL_PIGMENT_BOUND ",tinted)
 				mesh.set_surface_override_material(i,skin)
 				print("CHARACTER_SKIN_SCATTER_BOUND")
 	if eye_texture!=null:

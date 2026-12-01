@@ -1,0 +1,147 @@
+name: Experimental Godot 4.7.2 raw capture
+on:
+  pull_request:
+    paths:
+      - 'experimental/raw_capture/**'
+      - 'tools/raw_native_fixture.py'
+      - '.github/workflows/raw-capture-472.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install scons pillow
+      - name: Exact bindings checkout
+        shell: bash
+        run: |
+          git init "$RUNNER_TEMP/godot-cpp"
+          git -C "$RUNNER_TEMP/godot-cpp" fetch --depth=1 https://github.com/godotengine/godot-cpp.git 327ba4aadfd28837d46d7524e8e69283b9af0c62
+          git -C "$RUNNER_TEMP/godot-cpp" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/godot-cpp" rev-parse HEAD)" = 327ba4aadfd28837d46d7524e8e69283b9af0c62
+      - name: Linux pinned engine and native API
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+          curl -fL --retry 3 -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --dump-extension-api
+      - name: Windows pinned engine and native API
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip=Join-Path $env:RUNNER_TEMP 'godot.zip'
+          curl.exe -fL --retry 3 -o $zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953') { throw 'Engine checksum mismatch' }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          $godot=(Get-ChildItem $env:RUNNER_TEMP -Recurse -Filter 'Godot_v4.7.2-stable_win64_console.exe' | Select-Object -First 1).FullName
+          if (!$godot) { throw 'Console executable missing' }
+          Push-Location $env:RUNNER_TEMP
+          & $godot --headless --dump-extension-api
+          if ($LASTEXITCODE -ne 0) { throw 'API dump failed' }
+          Pop-Location
+          "HB_GODOT=$godot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Compile exact Linux bindings
+        if: runner.os == 'Linux'
+        working-directory: experimental/raw_capture
+        run: scons -j2 platform=linux target=template_debug bindings="$RUNNER_TEMP/godot-cpp" custom_api_file="$RUNNER_TEMP/extension_api.json" build_profile="$PWD/build_profile.json"
+      - name: Compile exact Windows bindings
+        if: runner.os == 'Windows'
+        working-directory: experimental/raw_capture
+        shell: pwsh
+        run: |
+          scons -j2 platform=windows target=template_debug "bindings=$env:RUNNER_TEMP/godot-cpp" "custom_api_file=$env:RUNNER_TEMP/extension_api.json" "build_profile=$PWD/build_profile.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows compile failed' }
+      - name: Native Linux Forward+ pixel equivalence
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python tools/raw_native_fixture.py --godot "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" --out "$RUNNER_TEMP/raw-fixture" --renderer forward_plus
+      - name: Windows independent GL compatibility diagnostic (not Forward+ approval)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $lib=@(Get-ChildItem experimental/raw_capture/bin -Filter '*.dll')
+          if ($lib.Count -ne 1) { throw 'Expected exactly one DLL' }
+          python tools/raw_native_fixture.py --godot "$env:HB_GODOT" --out "$env:RUNNER_TEMP/raw-fixture-gl" --renderer gl_compatibility --library "$($lib[0].FullName)"
+          if ($LASTEXITCODE -ne 0) { throw 'GL diagnostic failed' }
+      - name: Seal Windows experimental DLL delivery after GL exact comparison
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $lib=@(Get-ChildItem experimental/raw_capture/bin -Filter '*.dll')
+          if ($lib.Count -ne 1) { throw 'Expected exactly one DLL' }
+          $result=Get-Content "$env:RUNNER_TEMP/raw-fixture-gl/receipt.json" -Raw | ConvertFrom-Json
+          if (!$result.pixel_exact -or $result.frames -ne 12) { throw 'Windows GL equivalence absent' }
+          $dest=Join-Path $env:RUNNER_TEMP 'raw-windows-delivery'
+          New-Item -ItemType Directory $dest | Out-Null
+          Copy-Item $lib[0].FullName $dest
+          Copy-Item "$env:RUNNER_TEMP/raw-fixture-gl/receipt.json" "$dest/gl-equivalence.json"
+          $receipt=[ordered]@{
+            revision=(git rev-parse HEAD)
+            pull_request_head="${{ github.event.pull_request.head.sha }}"
+            run_id="$env:GITHUB_RUN_ID"
+            run_attempt="$env:GITHUB_RUN_ATTEMPT"
+            engine_version='4.7.2-stable'
+            engine_sha256=(Get-FileHash $env:HB_GODOT -Algorithm SHA256).Hash.ToLower()
+            api_sha256=(Get-FileHash "$env:RUNNER_TEMP/extension_api.json" -Algorithm SHA256).Hash.ToLower()
+            godot_cpp_revision='327ba4aadfd28837d46d7524e8e69283b9af0c62'
+            library=$lib[0].Name
+            library_sha256=(Get-FileHash $lib[0].FullName -Algorithm SHA256).Hash.ToLower()
+            gl_receipt_sha256=(Get-FileHash "$dest/gl-equivalence.json" -Algorithm SHA256).Hash.ToLower()
+            forward_plus_approved=$false
+            production_approved=$false
+          }
+          $receipt | ConvertTo-Json | Set-Content "$dest/delivery.json" -Encoding utf8
+          Get-Content "$dest/delivery.json"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: experimental-windows-472-delivery
+          path: ${{ runner.temp }}/raw-windows-delivery/
+          if-no-files-found: error
+      - name: Windows binary and native Forward+ comparison
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $lib=@(Get-ChildItem experimental/raw_capture/bin -Filter '*.dll')
+          if ($lib.Count -ne 1) { throw 'Expected exactly one DLL' }
+          python tools/raw_native_fixture.py --godot "$env:HB_GODOT" --out "$env:RUNNER_TEMP/raw-fixture" --renderer forward_plus --library "$($lib[0].FullName)"
+          if ($LASTEXITCODE -ne 0) {
+            $control="$env:RUNNER_TEMP/raw-fixture/png/native-1.log"
+            $rawLog="$env:RUNNER_TEMP/raw-fixture/raw/native-1.log"
+            # Only classify a failure of the PNG control itself as unavailable
+            # hardware. Never classify a raw writer failure as a skipped test.
+            if ((Test-Path $control) -and !(Test-Path $rawLog) -and (Select-String -Path $control -SimpleMatch 'Required Vulkan instance extension VK_KHR_surface not found.')) {
+              @{state='blocked-hosted-vulkan';forward_plus_approved=$false;production_approved=$false;reason='PNG control cannot initialize Vulkan surface'} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/raw-fixture/forward-plus-status.json"
+              Write-Output '::warning::Windows Forward+ unavailable on hosted runner; comparison NOT passed. Anubis RTX verification required.'
+              exit 0
+            }
+            throw 'Native comparison failed; do not promote binary'
+          }
+          @{state='pixel-equivalence-passed';production_approved=$false} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/raw-fixture/forward-plus-status.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-472-${{ matrix.os }}
+          path: |
+            experimental/raw_capture/bin/
+            ${{ runner.temp }}/raw-fixture/
+            ${{ runner.temp }}/raw-fixture-gl/
+            ${{ runner.temp }}/extension_api.json

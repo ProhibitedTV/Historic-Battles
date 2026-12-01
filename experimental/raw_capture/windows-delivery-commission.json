@@ -1,0 +1,15 @@
+{
+  "revision": "90a6ceef443bb4646ae1c9f021b1580046e87543",
+  "pull_request_head": "1466af590b542bbd952b3e47f3a799c0cd5cf167",
+  "run_id": "46708448239",
+  "run_attempt": "1",
+  "engine_version": "4.7.2-stable",
+  "engine_sha256": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643",
+  "api_sha256": "d0e4c08c03b165156dabe6bfb6a906baf0069189f62035341230a246c86d6986",
+  "godot_cpp_revision": "327ba4aadfd28837d46d7524e8e69283b9af0c62",
+  "library": "hb_raw_capture.windows.template_debug.x86_64.dll",
+  "library_sha256": "c154cc49fd640e212672993f0df7125091e5e0ac0d5d5bcd3631fec29b6e040d",
+  "gl_receipt_sha256": "1803859bd2aee883506b28de4168e1156ad29dd719ce2ce0428524bb25490c09",
+  "forward_plus_approved": false,
+  "production_approved": false
+}
