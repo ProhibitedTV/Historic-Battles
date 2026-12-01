@@ -32,6 +32,9 @@ def check_config(c):
     if not shutil.which("nvidia-smi"):raise ValueError("Missing nvidia-smi")
     if Path(shutil.which(c["ffmpeg"])).name not in ("ffmpeg","ffmpeg.exe") or Path(shutil.which(c["ffprobe"])).name not in ("ffprobe","ffprobe.exe"):raise ValueError("Use standard ffmpeg and ffprobe executables")
     env={**os.environ,"HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1","ANUBIS_MUSIC_HOME":str(Path(c["music_home"]).resolve())}
+    if c.get("windows_godot"):
+        if not Path(c["windows_godot"]).is_file() or not shutil.which("wslpath"):raise ValueError("Windows Godot or WSL path translation missing")
+        env["HISTORIC_BATTLES_WINDOWS_GODOT"]=c["windows_godot"]
     env["PATH"]=os.pathsep.join([str(Path(shutil.which(c["ffmpeg"])).parent),str(Path(shutil.which(c["ffprobe"])).parent),env["PATH"]])
     checks=[("gis_python","import rasterio,numpy,PIL"),
             ("voice_python","import torch,soundfile,qwen_tts; from huggingface_hub import snapshot_download; snapshot_download('"+produce.MODEL+"',revision='"+c["tts_revision"]+"',local_files_only=True); assert torch.cuda.is_available()"),

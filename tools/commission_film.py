@@ -18,15 +18,19 @@ def cached_revision(python,model,requested):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
-    for k in ("gis-python","voice-python","music-python","asr-python","godot","afterhours-tools","music-home","music-checkpoint"):
+    for k in ("gis-python","voice-python","music-python","asr-python","afterhours-tools","music-home","music-checkpoint"):
         p.add_argument("--"+k,required=True)
+    engine=p.add_mutually_exclusive_group(required=True);engine.add_argument("--godot");engine.add_argument("--windows-godot",help="Existing Windows console EXE using WSL path, e.g. /mnt/c/.../Godot_console.exe")
     p.add_argument("--ffmpeg",default="ffmpeg");p.add_argument("--ffprobe",default="ffprobe")
     p.add_argument("--music-profile",choices=["legacy","studio","studio-4b-cpu"],default="studio")
     p.add_argument("--tts-revision");p.add_argument("--asr-revision");p.add_argument("--resolution",choices=["1080p","4k"],default="1080p")
     p.add_argument("--idle-confirmed",action="store_true");p.add_argument("--launch",action="store_true")
     a=p.parse_args()
     c={"schema":1,"episode":film_pipeline.EPISODE,"resolution":a.resolution,"music_profile":a.music_profile,"min_vram":6144}
-    for k in ("gis_python","voice_python","music_python","asr_python","godot","ffmpeg","ffprobe"):c[k]=executable(getattr(a,k))
+    for k in ("gis_python","voice_python","music_python","asr_python","ffmpeg","ffprobe"):c[k]=executable(getattr(a,k))
+    if a.windows_godot:
+        c["windows_godot"]=str(Path(a.windows_godot).expanduser().resolve(strict=True));c["godot"]=executable(str(studio.ROOT/"tools"/"godot_wsl_bridge.py"))
+    else:c["godot"]=executable(a.godot)
     for k in ("afterhours_tools","music_home","music_checkpoint"):c[k]=str(Path(getattr(a,k)).expanduser().resolve(strict=True))
     c["tts_revision"]=cached_revision(c["voice_python"],produce.MODEL,a.tts_revision)
     c["asr_revision"]=cached_revision(c["asr_python"],asr.MODEL,a.asr_revision)
