@@ -40,6 +40,7 @@ func populate(inner: Node,outer: Node,meshes: Array[Mesh],seed_value: int) -> Di
 		max_root=maxf(max_root,absf(pose.origin.y-h))
 	var count := 0
 	var error := 0.0
+	var total_triangles := 0
 	for key: Vector3i in buckets:
 		var entries: Array=buckets[key]
 		var mm := MultiMesh.new()
@@ -58,5 +59,12 @@ func populate(inner: Node,outer: Node,meshes: Array[Mesh],seed_value: int) -> Di
 		node.multimesh=mm
 		add_child(node)
 		count+=mm.instance_count
+		var mesh_triangles := 0
+		for surface_index in range(mm.mesh.get_surface_count()):
+			var arrays := mm.mesh.surface_get_arrays(surface_index)
+			var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+			var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			mesh_triangles+=floori(float(indices.size() if not indices.is_empty() else vertices.size())/3.0)
+		total_triangles+=mesh_triangles*mm.instance_count
 	if count!=COUNT or error>0.001:return {}
-	return {"instances":count,"batches":buckets.size(),"cell_m":CELL,"minimum_inner_distance_m":min_distance,"maximum_root_error_m":max_root,"maximum_transform_error":error,"full_mesh":true,"survey_rows":outer.rows,"survey_cols":outer.cols}
+	return {"instances":count,"submitted_triangles":total_triangles,"batches":buckets.size(),"cell_m":CELL,"minimum_inner_distance_m":min_distance,"maximum_root_error_m":max_root,"maximum_transform_error":error,"full_mesh":true,"survey_rows":outer.rows,"survey_cols":outer.cols}

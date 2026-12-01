@@ -33,7 +33,8 @@ class ProductionQualityTests(unittest.TestCase):
             receipt["understory"]={"families":["grass","shrub","sapling","leaf_litter"],"counts":[4200,720,160,4200],"triangles":[4200*54,720*100,160*100,4200*112],"batches":300,"cell_m":16,"grounded_roots":5080,"max_root_offset_m":.012,"aligned_leaf_litter":4200,"max_leaf_gap_m":.08}
             receipt["bark_variation"]={"shared_scan":True,"colors":[[.5+i*.05,.6,.7] for i in range(6)]}
             receipt["woodland_light"]={"sun_energy":1.0,"angular_distance_deg":3.5}
-            receipt["distant_forest"]={"instances":480,"batches":220,"cell_m":32,"minimum_inner_distance_m":3.1,"maximum_root_error_m":0.0,"maximum_transform_error":0.0,"full_mesh":True,"survey_rows":385,"survey_cols":385}
+            receipt["distant_forest"]={"instances":480,"submitted_triangles":23903040,"batches":220,"cell_m":32,"minimum_inner_distance_m":3.1,"maximum_root_error_m":0.0,"maximum_transform_error":0.0,"full_mesh":True,"survey_rows":385,"survey_cols":385}
+            receipt["seam_normals"]="shared-context-grid"
             receipt["context_terrain"]={"bounds":[438308,5804308,438693,5804693],"mesh_stride_m":1,"tiles":[{} for _ in range(9)],"surface":"modern-survey","inputs":[{"file":"dgm1_32_438_5804_1_ni_2017.tif","sha256":receipt["source_sha256"]}]}
             path=clip.parent/"acceptance.json";produce.write_json(path,receipt)
             self.assertEqual(q.verify(clip,24,1920,1080)["policy"],q.POLICY)

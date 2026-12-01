@@ -68,7 +68,7 @@ def stage_tree(source,dest,texture_dir):
     dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
     return True
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False):
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False):
     if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
     warmup=render_finish.WARMUP if enhanced and width>=1920 else 0
     capture_count=frames_count+warmup
@@ -138,6 +138,7 @@ far = 300.0
             scene=scene.replace("load_steps=7","load_steps=10").replace('[sub_resource type="StandardMaterial3D" id="Ground"]','[ext_resource type="Texture2D" path="res://soil/basecolor.png" id="6"]\n[ext_resource type="Texture2D" path="res://soil/normal.png" id="7"]\n[ext_resource type="Texture2D" path="res://soil/roughness.png" id="8"]\n[sub_resource type="StandardMaterial3D" id="Ground"]').replace("albedo_color = Color(0.29,0.25,0.17,1)\nroughness = 0.92","albedo_color = Color(1,1,1,1)\nalbedo_texture = ExtResource(\"6\")\nroughness = 1.0\nroughness_texture = ExtResource(\"8\")\nroughness_texture_channel = 0\nnormal_enabled = true\nnormal_texture = ExtResource(\"7\")")
         if enhanced:
             if context is None or len(context["tiles"])!=9:raise ValueError("Incomplete survey context")
+            scene=scene.replace("res://survey/tile-00000-00000.obj","res://context/tile-00128-00128.obj")
             refs=[];resources=[]
             for i,tile in enumerate(context["tiles"]):
                 if tile["file"]=="tile-00128-00128.obj":continue
@@ -199,6 +200,9 @@ far = 300.0
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.0045").replace("light_energy = 1.4","light_energy = 1.0\nlight_angular_distance = 3.5")
         if warmup:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nrender_warmup_frames = '+str(warmup))
+        if paced:
+            if not enhanced:raise ValueError("Paced shot needs enhanced woodland")
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\\npreview_pacing = true')
         if view:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if width>=1920:
@@ -308,7 +312,7 @@ far = 300.0
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
         shutil.copyfile(project/"survey"/"terrain.json",out/"terrain.json")
         if context:shutil.copyfile(project/"context"/"terrain.json",out/"context-terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

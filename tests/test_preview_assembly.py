@@ -19,7 +19,9 @@ class PreviewAssemblyTests(unittest.TestCase):
             rows=[{"id":"one","frames":15},{"id":"two","frames":15}]
             for i,row in enumerate(rows):
                 clip=out/"studies"/row["id"]/"survey-study.mp4";clip.parent.mkdir(parents=True)
-                subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"testsrc2=size=160x90:rate=30","-vf",f"hue=h={i*90}","-frames:v","15","-c:v","libx264","-pix_fmt","yuv420p","-color_range","tv","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709",str(clip)],check=True)
+                subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"testsrc=size=160x90:rate=30","-vf",("hflip," if i else "")+render_finish.FILTER,"-frames:v","15","-c:v","libx264","-pix_fmt","yuv420p","-color_range","tv","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709",str(clip)],check=True)
+                info=p.produce.probe(p.argparse.Namespace(ffprobe="ffprobe"),clip)
+                render_finish.verify_color(info["streams"][0])
             (out/"captions.srt").write_text("1\n00:00:00,100 --> 00:00:00,900\nMeasured fixture.\n",encoding="utf-8")
             candidate,report=p.mux_preview(c,out,rows,30,160,90)
             self.assertTrue(candidate.is_file())

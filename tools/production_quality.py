@@ -54,6 +54,7 @@ def validate(report,clip,frames,width,height):
     distant=report.get("distant_forest") or {}
     context=report.get("context_terrain") or {}
     if distant.get("instances")!=480 or distant.get("full_mesh") is not True or distant.get("cell_m")!=32 or not 0<distant.get("batches",0)<=480 or not 3<=distant.get("minimum_inner_distance_m",0) or not 0<=distant.get("maximum_root_error_m",1)<=.001 or not 0<=distant.get("maximum_transform_error",1)<=.001 or distant.get("survey_rows")!=385 or distant.get("survey_cols")!=385:raise ValueError("Missing distant forest acceptance")
+    if report.get("seam_normals")!="shared-context-grid" or not 0<distant.get("submitted_triangles",0)<=30_000_000:raise ValueError("Missing shared-grid seam or background geometry budget")
     if context.get("bounds")!=[438308,5804308,438693,5804693] or context.get("mesh_stride_m")!=1 or len(context.get("tiles",[]))!=9 or context.get("surface")!="modern-survey" or context.get("inputs")!=[{"file":"dgm1_32_438_5804_1_ni_2017.tif","sha256":report["source_sha256"]}]:raise ValueError("Missing matched surrounding survey")
     finish=report.get("render_finishing") or {}
     render_finish.validate_runtime(finish.get("runtime") or {})

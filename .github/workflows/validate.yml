@@ -36,6 +36,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth ffmpeg libgl1-mesa-dri
       - name: Native grounded understory geometry fixture
         run: xvfb-run -a ./godot --path engine --rendering-method gl_compatibility --script res://understory_fixture.gd
+      - name: Native distant woodland grounding fixture
+        run: xvfb-run -a ./godot --path engine --rendering-method gl_compatibility --script res://distant_woodland_fixture.gd
       - name: Native end-to-end pilot mux fixture
         run: |
           python -m unittest discover -s tests -p test_film_pipeline.py -v

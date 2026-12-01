@@ -82,7 +82,9 @@ def gpu_gate(c):
     if free<max(6144,c["min_vram"]):raise ValueError("Insufficient free VRAM")
 
 def cache_ok(c,clip,row,key):
-    return fp.reusable_study(c,clip,key,row["frames"],WIDTH,HEIGHT)
+    if not fp.reusable_study(c,clip,key,row["frames"],WIDTH,HEIGHT):return False
+    report=studio.read(clip.parent/"acceptance.json")
+    return report.get("preview_pacing") is True and report["composition"].get("paced") is True
 
 def render_shots(c,src,forest,out,scratch,plan):
     for row in plan["shots"]:
@@ -103,7 +105,7 @@ def render_shots(c,src,forest,out,scratch,plan):
         needed=max(2*1024**3,(row["frames"]+render_finish.WARMUP)*WIDTH*HEIGHT*4)+1024**3
         if shutil.disk_usage(scratch).free<needed:raise ValueError("Insufficient local scratch for planned shot")
         print("RENDER",ident,row["frames"],"frames",flush=True)
-        survey_cinematic.main(src/"survey/raw",local,c["godot"],src/"sourced/forest-ground",forest,row["frames"],WIDTH,HEIGHT,row["view"],True,title=(ident=="preview-01"))
+        survey_cinematic.main(src/"survey/raw",local,c["godot"],src/"sourced/forest-ground",forest,row["frames"],WIDTH,HEIGHT,row["view"],True,title=(ident=="preview-01"),paced=True)
         fp.video_only(c,local/"survey-study.mp4",row["frames"],WIDTH,HEIGHT)
         quality.verify(local/"survey-study.mp4",row["frames"],WIDTH,HEIGHT)
         dest.mkdir(parents=True)
@@ -112,6 +114,8 @@ def render_shots(c,src,forest,out,scratch,plan):
                 shutil.copyfile(path,dest/path.name)
                 if studio.digest(path)!=studio.digest(dest/path.name):raise ValueError("Transfer mismatch")
         quality.verify(clip,row["frames"],WIDTH,HEIGHT)
+        report=studio.read(dest/"acceptance.json")
+        if report.get("preview_pacing") is not True or report["composition"].get("paced") is not True:raise ValueError("Missing preview camera pacing evidence")
         produce.seal(clip,key)
         if not cache_ok(c,clip,row,key):raise ValueError("Sealed shot cache failed")
         shutil.rmtree(local)
@@ -198,6 +202,7 @@ def run(a):
             for name,h in complete["files"].items():
                 if studio.digest(out/name)!=h:raise ValueError("Completed delivery bytes changed")
             print("EXISTING PREVIEW:",out/"preview.mp4",flush=True);return
+        if shutil.disk_usage(out).free<8*1024**3:raise ValueError("Require 8 GiB archive headroom")
         render_finish.preflight(c["ffmpeg"])
         print("PREVIEW PLAN",window["frames"],"frames",len(rows),"unique shots",flush=True)
         render_shots(c,src,forest,out,scratch,plan)

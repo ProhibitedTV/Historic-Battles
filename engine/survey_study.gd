@@ -11,6 +11,7 @@ extends Node3D
 @export var candidate_tree_count := 100
 @export var view_preset := 0
 @export var enhanced_woodland := false
+@export var preview_pacing := false
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
 @export var study_actor_scene: PackedScene
@@ -252,18 +253,29 @@ const SHOT_HEIGHTS = [8.0,14.0,3.0,6.0,18.0]
 var camera_first := Vector3.ZERO
 var camera_samples := 0
 var minimum_camera_clearance := INF
+var last_camera_position := Vector3.ZERO
+var accumulated_camera_distance := 0.0
 
 func camera_path(t: float) -> Vector2:
 	var index := clampi(view_preset,0,4)
 	var route: Vector2 = SHOT_RANGES[index]
 	var side: Vector2 = SHOT_OFFSETS[index]
+	if preview_pacing:
+		var metres := Vector2(0.50*(surface.cols-1),-0.19*(surface.rows-1)).length()
+		var full_travel := absf(route.y-route.x)*metres
+		var fraction := minf(1.0,maxf(5.0,seconds*1.6)/maxf(full_travel,0.01))
+		var midpoint := (route.x+route.y)*0.5
+		route=Vector2(lerpf(midpoint,route.x,fraction),lerpf(midpoint,route.y,fraction))
+		side=Vector2(lerpf(0.0,side.x,fraction),lerpf(0.0,side.y,fraction))
 	var u := lerpf(route.x,route.y,t)
 	return Vector2(surface.x0+lerpf(0.25,0.75,u)*(surface.cols-1),surface.z0+lerpf(0.75,0.56,u)*(surface.rows-1)+lerpf(side.x,side.y,t))
 
 func pose_enhanced(t: float) -> void:
 	var index := clampi(view_preset,0,4)
 	var point := camera_path(t)
-	var target: Vector2 = SHOT_TARGETS_START[index].lerp(SHOT_TARGETS_END[index],t)
+	var target_t := t
+	if preview_pacing:target_t=0.5+(t-0.5)*0.35
+	var target: Vector2 = SHOT_TARGETS_START[index].lerp(SHOT_TARGETS_END[index],target_t)
 	var tx: float = surface.x0+target.x*(surface.cols-1)
 	var tz: float = surface.z0+target.y*(surface.rows-1)
 	var h: float = surface.elevation_at(point.x,point.y)
@@ -295,9 +307,11 @@ func pose_enhanced(t: float) -> void:
 	if camera_samples==0:
 		camera_first = camera.position
 		print("SURVEY_CAMERA_GROUND_CLEARANCE ",clearance)
+	if camera_samples>0:accumulated_camera_distance+=last_camera_position.distance_to(camera.position)
+	last_camera_position=camera.position
 	camera_samples+=1
 	if elapsed>=seconds-0.067:
-		print("NATIVE_CAMERA_COMPOSITION ",JSON.stringify({"name":SHOT_NAMES[index],"view":index,"lens_fov_deg":camera.fov,"minimum_clearance_m":minimum_camera_clearance,"travel_m":camera_first.distance_to(camera.position),"samples":camera_samples,"start":[camera_first.x,camera_first.y,camera_first.z],"end":[camera.position.x,camera.position.y,camera.position.z]}))
+		print("NATIVE_CAMERA_COMPOSITION ",JSON.stringify({"name":SHOT_NAMES[index],"view":index,"lens_fov_deg":camera.fov,"minimum_clearance_m":minimum_camera_clearance,"travel_m":camera_first.distance_to(camera.position),"path_distance_m":accumulated_camera_distance,"paced":preview_pacing,"duration_s":seconds,"samples":camera_samples,"start":[camera_first.x,camera_first.y,camera_first.z],"end":[camera.position.x,camera.position.y,camera.position.z]}))
 
 func pose(t: float) -> void:
 	if study_actor != null:
