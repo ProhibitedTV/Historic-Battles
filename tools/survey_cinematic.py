@@ -89,9 +89,9 @@ far = 300.0
             scene=scene.replace('[sub_resource type="StandardMaterial3D" id="Ground"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="Ground"]')
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nallow_candidate_vegetation = true\ncandidate_tree_scenes = Array[PackedScene](['+",".join(refs)+'])\nplacement_mask = ExtResource("90")\ncandidate_tree_count = 100')
         if view:
-            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\\nview_preset = '+str(view))
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nview_preset = '+str(view))
         if frames_count!=12:
-            scene+='\\n[node name="StudyLabel" type="CanvasLayer" parent="."]\\n[node name="Label" type="Label" parent="StudyLabel"]\\noffset_left = 24.0\\noffset_top = 20.0\\ntext = "MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY"\\ntheme_override_colors/font_shadow_color = Color(0,0,0,1)\\ntheme_override_constants/shadow_offset_x = 2\\ntheme_override_constants/shadow_offset_y = 2\\ntheme_override_font_sizes/font_size = 18\\n'
+            scene+='\n[node name="StudyLabel" type="CanvasLayer" parent="."]\n[node name="Label" type="Label" parent="StudyLabel"]\noffset_left = 24.0\noffset_top = 20.0\ntext = "MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY"\ntheme_override_colors/font_shadow_color = Color(0,0,0,1)\ntheme_override_constants/shadow_offset_x = 2\ntheme_override_constants/shadow_offset_y = 2\ntheme_override_font_sizes/font_size = 18\n'
         (scenes/"survey-study.tscn").write_text(scene)
         log=out/"native.log";log.write_text("")
         # GLB editor thumbnails require real texture storage; the dummy headless renderer
@@ -100,7 +100,9 @@ far = 300.0
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
         stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(frames_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=max(240,frames_count*10))
-        if "SURVEY_CAMERA_GROUND_CLEARANCE " not in stdout:raise ValueError("Missing camera clearance witness")
+        import re
+        witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
+        if not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:
             import re

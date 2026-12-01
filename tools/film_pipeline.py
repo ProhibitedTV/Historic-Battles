@@ -30,6 +30,7 @@ def check_config(c):
     runner=Path(c["afterhours_tools"])/"nightgrid_music_batch.py"
     if not runner.is_file():raise ValueError("Missing existing Afterhours music runner")
     if not shutil.which("nvidia-smi"):raise ValueError("Missing nvidia-smi")
+    if Path(shutil.which(c["ffmpeg"])).name not in ("ffmpeg","ffmpeg.exe") or Path(shutil.which(c["ffprobe"])).name not in ("ffprobe","ffprobe.exe"):raise ValueError("Use standard ffmpeg and ffprobe executables")
     env={**os.environ,"HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1"}
     checks=[("gis_python","import rasterio,numpy,PIL"),
             ("voice_python","import torch,soundfile,qwen_tts; from huggingface_hub import snapshot_download; snapshot_download('"+produce.MODEL+"',revision='"+c["tts_revision"]+"',local_files_only=True); assert torch.cuda.is_available()"),
@@ -88,7 +89,7 @@ def main():
     if not a.idle_confirmed:raise ValueError("Confirm all other local GPU jobs are idle")
     runner,env=check_config(c)
     env["ANUBIS_MUSIC_HOME"]=str(Path(c["music_home"]).resolve())
-    env["PATH"]=str(Path(shutil.which(c["ffmpeg"])).parent)+os.pathsep+env["PATH"]
+    env["PATH"]=os.pathsep.join([str(Path(shutil.which(c["ffmpeg"])).parent),str(Path(shutil.which(c["ffprobe"])).parent),env["PATH"]])
     work=a.out.resolve()/"teutoburg-film-pilot-001";work.mkdir(parents=True,exist_ok=True)
     if shutil.disk_usage(work).free<15*1024**3:raise ValueError("Require at least 15 GiB free on output volume")
     lock=Path.home()/".historic-battles-anubis.lock"
@@ -126,6 +127,8 @@ def main():
         stage("ambience","gis_python","sound_candidates.py",[EPISODE,"--out",work/"sounds","--seconds","45"])
         survey=work/"survey"
         if not (survey/"overview"/"terrain.json").exists():stage("survey","gis_python","official_survey_fixture.py",["--out",survey])
+        raw=survey/"raw"/"dgm1_32_438_5804_1_ni_2017.tif"
+        if studio.digest(raw)!="e3abd7c03951a9a9974a1a16397e1e2a78630de47703136125b37d364e9ee8fe":raise ValueError("Survey source pin mismatch")
         w,h=(1280,720) if c["resolution"]=="720p" else (1920,1080)
         (work/"stems").mkdir(exist_ok=True)
         for i,r in enumerate(rows):
