@@ -1,0 +1,5 @@
+# Photographic botanical candidate intake
+
+Fern 02 by Rico Cilliers and Rob Tuytel, Poly Haven, CC0. Powered by Poly Haven: https://polyhaven.com/a/fern_02. This is modern botanical imagery, not evidence of ancient plant distribution. The source tool validates provider file sizes and MD5, host and safe relative paths, all external glTF dependencies, local SHA-256 and triangle inventory. First acquisition is a candidate receipt, not a pre-existing reviewed pin.
+
+The renderer supports an explicit `--botanical` directory for an independent native comparison. Imported textured mesh variants are normalized around their actual bounding-box base, keep original materials and transformed normals, and replace 700 procedural fern instances in that candidate only. Actual native instance count and readback are required. Preserve V5 as the initial video baseline until acquisition, native render and subjective review succeed. No new shrub or litter source is claimed; those remain procedural. No model inference is required.
