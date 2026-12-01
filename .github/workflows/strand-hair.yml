@@ -6,6 +6,8 @@ on:
       - 'tools/blender_eyelid_fit.py'
       - 'tools/blender_garment_fit.py'
       - 'tools/blender_human_core.py'
+      - 'engine/cinematic_lighting47.gd'
+      - 'tools/cinematic47_review.py'
       - 'tools/blender_facial_pigmentation.py'
       - 'tools/blender_brow_fibers.py'
       - 'tools/character_fixture.py'

@@ -13,3 +13,8 @@ class LightingComparisonTests(unittest.TestCase):
             self.assertFalse(c.compare(b,a)["visual_approved"])
             (a/"survey-study.mp4").write_bytes(b"tampered")
             with self.assertRaises(ValueError):c.compare(b,a)
+
+    def test_rejects_measured_overexposure(self):
+        bad={"median":.813,"p95":.984,"highlights_fraction":.133,"shadows_fraction":.001}
+        with self.assertRaises(ValueError):c.require_portrait_exposure([bad])
+        c.require_portrait_exposure([{"median":.35,"p95":.74,"highlights_fraction":.01,"shadows_fraction":.02}])
