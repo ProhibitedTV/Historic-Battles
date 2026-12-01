@@ -49,11 +49,30 @@ offset_left = 12
 offset_top = 12
 text = "COSTUME / ANIMATION ENGINEERING STUDY"
 ''')
+        extra={}
+        if record.get("eyes"):extra["eye_texture"]=("eyes.png",record["eyes"]["sha256"])
+        if record.get("skin_microdetail"):
+            for prop,name in (("skin_color","skin-color.png"),("skin_normal","skin-normal.png"),("skin_roughness","skin-roughness.png")):extra[prop]=(name,record["skin_microdetail"]["files"][name])
+        if extra:
+            scene_path=scenes/"character-study.tscn";scene=scene_path.read_text()
+            resources=[];bindings=[]
+            for ident,(prop,(name,pin)) in enumerate(extra.items(),start=10):
+                if studio.digest(source/name)!=pin:raise ValueError("Changed portrait map "+name)
+                shutil.copyfile(source/name,project/name)
+                resources.append(f'[ext_resource type="Texture2D" path="res://{name}" id="{ident}"]')
+                bindings.append(f'{prop} = ExtResource("{ident}")')
+            scene=scene.replace("load_steps=8","load_steps="+str(8+len(extra))).replace('[sub_resource type="StandardMaterial3D" id="FloorMaterial"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="FloorMaterial"]').replace('cloth_normal = ExtResource("5")','cloth_normal = ExtResource("5")\n'+"\n".join(bindings))
+            scene_path.write_text(scene)
         log=out/"native.log";log.write_text("")
         survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"],log)
         frames=p/"frames";frames.mkdir()
         stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution","640x360","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log)
         if any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing native cloth witness")
+        if record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye binding")
+        if record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin maps")
+        if record.get("hair_witness"):
+            witnesses=[json.loads(l.split("CHARACTER_STRAND_HAIR_BOUND ",1)[1]) for l in stdout.splitlines() if "CHARACTER_STRAND_HAIR_BOUND " in l]
+            if witnesses!=[{"surfaces":4,"triangles":record["hair_witness"]["triangles"]}]:raise ValueError("Missing full native hair geometry witness")
         paths=sorted(frames.glob("frame*.png"))
         if len(paths)!=36:raise ValueError("Unexpected frame sequence")
         first,a=forward_fixture.pixels(paths[0],"ffmpeg");last,b=forward_fixture.pixels(paths[-1],"ffmpeg")
