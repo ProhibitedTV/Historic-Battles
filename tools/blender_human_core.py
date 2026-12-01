@@ -205,6 +205,9 @@ def main():
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         import blender_sourced_eyes
         eye_obj,eye_witness=blender_sourced_eyes.build(a.eyes,arm,ground,height,verts)
+        import blender_eyelid_fit
+        eye_witness["fit_survey"]=blender_eyelid_fit.inspect(body,eye_obj,arm)
+        print("NATIVE_EYELID_FIT",json.dumps(eye_witness["fit_survey"]),flush=True)
         print("NATIVE_SOURCED_EYES",json.dumps(eye_witness),flush=True)
     hair_obj=None;hair_witness=None
     if a.strand_hair:

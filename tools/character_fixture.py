@@ -3,13 +3,14 @@ import argparse,json,shutil,tempfile,subprocess
 from pathlib import Path
 import studio,produce,survey_cinematic,forward_fixture
 
-def main(source,out,godot):
+def main(source,out,godot,closeup=False):
+    width,height=(1920,1080) if closeup else (640,360)
     record=studio.read(source/"stage.json")
     if studio.digest(source/"candidate.glb")!=record["geometry_sha256"] or studio.digest(source/"cloth.png")!=record["cloth_sha256"]:raise ValueError("Staged character changed")
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as t:
         p=Path(t);project=p/"project";survey_cinematic.copy_tree_bytes(studio.ROOT/"engine",project)
-        conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920","640").replace("1080","360"))
+        conf=project/"project.godot";conf.write_text(conf.read_text().replace("gl_compatibility","forward_plus").replace("1920",str(width)).replace("1080",str(height)))
         if studio.digest(source/"cloth-normal.png")!=record["cloth_normal_sha256"]:raise ValueError("Cloth normal changed")
         for name in ("candidate.glb","cloth.png","cloth-normal.png"):shutil.copyfile(source/name,project/name)
         scenes=project/"scenes";scenes.mkdir()
@@ -63,10 +64,16 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
                 bindings.append(f'{prop} = ExtResource("{ident}")')
             scene=scene.replace("load_steps=8","load_steps="+str(8+len(extra))).replace('[sub_resource type="StandardMaterial3D" id="FloorMaterial"]',"\n".join(resources)+'\n[sub_resource type="StandardMaterial3D" id="FloorMaterial"]').replace('cloth_normal = ExtResource("5")','cloth_normal = ExtResource("5")\n'+"\n".join(bindings))
             scene_path.write_text(scene)
+        if closeup:
+            fit=record["eyes"]["source_witness"]["fit_survey"]
+            center=sum(row["center_m"][2] for row in fit["sockets"].values())/2
+            scene_path=scenes/"character-study.tscn"
+            scene=scene_path.read_text().replace("position = Vector3(0,1.12,2.9)",f"position = Vector3(0,{center:.6f},0.72)").replace("fov = 38","fov = 28").replace("COSTUME / ANIMATION ENGINEERING STUDY","EYELID / FACE MATERIAL REVIEW")
+            scene_path.write_text(scene)
         log=out/"native.log";log.write_text("")
         survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"],log)
         frames=p/"frames";frames.mkdir()
-        stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution","640x360","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log)
+        stdout=survey_cinematic.run([godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","36","res://cinematic.tscn","--","res://scenes/character-study.tscn","1.2","308"],log,timeout=900 if closeup else 240)
         if any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing native cloth witness")
         if record.get("eyes") and "CHARACTER_SOURCED_EYES_BOUND 1" not in stdout:raise ValueError("Missing native eye binding")
         if record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin maps")
@@ -81,7 +88,8 @@ text = "COSTUME / ANIMATION ENGINEERING STUDY"
         for name,path in (("first.png",paths[0]),("last.png",paths[-1])):shutil.copyfile(path,out/name)
         video=out/"character-study.mp4"
         survey_cinematic.run(["ffmpeg","-v","error","-y","-framerate","30","-i",frames/"frame%08d.png","-c:v","libx264","-crf","17","-pix_fmt","yuv420p",video],log)
-        result={"status":"native-character-study","frames":36,"resolution":[640,360],"mean_pixel_delta":change,"first":a,"last":b,"source":record,"video_sha256":studio.digest(video),"historical_approved":False}
+        result={"status":"native-character-study","frames":36,"resolution":[width,height],"closeup":closeup,"mean_pixel_delta":change,"first":a,"last":b,"source":record,"video_sha256":studio.digest(video),"historical_approved":False}
+    if closeup:result["fit_survey"]=record["eyes"]["source_witness"]["fit_survey"]
     produce.write_json(out/"acceptance.json",result);print(json.dumps(result))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);a=p.parse_args();main(a.source,a.out,a.godot)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--closeup",action="store_true");a=p.parse_args();main(a.source,a.out,a.godot,a.closeup)
