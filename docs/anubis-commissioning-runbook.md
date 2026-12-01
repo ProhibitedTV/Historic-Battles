@@ -40,6 +40,12 @@ After audio finishes and GPU memory is free, check the sealed VAT source and run
 python tools/neutral_crowd_fixture.py --source "$VAT" --godot "$GODOT" --out /mnt/z/Historic-Battles/Production/crowd-1024-hd --count 1024 --width 1920 --height 1080 --idle-confirmed
 ```
 
+Before escalating the crowd count, run the mixed 1080p character study using the existing verified staged rig directory (STAGED_RIG: candidate.glb, cloth.png, cloth-normal.png and stage.json). Recheck GPU headroom and inspect actual bone movement, foreground materials, projected reference height and frame evidence.
+
+```bash
+python tools/neutral_crowd_fixture.py --source "$VAT" --foreground "$STAGED_RIG" --godot "$GODOT" --out /mnt/z/Historic-Battles/Production/mixed-crowd-1024-hd --count 1024 --width 1920 --height 1080 --idle-confirmed
+```
+
 Then, only if resource headroom is acceptable, run 10,000 instances at 1080p, and optionally 40,000 at 4K as documented in [native neutral crowd study](native-neutral-crowd.md). The latter is a stress test that may exceed the film's provisional triangle budget. It is not a mandatory production render, does not establish 40,000 individually approved characters, and must not replace resolution-aware quality assignment. Do not skip the smaller validation steps.
 
 ## 5. Review and return evidence

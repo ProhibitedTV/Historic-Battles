@@ -36,6 +36,9 @@ For changed revisions or configurations use a new job ID; never overwrite sealed
 
 ## Reconciled validation evidence
 
+- [Mixed character integration standard CI](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46571400320): 85 tests, seven skipped; editorial and crowd regressions passed together.
+- [Mixed character native sourced-assets CI](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46571393618): 1080p skeletal foreground plus 1,024 animated background instances passed its native test; consult complete workflow status for remaining regression evidence.
+
 - [Full-film editorial clock CI](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46570478261): 81 tests, seven skipped; actual synthetic PCM placement regression passed.
 - [Native neutral crowd standard CI](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46570753982): 79 tests, seven skipped, on the independent pre-merge branch.
 - [Native sourced human assets and crowd study](https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46570735773): the 1,024-instance native human candidate step passed; consult the complete workflow conclusion for combined woodland regression.
