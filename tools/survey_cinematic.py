@@ -174,11 +174,15 @@ far = 300.0
             witness=re.search(r"SURVEY_TREE_INSTANCES (\d+)",stdout)
             if not witness or int(witness[1])<8:raise ValueError("Missing tree placement witness")
             tree_instances=int(witness[1])
-        detail_counts=[]
+        detail_counts=[];ground_contact=None
         if enhanced:
             witness=re.search(r"WOODLAND_DETAIL_COUNTS (\[[^\n]+\])",stdout)
             if not witness:raise ValueError("Missing detail placement witness")
             detail_counts=json.loads(witness[1])
+            contact=re.search(r"WOODLAND_GROUND_CONTACT (\{[^\n]+\})",stdout)
+            if not contact:raise ValueError("Missing ground contact witness")
+            ground_contact=json.loads(contact[1])
+            if ground_contact["aligned_litter"]!=detail_counts[1] or not 0<=ground_contact["min_gap_m"]<=0.006 or not 0<ground_contact["max_gap_m"]<=0.0951:raise ValueError("Invalid native litter contact")
             if len(detail_counts)!=3 or min(detail_counts)<100 or tree_instances<80:raise ValueError("Insufficient enhanced woodland placement")
         paths=sorted(frames.glob("frame*.png"))
         if len(paths)!=frames_count:raise ValueError("Frame count mismatch")
@@ -194,7 +198,7 @@ far = 300.0
         stream=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-of","json",str(out/"survey-study.mp4")],text=True))["streams"][0]
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         shutil.copy2(project/"survey"/"terrain.json",out/"terrain.json")
-        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts}
+        report={"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":

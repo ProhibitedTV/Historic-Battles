@@ -1,7 +1,7 @@
 """Mandatory production visual contract. Technical fixtures are not film deliveries."""
 from pathlib import Path
 import studio
-POLICY="cinema-v3-botanical"
+POLICY="cinema-v4-ground-contact"
 RESOLUTIONS={"1080p":(1920,1080),"4k":(3840,2160)}
 MAPS={"basecolor.png","normal.png","roughness.png","height.png"}
 def config(c):
@@ -28,7 +28,9 @@ def validate(report,clip,frames,width,height):
     variants=forest.get("trees",[])
     if len(variants)<6 or any(row.get("leaf_count",0)<1800 for row in variants) or report.get("explicit_bark_bound")!=len(variants):raise ValueError("All tree variants need photographic bark bindings")
     if report.get("tree_instances",0)<150 or report.get("ground_detail_counts")!=[700,2300,450]:raise ValueError("Incomplete woodland detail budget")
-    return {"policy":POLICY,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
+    contact=report.get("ground_contact") or {}
+    if contact.get("aligned_litter")!=2300 or not 0<=contact.get("min_gap_m",-1)<=0.006 or not 0<contact.get("max_gap_m",1)<=0.0951:raise ValueError("Missing native ground contact acceptance")
+    return {"policy":POLICY,"ground_contact":contact,"receipt_sha256":studio.digest(clip.parent/"acceptance.json"),"trees":report["tree_instances"],"ground_detail_counts":report["ground_detail_counts"]}
 
 def verify(clip,frames,width,height):
     return validate(studio.read(clip.parent/"acceptance.json"),clip,frames,width,height)

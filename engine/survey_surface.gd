@@ -47,3 +47,19 @@ func slope_at(x: float,z: float) -> float:
 	var dx := (elevation_at(x+0.5,z)-elevation_at(x-0.5,z))
 	var dz := (elevation_at(x,z+0.5)-elevation_at(x,z-0.5))
 	return rad_to_deg(atan(sqrt(dx*dx+dz*dz)))
+
+# Exact normal of the triangle used by elevation_at; no smoothing across a ridge.
+func normal_at(x: float,z: float) -> Vector3:
+	var u := x-x0
+	var v := z-z0
+	if u<0.0 or v<0.0 or u>cols-1 or v>rows-1 or heights.is_empty():
+		return Vector3.ZERO
+	var c := mini(floori(u),cols-2)
+	var r := mini(floori(v),rows-2)
+	var h00: float = heights[r*cols+c]
+	var h10: float = heights[r*cols+c+1]
+	var h01: float = heights[(r+1)*cols+c]
+	var h11: float = heights[(r+1)*cols+c+1]
+	if u-c+v-r<=1.0:
+		return Vector3(h00-h10,1.0,h00-h01).normalized()
+	return Vector3(h01-h11,1.0,h10-h11).normalized()

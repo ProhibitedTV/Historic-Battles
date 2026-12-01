@@ -69,10 +69,14 @@ func populate(surface: Node, seed_value: int) -> void:
 	var prototypes: Array[Mesh] = [fern(),litter(),stone]
 	var quotas: Array[int] = [700,2300,450]
 	var totals: Array[int] = []
+	var max_litter_gap := 0.0
+	var litter_minimum := 1.0
+	var aligned := 0
+	var litter_vertices: PackedVector3Array = prototypes[1].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for kind in range(prototypes.size()):
 		var transforms: Array[Transform3D] = []
 		var colors: Array[Color] = []
-		for i in range(quotas[kind]*2):
+		for i in range(quotas[kind]*5):
 			if transforms.size() >= quotas[kind]: break
 			var x: float = surface.x0+rng.randf_range(0.03,0.97)*(surface.cols-1)
 			var z: float = surface.z0+rng.randf_range(0.03,0.97)*(surface.rows-1)
@@ -82,8 +86,38 @@ func populate(surface: Node, seed_value: int) -> void:
 			# Cluster rather than distribute flora evenly.
 			if kind==0 and sin(x*0.19)*cos(z*0.14)<-0.22: continue
 			var scale_value := rng.randf_range(0.55,1.5)
-			var basis := Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*scale_value)
-			transforms.append(Transform3D(basis,Vector3(x,h,z)))
+			var normal: Vector3 = surface.normal_at(x,z)
+			if normal.length_squared()<0.99:continue
+			var angle := rng.randf_range(0,TAU)
+			var orient := Basis(Vector3.UP,angle)
+			# Ferns grow upwards; fallen leaves and stones follow the actual triangle.
+			if kind!=0:
+				orient = Basis(Quaternion(Vector3.UP,normal))*orient
+			var transform := Transform3D(orient.scaled(Vector3.ONE*scale_value),Vector3(x,h,z))
+			if kind==1:
+				var min_gap := INF
+				var max_gap := -INF
+				for vertex in litter_vertices:
+					var world: Vector3 = transform*vertex
+					var ground: float = surface.elevation_at(world.x,world.z)
+					if not is_finite(ground):
+						min_gap = -INF
+						break
+					var gap := world.y-ground
+					min_gap = minf(min_gap,gap)
+					max_gap = maxf(max_gap,gap)
+				if not is_finite(min_gap) or not is_finite(max_gap):continue
+				# Reject patches that straddle too sharp a ridge rather than float.
+				var offset := 0.004-min_gap
+				if max_gap+offset>0.095:continue
+				transform.origin.y += offset
+				max_litter_gap = maxf(max_litter_gap,max_gap+offset)
+				litter_minimum = minf(litter_minimum,min_gap+offset)
+				aligned += 1
+			elif kind==2:
+				# Sink the lower stone surface into the measured ground.
+				transform.origin.y -= 0.025*scale_value
+			transforms.append(transform)
 			var tone := rng.randf_range(0.75,1.0)
 			colors.append(Color(tone,tone,tone,1))
 		if transforms.is_empty(): continue
@@ -100,3 +134,4 @@ func populate(surface: Node, seed_value: int) -> void:
 		add_child(node)
 		totals.append(transforms.size())
 	print("WOODLAND_DETAIL_COUNTS ",JSON.stringify(totals))
+	print("WOODLAND_GROUND_CONTACT ",JSON.stringify({"aligned_litter":aligned,"max_gap_m":max_litter_gap,"min_gap_m":litter_minimum}))
