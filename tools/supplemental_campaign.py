@@ -29,7 +29,8 @@ def stage(root,scratch,name,key,action,headroom=False):
     dest=root/name
     if completed(dest,key):
         print("REUSE",name,flush=True);return dest
-    required=max(4*1024**3,3*1024**3+52*3840*2160*4) if ("portrait" in name or "woodland" in name or "baseline" in name) else 4*1024**3
+    capture_frames=100 if ("physical" in name or "cinematic47" in name) else 52
+    required=max(4*1024**3,3*1024**3+capture_frames*3840*2160*4) if ("portrait" in name or "woodland" in name or "baseline" in name) else 4*1024**3
     if headroom and (shutil.disk_usage(scratch).free<required or shutil.disk_usage(root).free<8*1024**3):raise ValueError("Insufficient stage headroom: "+name)
     recovery=root/"recovery"
     def archive(path,prefix):
