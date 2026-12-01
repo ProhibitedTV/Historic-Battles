@@ -6,7 +6,7 @@ An independently authored cloth surface, not displaced skin triangles.
 import argparse,json,math,sys
 from pathlib import Path
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import blender_human_core as core
@@ -114,19 +114,88 @@ def build(body,arm,material,height,ease):
     if len(loops)!=4:raise ValueError("Expected hem, two armholes and neckline, got "+str(loops))
     return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True}
 
-def measure(body,obj,height):
+def evaluated_surfaces(body,obj):
     deps=bpy.context.evaluated_depsgraph_get()
     bm=body.evaluated_get(deps).data;cm=obj.evaluated_get(deps).data
     bm.calc_loop_triangles();cm.calc_loop_triangles()
     bv=[v.co.copy() for v in bm.vertices];cv=[v.co.copy() for v in cm.vertices]
     bt=[tuple(t.vertices) for t in bm.loop_triangles];ct=[tuple(t.vertices) for t in cm.loop_triangles]
-    body_tree=BVHTree.FromPolygons(bv,bt,all_triangles=True)
-    cloth_tree=BVHTree.FromPolygons(cv,ct,all_triangles=True)
-    pairs=len(body_tree.overlap(cloth_tree))
+    return bm,cm,cv,ct,BVHTree.FromPolygons(bv,bt,all_triangles=True),BVHTree.FromPolygons(cv,ct,all_triangles=True)
+
+def measure(body,obj,height):
+    bm,cm,cv,ct,body_tree,cloth_tree=evaluated_surfaces(body,obj)
+    hits=body_tree.overlap(cloth_tree)
+    pairs=len(hits)
+    regions={}
+    for _,idx in hits:
+        p=sum((cv[i] for i in ct[idx]),Vector())/3
+        region="shoulder-neck" if p.z>.80*height else ("armhole-side" if abs(p.x)>.12*height else "torso-skirt")
+        regions[region]=regions.get(region,0)+1
     self_pairs={(min(a,b),max(a,b)) for a,b in cloth_tree.overlap(cloth_tree) if a!=b and not set(ct[a]).intersection(ct[b])}
     import blender_garment_fit
     collar=blender_garment_fit.inspect(bm,cm,height)
-    return {"body_intersections":pairs,"self_intersections":len(self_pairs),"neckline":collar}
+    return {"body_intersections":pairs,"self_intersections":len(self_pairs),"neckline":collar,"contact_regions":regions}
+
+def pose_rows(body,obj,height):
+    rows={}
+    for frame in (1,16,31,46,61):
+        bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
+        rows[str(frame)]=measure(body,obj,height)
+    return rows
+
+def valid_fit(rows):
+    return all(r["body_intersections"]==0 and r["self_intersections"]==0 and r["neckline"]["intersection_pairs"]==0 and r["neckline"]["inward_samples"]==0 and r["neckline"]["minimum_signed_offset_m"]>=.009 for r in rows.values())
+
+def fit_panel(body,obj,arm,height,original):
+    """Localized clearance correction of authored panel vertices, not copied body topology.
+    Accumulate evaluated pose contact vectors back in panel rest space. Keep sewn
+    topology, UVs and weights fixed. Recheck exact BVHs after each bounded trial.
+    """
+    adj=[set() for _ in original]
+    for edge in obj.data.edges:
+        a,b=edge.vertices;adj[a].add(b);adj[b].add(a)
+    history=[]
+    for iteration in range(12):
+        rows=pose_rows(body,obj,height)
+        history.append({"iteration":iteration,"poses":rows,"maximum_displacement_m":max((v.co-p).length for v,p in zip(obj.data.vertices,original))})
+        if valid_fit(rows):return rows,history
+        corrections={}
+        for frame in (1,16,31,46,61):
+            bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
+            _,_,cv,ct,bt,st=evaluated_surfaces(body,obj)
+            hits=bt.overlap(st)
+            contact={i for _,j in hits for i in ct[j]}
+            collar={i for t in ct if max(cv[k].z for k in t)>.80*height and min(abs(cv[k].x) for k in t)<.15*height for i in t}
+            for i in contact|collar:
+                point,normal,_,_=bt.find_nearest(cv[i])
+                if point is None:continue
+                signed=(cv[i]-point).dot(normal)
+                target=.014 if i in collar else .010
+                # Triangle overlap can persist even when individual corners clear.
+                deficit=max(target-signed,.003 if i in contact else 0.)
+                if deficit<=0:continue
+                v=obj.data.vertices[i];transform=Matrix(((0.,0.,0.),(0.,0.,0.),(0.,0.,0.)))
+                for g in v.groups:
+                    bone=arm.pose.bones[obj.vertex_groups[g.group].name]
+                    transform+=(bone.matrix@bone.bone.matrix_local.inverted()).to_3x3()*g.weight
+                if abs(transform.determinant())<1e-6:continue
+                correction=transform.inverted()@normal*min(deficit,.012)
+                old=corrections.get(i)
+                if old is None or correction.length>old.length:corrections[i]=correction
+        if not corrections:break
+        bpy.context.scene.frame_set(1);bpy.context.view_layer.update()
+        # Smooth into immediate neighboring panel vertices, with a global 45mm cap.
+        moves=dict(corrections)
+        for i in set(j for k in corrections for j in adj[k])-corrections.keys():
+            near=[corrections[j] for j in adj[i] if j in corrections]
+            moves[i]=sum(near,Vector())/len(near)*.35
+        for i,move in moves.items():
+            proposed=obj.data.vertices[i].co+move
+            diff=proposed-original[i]
+            if diff.length>.045:proposed=original[i]+diff.normalized()*.045
+            obj.data.vertices[i].co=proposed
+        obj.data.update();obj.update_tag();bpy.context.view_layer.update()
+    return pose_rows(body,obj,height),history
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--source",type=Path,required=True);p.add_argument("--eyes",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -140,13 +209,12 @@ def main():
     scene=bpy.context.scene;trials=[];chosen=None;garment=None
     for ease in (.015,.035,.055,.075):
         scene.frame_set(1);bpy.context.view_layer.update()
-        garment,pattern=build(body,arm,material,height,ease);rows={}
-        for frame in (1,16,31,46,61):
-            scene.frame_set(frame);bpy.context.view_layer.update()
-            rows[str(frame)]=measure(body,garment,height)
-        valid=all(r["body_intersections"]==0 and r["self_intersections"]==0 and r["neckline"]["intersection_pairs"]==0 and r["neckline"]["inward_samples"]==0 and r["neckline"]["minimum_signed_offset_m"]>=.009 for r in rows.values())
-        trial={"pattern":pattern,"poses":rows,"accepted":valid};trials.append(trial)
-        print("NATIVE_PANEL_TUNIC_TRIAL",json.dumps(trial),flush=True)
+        garment,pattern=build(body,arm,material,height,ease)
+        original=[v.co.copy() for v in garment.data.vertices]
+        rows,history=fit_panel(body,garment,arm,height,original)
+        valid=valid_fit(rows)
+        trial={"pattern":pattern,"poses":rows,"clearance_iterations":history,"maximum_displacement_m":max((v.co-p).length for v,p in zip(garment.data.vertices,original)),"accepted":valid};trials.append(trial)
+        print("NATIVE_PANEL_TUNIC_TRIAL",json.dumps({k:v for k,v in trial.items() if k!="clearance_iterations"}),flush=True)
         if valid:chosen=trial;break
         bpy.data.objects.remove(garment,do_unlink=True);garment=None
     (a.out/"tunic-fit.json").write_text(json.dumps({"trials":trials,"selected":chosen,"visual_approved":False},indent=2))
