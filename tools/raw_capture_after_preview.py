@@ -13,6 +13,7 @@ def run(a):
         if studio.digest(receipt.parent/name)!=h:raise ValueError("Preview seal changed")
     root=a.out.resolve();scratch=a.scratch.resolve();dll=a.library.resolve();godot=Path(c["windows_godot"]).resolve()
     if dll.suffix.lower()!=".dll" or not dll.is_file() or studio.digest(dll)!=a.library_sha256:raise ValueError("Exact compiled Windows library required")
+    if not a.delivery:raise ValueError("Pinned delivery receipt required")
     if a.delivery:
         delivery=json.loads(a.delivery.read_text(encoding="utf-8-sig"))
         if delivery!=studio.read(studio.ROOT/"experimental/raw_capture/windows-delivery-commission.json"):raise ValueError("DLL does not match the commissioned CI artifact")

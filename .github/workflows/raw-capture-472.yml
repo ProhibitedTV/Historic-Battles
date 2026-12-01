@@ -123,7 +123,19 @@ jobs:
           $lib=@(Get-ChildItem experimental/raw_capture/bin -Filter '*.dll')
           if ($lib.Count -ne 1) { throw 'Expected exactly one DLL' }
           python tools/raw_native_fixture.py --godot "$env:HB_GODOT" --out "$env:RUNNER_TEMP/raw-fixture" --renderer forward_plus --library "$($lib[0].FullName)"
-          if ($LASTEXITCODE -ne 0) { throw 'Native comparison failed; do not promote binary' }
+          if ($LASTEXITCODE -ne 0) {
+            $control="$env:RUNNER_TEMP/raw-fixture/png/native-1.log"
+            $rawLog="$env:RUNNER_TEMP/raw-fixture/raw/native-1.log"
+            # Only classify a failure of the PNG control itself as unavailable
+            # hardware. Never classify a raw writer failure as a skipped test.
+            if ((Test-Path $control) -and !(Test-Path $rawLog) -and (Select-String -Path $control -SimpleMatch 'Required Vulkan instance extension VK_KHR_surface not found.')) {
+              @{state='blocked-hosted-vulkan';forward_plus_approved=$false;production_approved=$false;reason='PNG control cannot initialize Vulkan surface'} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/raw-fixture/forward-plus-status.json"
+              Write-Output '::warning::Windows Forward+ unavailable on hosted runner; comparison NOT passed. Anubis RTX verification required.'
+              exit 0
+            }
+            throw 'Native comparison failed; do not promote binary'
+          }
+          @{state='pixel-equivalence-passed';production_approved=$false} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/raw-fixture/forward-plus-status.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

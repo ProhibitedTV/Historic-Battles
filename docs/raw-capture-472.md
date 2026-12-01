@@ -7,3 +7,5 @@ Linux Forward+ and Windows Compatibility exact comparison passed. Windows hosted
 ## Commissioned Windows delivery
 
 Exact successful Windows Compatibility artifact: https://github.com/ProhibitedTV/Historic-Battles/actions/runs/46708448239/artifacts/15520306672 . Extract separately; the local after-preview runner compares delivery.json against windows-delivery-commission.json and validates the DLL, engine and GL receipt hashes. This particular binary is not approved for Forward+ or production. Hosted Windows Forward+ fails the PNG control with VK_KHR_surface unavailable. Do not replace PNG capture or use a newer artifact silently.
+
+The hosted Windows job now distinguishes an unavailable Vulkan PNG control from an extension failure. A blocked control produces an explicit blocked-hosted-vulkan receipt, never a pixel-equivalence or production approval. Every other failure remains fatal. Exact commissioned artifact ZIP independently downloaded and checked against GitHub artifact digest 482e8b56b089a0bbf33509b4f9c5e73f6aff552886c66dff6e93a3fd6379ea45; DLL and GL receipt match pinned SHA-256. No new binary substituted.
