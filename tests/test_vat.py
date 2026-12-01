@@ -39,6 +39,31 @@ class VATTests(unittest.TestCase):
             with self.assertRaises(ValueError):vat.attach_maps(root/"vat",root/"color.png",root/"roughness.png")
             (root/"vat"/"atlas-albedo.png").write_bytes(b"changed")
             with self.assertRaises(ValueError):vat.verify(root/"vat")
+    def test_exact_compaction_preserves_all_samples_and_seams(self):
+        # A pair of triangles shares corners 0/3 and 2/4; vertex 4 has a UV seam.
+        p=[[0,0,0],[1,0,0],[0,1,0],[0,0,0],[0,1,0],[-1,0,0]]
+        n=[[0,0,1]]*6
+        peak=[x[:] for x in p];peak[1][2]=.2
+        d={"vertices":p,"normals":n,"uvs":[[0,0],[1,0],[0,1],[0,0],[.5,1],[1,1]],"indices":list(range(6)),"fps":30,"frames":[{"positions":x,"normals":n} for x in (p,peak,p)]}
+        compact,r=vat.compact_samples(d,[0,1,2,0,2,3])
+        self.assertEqual(r,{"source_vertices":6,"unique_vertices":5,"triangles":2,"exact_reconstruction":True,"removed_vertices":1})
+        self.assertEqual(compact["indices"],[0,1,2,0,3,4])
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            a=vat.bake(d,root/"original");b=vat.bake(compact,root/"compact")
+            self.assertEqual(a["triangles"],b["triangles"])
+            self.assertEqual(a["texture_bytes"]-b["texture_bytes"],64)
+        # An otherwise identical corner with different motion is not merged.
+        peak[3][2]=.1
+        _,r=vat.compact_samples(d,[0,1,2,0,2,3])
+        self.assertEqual(r["unique_vertices"],6)
+    def test_compaction_never_welds_source_groups(self):
+        d=sample()
+        d["vertices"]+=d["vertices"];d["normals"]+=d["normals"];d["indices"]+= [3,4,5]
+        for frame in d["frames"]:
+            frame["positions"]=frame["positions"]*2;frame["normals"]=frame["normals"]*2
+        _,r=vat.compact_samples(d,list(range(6)))
+        self.assertEqual(r["removed_vertices"],0)
     def test_invalid_loop(self):
         d=sample();d["frames"].pop()
         with tempfile.TemporaryDirectory() as tmp:

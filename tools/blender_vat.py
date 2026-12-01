@@ -74,14 +74,16 @@ def export_parts(objects,out,start,end,fps,max_triangles,reduce=False):
         if current[0]!=topology or current[3]!=uvs or current[4]!=colors:raise ValueError("Topology, material or UV changed during sampling")
         frames.append({"positions":current[1],"normals":current[2]})
     data={"vertices":positions,"normals":normals,"uvs":uvs,"colors":colors,"indices":list(range(len(positions))),"fps":fps,"frames":frames}
-    report=vat.bake(data,out)
+    compact,compaction=vat.compact_samples(data,topology)
+    report=vat.bake(compact,out)
+    if report["triangles"]!=compaction["triangles"]:raise ValueError("Compaction changed triangle count")
     midpoint=frames[len(frames)//2]["positions"]
     moved=sum(math.dist(a,b)>.001 for a,b in zip(positions,midpoint))
     parts=[]
     for index,obj in enumerate(objects):
         corners=[i for i,row in enumerate(topology) if row[0]==index]
         parts.append({"object":obj.name,"triangles":len(corners)//3,"moved_corners":sum(math.dist(positions[i],midpoint[i])>.001 for i in corners)})
-    receipt={"status":"technical-sampled-asset","object":objects[0].name,"parts":parts,"blender":bpy.app.version_string,"clip_frames":[start,end],"fps":fps,"triangles":report["triangles"],"corner_vertices":report["width"],"texture_bytes":report["texture_bytes"],"midpoint_moved_corners":moved,"uvs_preserved":True,"corner_normals_preserved":True,"material_scope":"linear diffuse color only; no PBR texture bake","vat_sha256":studio.digest(out/"vat.json"),"publication_approved":False}
+    receipt={"status":"technical-sampled-asset","object":objects[0].name,"parts":parts,"blender":bpy.app.version_string,"clip_frames":[start,end],"fps":fps,"triangles":report["triangles"],"corner_vertices":len(positions),"unique_vertices":report["width"],"compaction":compaction,"texture_bytes":report["texture_bytes"],"midpoint_moved_corners":moved,"uvs_preserved":True,"corner_normals_preserved":True,"material_scope":"linear diffuse color only; no PBR texture bake","vat_sha256":studio.digest(out/"vat.json"),"publication_approved":False}
     produce.write_json(out/"blender-sampling.json",receipt);return receipt
 
 def export(obj,out,start,end,fps,max_triangles,reduce=False):

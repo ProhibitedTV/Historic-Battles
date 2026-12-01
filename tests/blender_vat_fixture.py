@@ -25,4 +25,6 @@ for frame,angle in ((1,0),(16,.4),(31,0)):
 receipt=blender_vat.export(obj,out,1,31,30,1200)
 assert receipt["triangles"]==4 and receipt["midpoint_moved_corners"]>=6
 assert vat.verify(out)["height"]==30
+assert receipt["compaction"]["exact_reconstruction"] and receipt["compaction"]["removed_vertices"]>0
+assert receipt["unique_vertices"]<receipt["corner_vertices"]
 print("NATIVE_BLENDER_VAT_FIXTURE",json.dumps(receipt),flush=True)

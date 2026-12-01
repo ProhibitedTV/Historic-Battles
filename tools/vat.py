@@ -9,6 +9,39 @@ def vec(v):
     if len(v)!=3 or any(type(x) not in (float,int) or not math.isfinite(x) or abs(x)>100 for x in v):
         raise ValueError("Invalid model-local vector")
     return tuple(v)
+def compact_samples(data,groups=None):
+    """Exact corner stream deduplication. Never weld distinct source groups or seams.
+    All sampled positions and normals, UVs and colors must compare equal.
+    No quantization, triangle deletion or animation resampling.
+    """
+    width=len(data["vertices"]);frames=data["frames"]
+    if not width or not frames:raise ValueError("Empty sample stream")
+    if groups is not None and len(groups)!=width:raise ValueError("Source group count mismatch")
+    attributes=[k for k in ("vertices","normals","uvs","colors") if k in data]
+    if any(len(data[k])!=width for k in attributes) or any(len(frame[k])!=width for frame in frames for k in ("positions","normals")):raise ValueError("Changing topology")
+    lookup={};representatives=[];remap=[]
+    for i in range(width):
+        # Keep exact tuple equality even when dictionary hashes collide.
+        key=(groups[i] if groups is not None else None,
+             tuple(tuple(data[k][i]) for k in attributes),
+             tuple((tuple(frame["positions"][i]),tuple(frame["normals"][i])) for frame in frames))
+        if key not in lookup:
+            lookup[key]=len(representatives);representatives.append(i)
+        remap.append(lookup[key])
+    if any(type(i) is not int or not 0<=i<width for i in data["indices"]):raise ValueError("Invalid topology")
+    indices=[remap[i] for i in data["indices"]]
+    if len(indices)%3 or any(len(set(indices[i:i+3]))!=3 for i in range(0,len(indices),3)):raise ValueError("Degenerate compacted triangle")
+    result={**data,"indices":indices}
+    for k in attributes:result[k]=[data[k][i] for i in representatives]
+    result["frames"]=[{k:[frame[k][i] for i in representatives] for k in ("positions","normals")} for frame in frames]
+    # Reconstruct every original corner at every sample as a correctness witness.
+    for k in attributes:
+        if any(result[k][remap[i]]!=data[k][i] for i in range(width)):raise ValueError("Compacted attribute mismatch")
+    for source,target in zip(frames,result["frames"]):
+        for k in ("positions","normals"):
+            if any(target[k][remap[i]]!=source[k][i] for i in range(width)):raise ValueError("Compacted animation mismatch")
+    return result,{"source_vertices":width,"unique_vertices":len(representatives),"triangles":len(indices)//3,"exact_reconstruction":True,"removed_vertices":width-len(representatives)}
+
 def bake(data,out):
     base=[vec(v) for v in data["vertices"]]
     normals=[vec(v) for v in data["normals"]]
