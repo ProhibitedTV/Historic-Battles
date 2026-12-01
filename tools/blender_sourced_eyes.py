@@ -5,7 +5,7 @@ import math,json,hashlib
 from pathlib import Path
 import bpy
 from mathutils import Vector
-def build(source,arm,ground,height):
+def build(source,arm,ground,height,base_vertices):
     receipt=json.loads((source/"eyes.json").read_text())
     if receipt["license"]!="CC0-1.0" or any(hashlib.sha256((source/n).read_bytes()).hexdigest()!=h for n,h in receipt["files"].items()):raise ValueError("Eye source mismatch")
     points=[];uvs=[];faces=[]
@@ -16,7 +16,26 @@ def build(source,arm,ground,height):
             x,y,z=map(float,row[1:4]);points.append(Vector((x*.1,-z*.1,y*.1-ground)))
         elif row[0]=="vt":uvs.append(tuple(map(float,row[1:3])))
         elif row[0]=="f":faces.append([tuple(int(n)-1 for n in x.split("/")[:2]) for x in row[1:]])
-    if not points or not faces or any(p.z<height*.87 or p.z>height for p in points):raise ValueError("Eye source outside head")
+    # Use the pinned proxy correspondence, not the OBJ's standalone coordinates.
+    scales=[None]*3;refs=[];reading=False
+    for line in (source/"high-poly.mhclo").read_text().splitlines():
+        row=line.split()
+        if not row or row[0].startswith("#"):continue
+        if row[0] in ("x_scale","y_scale","z_scale"):
+            axis="xyz".index(row[0][0]);a,b=int(row[1]),int(row[2]);scales[axis]=abs(base_vertices[a][axis]-base_vertices[b][axis])/float(row[3])
+        elif row[0]=="verts":reading=True
+        elif reading:
+            if len(row)!=9:raise ValueError("Unexpected proxy correspondence")
+            indices=list(map(int,row[:3]));weights=list(map(float,row[3:6]));offset=list(map(float,row[6:]))
+            if abs(sum(weights)-1)>.0001:raise ValueError("Invalid eye proxy weights")
+            refs.append((indices,weights,offset))
+    if any(v is None or not .2<=v<=3 for v in scales) or len(refs)!=len(points):raise ValueError("Incomplete eye proxy mapping")
+    mapped=[]
+    for indices,weights,offset in refs:
+        v=sum((base_vertices[i]*w for i,w in zip(indices,weights)),Vector())+Vector(tuple(s*d for s,d in zip(scales,offset)))
+        mapped.append(Vector((v.x*.1,-v.z*.1,v.y*.1-ground)))
+    points=mapped
+    if not faces or any(p.z<height*.87 or p.z>height for p in points):raise ValueError("Mapped eye source outside head: "+str((min(p.z for p in points),max(p.z for p in points),height)))
     mesh=bpy.data.meshes.new("SourceHighPolyEyes");mesh.from_pydata(points,[],[[v for v,_ in f] for f in faces]);mesh.update()
     if mesh.validate():raise ValueError("Eye topology invalid")
     obj=bpy.data.objects.new("SourceHighPolyEyes",mesh);bpy.context.collection.objects.link(obj)

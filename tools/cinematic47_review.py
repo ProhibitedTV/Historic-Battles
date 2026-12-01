@@ -11,3 +11,15 @@ def verify(folder,frames,width,height,portrait):
     result={"status":"native-cinematic47-candidate","lighting":l,"visual_approved":False,"publication_approved":False,"video_sha256":r["video_sha256"]}
     produce.write_json(folder/"lighting-review.json",result)
     return result
+
+def compare(baseline,candidate):
+    """Matched input and duration comparison; never auto-select on luminance."""
+    b=studio.read(baseline/"acceptance.json");c=studio.read(candidate/"acceptance.json")
+    keys=("source_sha256","bounds","resolution","frames","view_preset","character_candidate","forest_candidate","material_candidate","context_terrain")
+    if any(b.get(k)!=c.get(k) for k in keys):raise ValueError("Lighting comparison inputs differ")
+    if b.get("cinematic47") is not None or not c.get("cinematic47"):raise ValueError("Expected baseline and experimental lighting")
+    for r,folder in ((b,baseline),(c,candidate)):
+        if studio.digest(folder/"survey-study.mp4")!=r["video_sha256"]:raise ValueError("Comparison clip changed")
+    receipt={"status":"matched-input-lighting-comparison","baseline_video_sha256":b["video_sha256"],"candidate_video_sha256":c["video_sha256"],"frames":c["frames"],"resolution":c["resolution"],"baseline_first":b["first"],"baseline_last":b["last"],"candidate_first":c["first"],"candidate_last":c["last"],"baseline_audit":b["frame_audit"],"candidate_audit":c["frame_audit"],"visual_approved":False,"note":"Matched source, character, camera preset and editorial duration. Physical focal length, exposure and temporal warmup differ by design."}
+    produce.write_json(candidate/"matched-comparison.json",receipt)
+    return receipt

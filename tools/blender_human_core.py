@@ -203,7 +203,7 @@ def main():
     if a.eyes:
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         import blender_sourced_eyes
-        eye_obj,eye_witness=blender_sourced_eyes.build(a.eyes,arm,ground,height)
+        eye_obj,eye_witness=blender_sourced_eyes.build(a.eyes,arm,ground,height,verts)
         print("NATIVE_SOURCED_EYES",json.dumps(eye_witness),flush=True)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     if a.out.exists():raise ValueError("Preserve existing candidate")
