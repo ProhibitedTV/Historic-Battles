@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "doi": "10.11588/data/CSYOYU",
+  "citation": "Rost, Achim and Wilbers-Rost, Susanne, supplementary figures to Das Kampfareal von Kalkriese. Fallstudie einer antiken Konfliktlandschaft, Bericht RGK 99 (2018), published 2021",
+  "access": "user-supplied university download, 2026-12-02",
+  "archive": {
+    "filename": "dataverse_files.zip",
+    "sha256": "53211b795ca557e99e221b25d844f2bb071bd0163eeebab245d04df8df71b1b2"
+  },
+  "files": [
+    {
+      "filename": "Wilbers-Rost_04_Internet.pdf",
+      "sha256": "01512ab89b2232f4859c52abc452d2664a81bfd16f3a30778bf77a72fde806c7",
+      "bytes": 445596,
+      "figure": 4,
+      "scope": "Venne V110 settlement features; regional comparator, not event chronology"
+    },
+    {
+      "filename": "Wilbers-Rost_24_Internet.pdf",
+      "sha256": "9dc44304853b7b5973a9daafde23fe0f3944f17e38da915529d847b7d722bd37",
+      "bytes": 649993,
+      "figure": 24,
+      "scope": "Kalkriese K105/126 excavation overview, building interpretation and feature classes"
+    },
+    {
+      "filename": "Wilbers-Rost_41_Internet.pdf",
+      "sha256": "cc0ddc12b60de61fd616fdca1f04d4a1ac3ad407c43548336f12cd1765e65f3c",
+      "bytes": 483169,
+      "figure": 41,
+      "scope": "Selected coin, brooch and gaming-piece find distribution; not event positions"
+    },
+    {
+      "filename": "Wilbers-Rost_52_Internet.pdf",
+      "sha256": "4120d28fa2a84375a3fd06cedb85fcc1459320871080d2064379256f6bc2c74d",
+      "bytes": 753365,
+      "figure": 52,
+      "scope": "Regional substrate and survey context; modern roads and canal must not be reconstructed as ancient features"
+    }
+  ],
+  "rights": "Source reuse terms not independently confirmed. Original PDFs retained by operator; do not redistribute in repository or film pending rights review.",
+  "event_placement_approved": false,
+  "publication_approved": false
+}

@@ -1,7 +1,8 @@
 """Post-preview editorial production. Never reruns the frozen film or audio generators."""
 import argparse,json,os,shutil,subprocess,sys
 from pathlib import Path
-import archaeology_night as art,editorial_survey_night as survey
+import editorial_survey_night as survey
+import structure_evidence
 import editorial_clock,editorial_assembly as ea,film_pipeline as fp,production_dispatch as dispatch
 import gpu_ownership,produce,studio
 import character_art_lane, wildlife_intake
@@ -58,7 +59,8 @@ def run(a):
     if getattr(a,'wildlife_inbox',None):
         survey.separate([a.wildlife_inbox.resolve(),out,scratch,frozen,audio,inputs,forest])
         wildlife=wildlife_intake.plan(a.wildlife_inbox.resolve())
-    plan={"prior_picture":previous,"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
+    structure_policy=structure_evidence.load(studio.episode_folder(survey.EPISODE))
+    plan={"structure_policy_sha256":structure_policy["sha256"],"prior_picture":previous,"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
           "audio_receipt_sha256":studio.digest(audio/"audio-night-complete.json"),
           "audio_clock_compatibility":editorial_clock.verify_sealed_audio_clock(studio.read(audio/"editorial/film-clock.json"),clock),
           "voice_sha256":voice_sha,"source_pins":pins,"config":c,"character":character,
@@ -66,7 +68,7 @@ def run(a):
           "editorial_sha256":ea.plan_key(clock),"publication_approved":False}
     print(json.dumps({**plan,"out":str(out),"scratch":str(scratch),
         "survey_scratch_required":max(survey.scratch_required(r["frames"]) for r in survey.orders(clock)),
-        "lanes":(["full-duration-survey-and-assembly"] if daytime else ["full-duration-survey-and-assembly","archaeology-recovery"])+(["tailored-character-art"] if character else [])+(["wildlife-source-intake"] if wildlife and wildlife["assets"] else [])},indent=2),flush=True)
+        "lanes":["full-duration-survey-and-assembly"]+(["tailored-character-art"] if character else [])+(["wildlife-source-intake"] if wildlife and wildlife["assets"] else [])},indent=2),flush=True)
     if not a.launch:return
     dispatch.require_start(editorial_daytime_approved=daytime)
     if not a.idle_confirmed:raise ValueError("Confirm all other GPU work exited")
@@ -105,10 +107,6 @@ def run(a):
             except Exception as exc:
                 mark(name,"failed",error=str(exc))
                 print(name,"FAILED",str(exc),flush=True)
-        def archaeology():
-            target=art.main(argparse.Namespace(config=derived,out=out,revision=revision,launch=True,idle_confirmed=True))
-            if not target:raise ValueError("No completed archaeology attempt")
-            return {"receipt":str(target/"complete.json"),"receipt_sha256":studio.digest(target/"complete.json")}
         def editorial():
             local=scratch/("editorial-"+revision[:12]);local.mkdir(exist_ok=True)
             target=out/"editorial"
@@ -121,7 +119,7 @@ def run(a):
             return {"candidate_frames":result["candidate_frames"],"missing_frames":result["missing_frames"],
                     "report_sha256":studio.digest(target/"editorial-report.json")}
         attempt("full-duration-survey-and-assembly",editorial)
-        if not daytime:attempt("archaeology-recovery",archaeology)
+        # Unsupported domestic construction is held, not commissioned.
         if character:
             local=scratch/("character-"+revision[:12]);local.mkdir(exist_ok=True)
             attempt("tailored-character-art",lambda:character_art_lane.run(c,a.human.resolve(),a.eyes.resolve(),a.blender,out/"character",local,revision,character))

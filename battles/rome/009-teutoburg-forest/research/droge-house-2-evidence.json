@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "source": "https://www.academia.edu/144772372/Das_Kampfareal_von_Kalkriese_Fallstudie_einer_antiken_Konfliktlandschaft",
+  "locator": "Rost and Wilbers-Rost, Bericht RGK 99 (2018), pp. 436–441, figs. 27–30; p. 470 chronology discussion",
+  "plan_dataset": "https://doi.org/10.11588/data/CSYOYU",
+  "candidate": "K126-house-2",
+  "status": "evidence-only-footprint-study",
+  "observed": [
+    {
+      "id": "length",
+      "value_m": 13,
+      "qualifier": "minimum surviving inferred plan length"
+    },
+    {
+      "id": "width",
+      "value_m": 6,
+      "qualifier": "approximate inferred plan width"
+    },
+    {
+      "id": "corridor",
+      "value_m": 1.6,
+      "qualifier": "approximate width inferred from post settings"
+    },
+    {
+      "id": "entrance",
+      "value_m": 1.3,
+      "qualifier": "approximate clear width inferred from paired posts"
+    },
+    {
+      "id": "cellar-pit",
+      "dimensions_m": [
+        1,
+        1.7,
+        0.5
+      ],
+      "qualifier": "approximate recorded surviving dimensions; not original depth"
+    },
+    {
+      "id": "hearth",
+      "dimensions_m": [
+        0.7,
+        0.4,
+        0.2
+      ],
+      "qualifier": "approximate recorded clay deposit dimensions; surviving thickness"
+    }
+  ],
+  "unknown": [
+    "complete footprint and original ends",
+    "precise post assignments and construction phases",
+    "roof profile and height",
+    "wall elevation and materials at this specific house",
+    "presence or occupancy during AD 9 event"
+  ],
+  "interpretation": "Excavators consider an existing settlement during the conflict plausible, but occupation at the time is not established. The surviving plan is disturbed and multi-phase. No event placement or full building model is commissioned yet.",
+  "next": [
+    "Review figure 27–30 individual post assignments against figure 24 overview",
+    "Resolve source reuse rights before reproducing original drawing",
+    "Separate archaeological observations from hypothesized construction",
+    "Review chronology and competing interpretations before any illustrative reconstruction"
+  ],
+  "event_placement": false,
+  "publication_approved": false,
+  "plan_access": "verified user-supplied supplementary figure 24",
+  "interpreted_plan_measurement": {
+    "figure": 24,
+    "method": "vector highlighted building area, minimum rotated bounding rectangle calibrated from the 10 m printed scale bar",
+    "scale_m_per_pdf_point": 0.14377524762651606,
+    "approximate_length_m": 14.4,
+    "approximate_width_m": 6.6,
+    "highlighted_area_m2": 85.6,
+    "classification": "published interpreted footprint envelope; not exact original wall dimensions or chronological proof"
+  }
+}
