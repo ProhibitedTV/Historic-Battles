@@ -1,0 +1,30 @@
+# Teutoburg credit supplement
+
+## Northern European Iron Age textiles and Roman domestic comparanda (2026-12-02)
+
+Project-authored material maps and matched native render candidates only. No museum photography embedded, no specific tribal costume or historical dye RGB asserted. See [northern material culture evidence](../research/northern-material-culture.json). Research sources:
+
+- [Battle of the Teutoburg Forest, bibliography](https://en.wikipedia.org/wiki/Battle_of_the_Teutoburg_Forest#Sources) — discovery-only; Index; not evidence for appearance or participation.
+- [National Museum of Denmark, The Huldremose woman's clothes](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-woman-from-huldremose/the-huldremose-womans-clothes/) — museum-comparator; Earlier northern European wool and skin garments, red and blue dye evidence; not a Cheruscan costume.
+- [National Museum of Denmark, What did they wear?](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/what-did-they-wear/) — museum-comparator; Museum places Huldremose woman in last two centuries BCE.
+- [National Museum of Denmark, Fur cape made of sheepskin](https://en.natmus.dk/historical-knowledge/historical-themes/the-fur-trail/fur-in-prehistory/fur-cape-made-of-sheepskin/) — museum-comparator; Composite skins and repair; no inference of uniform fur costumes.
+- [University of Copenhagen Centre for Textile Research, Lønne Hede project](https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/loennehede/) — institutional-comparator; West Jutland burials AD 1–150; regional and funerary limitations.
+- [Demant et al., Lønne Hede – an Early Roman Iron Age burial site with well-preserved textiles](https://researchprofiles.ku.dk/en/publications/l%C3%B8nne-hede-an-early-roman-iron-age-burial-site-with-well-preserve/) — scholarly-comparator; 2021 publication, Bericht der Römisch-Germanischen Kommission 99 (2018). Bibliographic record verified; full measurements not extracted.
+- [University of Copenhagen Centre for Textile Research, Hammerum](https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/hammerum/) — later-comparator; AD 200–400; technology reference only, no AD 9 costume transfer.
+- [University of Copenhagen Centre for Textile Research, Textiles for War](https://ctr.hum.ku.dk/research-programmes-and-projects/previous-programmes-and-projects/danish_textiles_costume/textiles_in_war/) — later-comparator; Third–fourth century deposits; not event or outfit evidence.
+- [Tacitus, Germania 17, Latin and English](https://adfonteslibrary.org/work-tacitus-germania) — later-literary-comparator; Roman ethnography written decades after event; cloak descriptions are not a census or exact tribal dress.
+- [LWL-Römermuseum Haltern, permanent exhibition](https://www.lwl-roemermuseum-haltern.de/en/exhibitions-projects-research/permanent-exhibition/) — regional-roman-comparator; Roman everyday objects including terra sigillata; fort material not proof of specific objects at battle.
+- [LWL EDU Westfalen, Keramikteller](https://eduwestfalen.lwl.org/lernressource/keramikteller/) — regional-roman-comparator; Pottery and tableware; object dimensions and specific provenance must be reviewed before replicating.
+- [Härtling et al., Germanic Rampart or Roman Encampment? New Geoarchaeological Evidence at Kalkriese](https://doi.org/10.1002/gea.22031) — local-research; Settlement and agricultural context in the region; not exact ancient vegetation or field positions.
+
+### Expanded regional references
+
+- [NIhK, Feddersen Wierde excavation and bibliography](https://nihk.de/en/research/completed-projects/feddersen-wierde) — regional-excavation-summary; Settlement began in first century BCE; organic preservation, wooden construction, wool/leather, bone/antler, ceramic and Roman-origin objects; coastal setting and multiple horizons constrain transfer.
+- [NIhK, Archaeological Textiles from the Salt Marshes](https://nihk.de/en/research/current-projects/feddersen-wierde-textiles-research) — regional-archaeological-comparator; Photo caption explicitly identifies rare first-century CE basket weave; exact weave count, color, dimensions, accession and fibre details not verified. Wool and textile production described from beginning of first millennium CE.
+- [National Museum of Denmark, Pair of shoes made of cowhide](https://en.natmus.dk/historical-knowledge/historical-themes/the-fur-trail/fur-in-prehistory/pair-of-shoes-made-of-cowhide/) — earlier-regional-comparator; Rønbjerg, East Jutland, 355–47 BCE; simple folded hide footwear, seams and skin straps documented. No claim of Cheruscan footwear, exact fit or universal use.
+- [University of Göttingen, Siedlung Groß Meckelsen](https://ifbg.wiwi.uni-goettingen.de/de/408334.html) — regional-research-lead; Roman Iron Age and Migration Period settlement; interdisciplinary study in Elbe-Weser triangle; phase-specific plans not examined.
+- [Assel, Ldkr. Stade, als Kontaktzone am Verkehrsweg Elbe](https://doi.org/10.1515/pz-2026-2007) — scholarly-regional-lead; Site 55 surface material indicates occupation from first century BCE to fifth century CE; no object-level chronology extracted.
+- [University of Münster, Projekt Heek-Nienborg](https://www.uni-muenster.de/UrFruehGeschichte/forschen/heeknienborg.shtml) — regional-research-lead; Younger pre-Roman Iron Age settlement pottery chronology, Roman-period stray sherds; no phase-specific vessel drawing examined.
+- [French Ministry of Culture, Paris antique: Discoveries, Jewelry](https://archeologie.culture.gouv.fr/paris/en/discoveries) — augustan-roman-comparator; Augustan Aucissa-type garment fasteners, cast copper alloy and ridged arch documented; Paris context, not confirmed Kalkriese or Germanic tribal form.
+
+The rare basket-weave candidate is original illustrative material artwork, not a measured reconstruction or a specific tribal garment.
