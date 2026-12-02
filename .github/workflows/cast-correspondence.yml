@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/blender_cast_correspondence.py'
       - 'tools/blender_relaxed_posture.py'
+      - 'tools/blender_cloth_settle.py'
       - '.github/workflows/cast-correspondence.yml'
   workflow_dispatch:
 permissions:
@@ -55,3 +56,28 @@ jobs:
         with:
           name: native-relaxed-posture-review
           path: ${{ runner.temp }}/posture/
+  cloth-settle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - uses: actions/download-artifact@v4
+        with:
+          name: northern-textile-review
+          run-id: 46942046925
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/textiles
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Gravity settle and replay exact motion with native cloth physics
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_settle.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cloth-settle-review
+          path: ${{ runner.temp }}/cloth-physics/
