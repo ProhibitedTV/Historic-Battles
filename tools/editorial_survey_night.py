@@ -116,6 +116,7 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,
     if shutil.disk_usage(out).free<15*GIB:raise ValueError("Insufficient archive headroom")
     # Preserve original measured source, mandatory finishing and native PNG capture.
     # Camera duration is the editorial shot itself, never looped or padded.
+    print("RENDER",row["shot"],row["frames"],"frames",flush=True)
     survey.main(inputs/"survey/raw",local,c["godot"],inputs/"sourced/forest-ground",forest,
                 row["frames"],1920,1080,row["view"],True,paced=True,historical_weather=row["weather"])
     clip=local/"survey-study.mp4"
@@ -179,20 +180,12 @@ def main(a):
             if any(out.iterdir()):raise ValueError("Unsealed campaign output")
             produce.write_json(planpath,plan)
         manifest={"schema":1,"editorial_sha256":ea.plan_key(clock),"clips":{}}
-        graphics=out/"graphics"
-        if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
-        gm=studio.read(graphics/"media.json")
-        ea.schedule(clock,gm,graphics)
-        for ident,entry in gm["clips"].items():
-            if ident not in historical_graphics.PAGES:raise ValueError("Unexpected graphics")
-            manifest["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
         # Retain a complete 26-slot manifest even if a subsequent native shot fails.
         voice_copy=out/"narration.wav"
         if not voice_copy.exists():
             tmp=out/"narration.tmp";copy_verified(voice,tmp);tmp.replace(voice_copy)
         if studio.digest(voice_copy)!=voice_sha:raise ValueError("Changed staged narration")
         manifest["narration"]={"path":"narration.wav","sha256":voice_sha}
-        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
         def publish():
             report=ea.schedule(clock,manifest,out)
             produce.write_json(out/"media.json",manifest)
@@ -213,7 +206,26 @@ def main(a):
             except Exception as exc:
                 failures[row["shot"]]=str(exc)
                 print("Independent shot failed",row["shot"],str(exc),flush=True)
+        # Render picture first: expensive audio/graphics work cannot block the GPU queue.
+        graphics=out/"graphics"
+        if not graphics.exists():
+            previous=out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"
+            if previous.is_dir() and previous.resolve()!=graphics.resolve():
+                ea.schedule(clock,studio.read(previous/"media.json"),previous)
+                with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
+                    staged=Path(td)/"graphics"
+                    survey.copy_tree_bytes(previous,staged)
+                    ea.schedule(clock,studio.read(staged/"media.json"),staged)
+                    staged.rename(graphics)
+                print("REUSED VERIFIED EDITORIAL GRAPHICS",flush=True)
+            else:historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
+        gm=studio.read(graphics/"media.json")
+        ea.schedule(clock,gm,graphics)
+        for ident,entry in gm["clips"].items():
+            if ident not in historical_graphics.PAGES:raise ValueError("Unexpected graphics")
+            manifest["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
         report=publish()
+        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
         audio_error=None
         try:manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
         except Exception as exc:
