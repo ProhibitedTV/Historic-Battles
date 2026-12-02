@@ -20,7 +20,14 @@ def verify(images,cache,actor):
     first,last=m["actor_start_seconds"],m["actor_end_seconds"]
     if not all(math.isfinite(x) for x in (first,last)) or abs(last-first-144/30)>1e-6:
         raise ValueError("Invalid source interval")
+    presentation=r.get("presentation",{})
+    if presentation.get("eye_alpha_scissor")!=.5 or presentation.get("eye_atlas_alpha_pixels",0)<10000 or presentation.get("eye_atlas_opaque_pixels",0)<1000000 or presentation.get("hair_surfaces")!=4 or presentation.get("brow_surfaces")!=1:
+        raise ValueError("Native eye and hair material witness missing")
     rows=r["frames"]
+    for row in rows:
+        bounds=row.get("cloth_joint_bounds",[])
+        if len(bounds)!=4 or not all(math.isfinite(x) and .02<=x<=.98 for x in bounds) or not bounds[0]<bounds[2] or not bounds[1]<bounds[3]:
+            raise ValueError("Invalid native cloth and joint camera coverage")
     expected=[f"frame-{i:04d}.png" for i in range(145)]
     if [x["frame"] for x in rows]!=list(range(145)) or sorted(x.name for x in images.glob("frame-*.png"))!=expected:
         raise ValueError("Incomplete or reordered native frames")
