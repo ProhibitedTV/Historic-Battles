@@ -11,11 +11,13 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import blender_human_core as core
 
-def build(body,arm,material,height,ease,draped=False,tailored=False):
+def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fraction=None,upper_reduction=0.,panel_cap=.312):
+    if armhole_fraction is not None and not .45<=armhole_fraction<=.70:raise ValueError('Invalid armhole pattern')
+    if not 0<=upper_reduction<=.065 or not .27<=panel_cap<=.312:raise ValueError('Invalid independent pattern dimensions')
     # Physical proportions commissioned from the measured 1.666m source body.
     # Panel coordinates are a reconstruction hypothesis, not an excavated pattern.
     nx,nz=(64,72) if draped else (32,36)
-    arm_start=round(nz*25/36)
+    arm_start=round(nz*(25/36 if armhole_fraction is None else armhole_fraction))
     def panel_width(t):
         base=.255+.025*(1-t)+ease
         if draped:
@@ -33,7 +35,8 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
             # Decouple lower-panel fullness from upper fit allowance.
             # Smooth cap avoids a crease where the hem meets the waist;
             # never clip the evaluated mesh or bypass the final fit gates.
-            cap=.312
+            base-=upper_reduction*upper*upper*(3-2*upper)
+            cap=panel_cap
             base=.5*(base+cap-math.sqrt((base-cap)**2+.003**2))
         return base*scale
     scale=height/1.66589
@@ -176,9 +179,9 @@ def measure(body,obj,height):
     collar=blender_garment_fit.inspect(bm,cm,height)
     return {"body_intersections":pairs,"self_intersections":len(self_pairs),"neckline":collar,"contact_regions":regions}
 
-def pose_rows(body,obj,height):
+def pose_rows(body,obj,height,frames=(1,16,31,46,61)):
     rows={}
-    for frame in (1,16,31,46,61):
+    for frame in frames:
         bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
         rows[str(frame)]=measure(body,obj,height)
     return rows
@@ -186,7 +189,7 @@ def pose_rows(body,obj,height):
 def valid_fit(rows):
     return all(r["body_intersections"]==0 and r["self_intersections"]==0 and r["neckline"]["intersection_pairs"]==0 and r["neckline"]["inward_samples"]==0 and r["neckline"]["minimum_signed_offset_m"]>=.009 for r in rows.values())
 
-def fit_panel(body,obj,arm,height,original):
+def fit_panel(body,obj,arm,height,original,frames=(1,16,31,46,61)):
     """Localized clearance correction of authored panel vertices, not copied body topology.
     Accumulate evaluated pose contact vectors back in panel rest space. Keep sewn
     topology, UVs and weights fixed. Recheck exact BVHs after each bounded trial.
@@ -196,11 +199,11 @@ def fit_panel(body,obj,arm,height,original):
         a,b=edge.vertices;adj[a].add(b);adj[b].add(a)
     history=[]
     for iteration in range(12):
-        rows=pose_rows(body,obj,height)
+        rows=pose_rows(body,obj,height,frames)
         history.append({"iteration":iteration,"poses":rows,"maximum_displacement_m":max((v.co-p).length for v,p in zip(obj.data.vertices,original))})
         if valid_fit(rows):return rows,history
         corrections={}
-        for frame in (1,16,31,46,61):
+        for frame in frames:
             bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
             _,_,cv,ct,bt,st=evaluated_surfaces(body,obj)
             hits=bt.overlap(st)
@@ -235,7 +238,7 @@ def fit_panel(body,obj,arm,height,original):
             if diff.length>.045:proposed=original[i]+diff.normalized()*.045
             obj.data.vertices[i].co=proposed
         obj.data.update();obj.update_tag();bpy.context.view_layer.update()
-    return pose_rows(body,obj,height),history
+    return pose_rows(body,obj,height,frames),history
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--source",type=Path,required=True);p.add_argument("--eyes",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--draped",action="store_true");p.add_argument("--tailored",action="store_true");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])

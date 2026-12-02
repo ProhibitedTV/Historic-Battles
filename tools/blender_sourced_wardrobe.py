@@ -39,11 +39,14 @@ bsdf.inputs["Base Color"].default_value=(.28,.19,.12,1)
 bsdf.inputs["Roughness"].default_value=.88
 bsdf.inputs["Sheen Weight"].default_value=.22
 trials=[];chosen=None;garment=None
-for ease in (.045,.055,.065,.075,.085,.095):
+POSES=(1,16,31,46,61,76,91,106,121)
+# Previous actual trial: at 75 mm the neck cleared, while all remaining
+# body contacts were lateral. Separate chest depth allowance from pattern width.
+for ease,opening,reduction,cap in ((.075,.58,.035,.293),(.075,.52,.045,.288),(.080,.48,.050,.286),(.085,.52,.055,.282),(.085,.46,.060,.280),(.090,.45,.065,.278)):
     scene.frame_set(1);bpy.context.view_layer.update()
-    garment,pattern=panel.build(body,arm,material,height,ease,True,True)
+    garment,pattern=panel.build(body,arm,material,height,ease,True,True,armhole_fraction=opening,upper_reduction=reduction,panel_cap=cap)
     original=[v.co.copy() for v in garment.data.vertices]
-    rows,history=panel.fit_panel(body,garment,arm,height,original)
+    rows,history=panel.fit_panel(body,garment,arm,height,original,frames=POSES)
     # Recheck the entire four-second idle at nine poses, not just the first half.
     rows={}
     for frame in (1,16,31,46,61,76,91,106,121):
@@ -52,7 +55,7 @@ for ease in (.045,.055,.065,.075,.085,.095):
     width=max(v.co.x for v in garment.data.vertices)-min(v.co.x for v in garment.data.vertices)
     upper=[v.co.x for v in garment.data.vertices if v.co.z>1.20*height/1.66589]
     accepted=panel.valid_fit(rows) and width<=.63*height/1.66589 and max(upper)-min(upper)<=.55*height/1.66589
-    trial={"pattern":pattern,"poses":rows,"width_m":width,"upper_width_m":max(upper)-min(upper),"fit_history":history,"accepted":accepted}
+    trial={"armhole_fraction":opening,"upper_reduction":reduction,"panel_cap":cap,"pattern":pattern,"poses":rows,"width_m":width,"upper_width_m":max(upper)-min(upper),"fit_history":history,"accepted":accepted}
     trials.append(trial);write("fit.json",{"source_sha256":PIN,"trials":trials,"visual_approved":False})
     if accepted:chosen=trial;break
     bpy.data.objects.remove(garment,do_unlink=True);garment=None
