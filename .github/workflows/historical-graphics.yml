@@ -41,9 +41,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: teutoburg-native-historical-graphics
-          run-id: 46927212146
+          run-id: 46951880694
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/prior-graphics
+      - name: Verify pinned expanded package against current clock
+        if: steps.prior.outcome == 'success'
+        run: |
+          PYTHONPATH=tools python -c 'import sys; from pathlib import Path; import studio,editorial_clock,hosted_graphics_intake as h; print(h.verify(Path(sys.argv[1]),editorial_clock.compile_plan(studio.episode_folder("009-teutoburg-forest")),"ffprobe"))' "$RUNNER_TEMP/prior-graphics"
       - name: Extend source graphics while reusing verified unchanged scenes
         run: |
           set -euo pipefail
