@@ -6,6 +6,8 @@ import bpy,sys,json,math,hashlib
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from wrap_envelope import regularize,metrics
 
 src,materials,out=map(Path,sys.argv[sys.argv.index("--")+1:])
 out.mkdir(parents=True,exist_ok=False)
@@ -32,9 +34,10 @@ if abs(h-1.66589)>.015:raise ValueError("Unexpected fit-control scale")
 # authored drape audition, not a physical cloth solve or an excavated pattern.
 # Outer surfaces are queried only for clearance, not used as topology.
 def build(ease):
-    nu,nv=80,40;verts=[];faces=[]
+    nu,nv=80,40;verts=[];faces=[];samples=[];radii_grid=[]
     for j in range(nv+1):
         v=j/nv
+        samples.append([]);radii_grid.append([])
         for i in range(nu+1):
             u=i/nu
             angle=.55+u*(math.tau-1.10)
@@ -53,8 +56,11 @@ def build(ease):
             authored=.24+.085*math.sin(math.pi*v*.90)+.025*math.cos(angle*2)
             fold=.013*math.sin(u*math.tau*7+v*.7)*(.35+.65*v)
             radius=max(authored,max(radii,default=0.)+ease)+max(0.,fold)
-            p=center+direction*radius
-            verts.append(tuple(p))
+            samples[-1].append((center,direction));radii_grid[-1].append(radius)
+    conditioned=regularize(radii_grid)
+    witness=metrics(radii_grid,conditioned)
+    for row,radii in zip(samples,conditioned):
+        for (center,direction),radius in zip(row,radii):verts.append(tuple(center+direction*radius))
     for j in range(nv):
         for i in range(nu):
             a=j*(nu+1)+i;faces.append((a,a+nu+1,a+nu+2,a+1))
@@ -67,7 +73,7 @@ def build(ease):
         for i in poly.loop_indices:
             k=mesh.loops[i].vertex_index
             uv.data[i].uv=(42*(k%(nu+1))/nu,13*(k//(nu+1))/nv)
-    return obj
+    return obj,witness
 def measure(obj):
     v,t=surface(obj);cloth=BVHTree.FromPolygons(v,t,all_triangles=True)
     self_hits={(min(a,b),max(a,b)) for a,b in cloth.overlap(cloth) if a!=b and not set(t[a]).intersection(t[b])}
@@ -75,7 +81,7 @@ def measure(obj):
     return {"body_intersections":len(surfaces[0].overlap(cloth)),"underlayer_intersections":len(surfaces[1].overlap(cloth)),"self_intersections":len(self_hits),"minimum_unsigned_clearance_m":minimum,"vertices":len(v),"triangles":len(t)}
 trials=[];obj=None
 for ease in (.025,.04,.06,.08):
-    trial=build(ease);bpy.context.view_layer.update();row=measure(trial);row["ease_m"]=ease
+    trial,witness=build(ease);bpy.context.view_layer.update();row=measure(trial);row["ease_m"]=ease;row["envelope"]=witness
     row["technical_pass"]=all(row[k]==0 for k in ("body_intersections","underlayer_intersections","self_intersections")) and row["minimum_unsigned_clearance_m"]>=.009
     trials.append(row);write("fit.json",{"source_sha256":PIN,"trials":trials,"visual_approved":False,"historical_approved":False})
     if row["technical_pass"]:obj=trial;break
