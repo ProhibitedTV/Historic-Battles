@@ -1,21 +1,22 @@
 """Frame-exact stereo editorial mix using existing sealed voice and music, no inference."""
 import json, shutil, tempfile, wave
 from pathlib import Path
-import narrated_preview as preview, editorial_assembly as ea, studio, produce
+import narrated_preview as preview, editorial_assembly as ea, editorial_clock, studio, produce
 
 def generate(c,audio,clock,out,voice_sha):
     _,files,_=preview.sealed_audio(audio)
-    if studio.read(audio/"editorial/film-clock.json")!=clock or files["editorial/narration.wav"]!=voice_sha:
+    compatibility=editorial_clock.verify_sealed_audio_clock(studio.read(audio/"editorial/film-clock.json"),clock)
+    if files["editorial/narration.wav"]!=voice_sha:
         raise ValueError("Audio clock changed")
     key=produce.fingerprint({"editorial_sha256":ea.plan_key(clock),"narration_sha256":voice_sha,
-        "score_sha256":files["music/master.wav"],"implementation":studio.digest(Path(__file__)),
+        "score_sha256":files["music/master.wav"],"audio_clock_compatibility":compatibility,"implementation":studio.digest(Path(__file__)),
         "mixer":studio.digest(Path(preview.__file__)),"ffmpeg":ea.tool_identity(c["ffmpeg"])})
     target=out/("stereo-"+key[:24]);rec=target/"receipt.json";wav=target/"mix.wav"
     def verify():
         witness=studio.read(rec)
         expected={"key":key,"editorial_sha256":ea.plan_key(clock),"narration_sha256":voice_sha,
                   "score_sha256":files["music/master.wav"],"mix_sha256":studio.digest(wav),
-                  "samples":clock["samples"],"channels":2,"publication_approved":False}
+                  "samples":clock["samples"],"channels":2,"audio_clock_compatibility":compatibility,"publication_approved":False}
         if witness!=expected:raise ValueError("Stereo mix receipt changed")
         with wave.open(str(wav),"rb") as f:
             if (f.getframerate(),f.getnchannels(),f.getsampwidth(),f.getnframes())!=(48000,2,2,clock["samples"]):

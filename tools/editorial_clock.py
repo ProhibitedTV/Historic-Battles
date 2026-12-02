@@ -1,7 +1,7 @@
 """One draft film clock for scene orders, measured voice and subtitles.
 Editorial seconds are not historical event times. No picture-lock or cast-render claim.
 """
-import math, textwrap, wave
+import math, textwrap, wave, re
 from pathlib import Path
 import studio, produce, storyboard, screenplay, asr, score
 
@@ -49,6 +49,24 @@ def compile_plan(folder):
         "population_goal":studio.read(folder/"art"/"cast.json")["population_goal"],
         "source_hashes":{p:studio.digest(folder/p) for p in ("research/film-storyboard.json","research/screenplay.json","audio/score.json","art/cast.json")},
         "historical_timing_verified":False,"picture_locked":False,"publication_approved":False}
+
+def verify_sealed_audio_clock(sealed,current):
+    """Reuse existing audio only when the score brief hash alone has changed.
+    Call after sealed_audio has verified the original receipt and source bytes.
+    Score cue order/durations, dialogue, frame/sample boundaries and every
+    other source hash must be identical. Never claim the older music follows
+    the newer brief.
+    """
+    old=sealed.get("source_hashes",{}).get("audio/score.json")
+    new=current.get("source_hashes",{}).get("audio/score.json")
+    if not all(isinstance(x,str) and re.fullmatch(r"[a-f0-9]{64}",x) for x in (old,new)):
+        raise ValueError("Missing exact score brief source hashes")
+    normalized={**sealed,"source_hashes":{**sealed["source_hashes"],"audio/score.json":new}}
+    if normalized!=current:
+        differences=sorted(k for k in set(normalized)|set(current) if normalized.get(k)!=current.get(k))
+        raise ValueError("Audio belongs to another editorial clock: "+", ".join(differences))
+    return {"sealed_score_brief_sha256":old,"current_score_brief_sha256":new,
+            "score_brief_changed":old!=new,"audio_reused":True,"publication_approved":False}
 
 def place(plan, counts):
     """Retain screenplay order; silence is an editorial reserve, never fabricated speech."""

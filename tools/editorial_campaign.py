@@ -56,6 +56,7 @@ def run(a):
         wildlife=wildlife_intake.plan(a.wildlife_inbox.resolve())
     plan={"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
           "audio_receipt_sha256":studio.digest(audio/"audio-night-complete.json"),
+          "audio_clock_compatibility":editorial_clock.verify_sealed_audio_clock(studio.read(audio/"editorial/film-clock.json"),clock),
           "voice_sha256":voice_sha,"source_pins":pins,"config":c,"character":character,
           "original_config_sha256":studio.digest(config),
           "editorial_sha256":ea.plan_key(clock),"publication_approved":False}

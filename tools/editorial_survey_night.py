@@ -40,7 +40,8 @@ def scratch_required(frames):
 
 def sealed_narration(audio,clock):
     _,files,_=preview.sealed_audio(audio)
-    if studio.read(audio/"editorial/film-clock.json")!=clock:raise ValueError("Audio belongs to another editorial clock")
+    compatibility=editorial_clock.verify_sealed_audio_clock(studio.read(audio/"editorial/film-clock.json"),clock)
+    print("SEALED AUDIO COMPATIBILITY",json.dumps(compatibility),flush=True)
     path=audio/"editorial/narration.wav"
     if files["editorial/narration.wav"]!=studio.digest(path):raise ValueError("Changed narration")
     with wave.open(str(path),"rb") as f:
