@@ -11,14 +11,15 @@ import narrated_preview as preview, survey_cinematic as survey, render_finish, s
 
 EPISODE="009-teutoburg-forest"
 FROZEN="038e42bf15f10cf9f0514a168108fb8dbaff5a54"
-VIEWS={"opening-relief":0,"survey-return":4,"regional-landscape":1,"quiet-landscape":3}
+VIEWS={"opening-relief":0,"survey-return":4,"regional-landscape":1,"quiet-landscape":3,"storm-world":2}
 # The latter two are illustrative environment candidates only. The separate
 # ecology/asset readiness gate is unchanged; no ancient ecology is asserted.
 CONTRACTS={
  "opening-relief":("survey-overview",["survey-terrain"],"overcast-day","overcast"),
  "survey-return":("survey-overview",["survey-terrain"],"overcast-day","overcast"),
  "regional-landscape":("environment",["survey-terrain","regional-ecology-review"],"overcast-day","overcast"),
- "quiet-landscape":("environment",["survey-terrain","regional-ecology-review"],"soft-day",None)
+ "quiet-landscape":("environment",["survey-terrain","regional-ecology-review"],"soft-day",None),
+ "storm-world":("environment",["survey-terrain","weather-materials","regional-ecology-review"],"rain-overcast","storm")
 }
 GIB=1024**3
 
@@ -101,7 +102,57 @@ def gpu_gate(c):
     if processes and processes.lower()!="no running processes found":raise ValueError("GPU already in use")
     preview.gpu_gate(c)
 
-def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False):
+def prior_plan(root,clock,pins):
+    """An explicitly chosen earlier editorial namespace, never a mutable latest alias."""
+    if root is None:return None
+    planpath=root/"campaign-plan.json"
+    p=studio.read(planpath)
+    if p["editorial_sha256"]!=ea.plan_key(clock) or p["sources"]!=pins:
+        raise ValueError("Prior picture clock or exact terrain sources changed")
+    if p.get("publication_approved") is not False or not re.fullmatch(r"[a-f0-9]{40}",p["revision"]):
+        raise ValueError("Invalid prior candidate namespace")
+    if not re.fullmatch(r"[a-f0-9]{64}",p["config_sha256"]):raise ValueError("Invalid prior config pin")
+    return {"path":str(root),"plan_sha256":studio.digest(planpath),"revision":p["revision"],
+            "config_sha256":p["config_sha256"],"orders":p["orders"]}
+
+def reuse_picture(previous,row,clock,pins,c,out):
+    if not previous or row not in previous["orders"]:return None
+    root=Path(previous["path"])
+    if studio.digest(root/"campaign-plan.json")!=previous["plan_sha256"]:raise ValueError("Prior plan changed")
+    # Reconstruct the old cache identity from its original renderer revision.
+    key=produce.fingerprint({"revision":previous["revision"],"sources":pins,"order":row,
+        "config":previous["config_sha256"],"clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
+    source=root/"survey"/key
+    if not source.is_dir():return None
+    expected={"source_revision":previous["revision"],"source_pins":pins,"editorial_sha256":ea.plan_key(clock),
+              "frames":row["frames"],"fps":30,"resolution":[1920,1080],"sources":row["sources"],
+              "evidence_label":row["evidence_label"],"ecology_approved":False,"historical_approved":False,
+              "visual_approved":False,"publication_approved":False}
+    def check(path):
+        receipt=verify_survey(path,row,key,c)
+        if any(receipt.get(k)!=v for k,v in expected.items()):raise ValueError("Prior picture provenance mismatch")
+        return receipt
+    receipt=check(source)
+    cache=out/"survey";cache.mkdir(exist_ok=True);dest=cache/key
+    if dest.exists():
+        if check(dest)!=receipt:raise ValueError("Changed transferred picture receipt")
+    else:
+        with tempfile.TemporaryDirectory(prefix=".prior-picture-",dir=cache) as td:
+            stage=Path(td)/"entry";stage.mkdir()
+            for f in sorted(source.iterdir()):
+                if f.is_file():copy_verified(f,stage/f.name)
+            if check(stage)!=receipt or check(source)!=receipt:raise ValueError("Prior picture changed during transfer")
+            stage.rename(dest)
+    print("REUSED VERIFIED PICTURE",row["shot"],row["frames"],"frames from",previous["revision"],flush=True)
+    return dest,receipt
+
+def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False,previous=None):
+    if previous:
+        try:
+            reused=reuse_picture(previous,row,clock,pins,c,out)
+            if reused:return reused
+        except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
+            print("Prior picture not reusable:",row["shot"],str(exc),flush=True)
     key=produce.fingerprint({"revision":revision,"sources":pins,"order":row,"config":config_sha,
                             "clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
     cache=out/"survey";cache.mkdir(exist_ok=True);dest=cache/key
@@ -157,7 +208,11 @@ def main(a):
     if c.get("episode")!=EPISODE or type(c.get("min_vram")) is not int or c["min_vram"]<6144:
         raise ValueError("Verified Teutoburg config required")
     pins=source_pins(inputs,forest);voice,voice_sha=sealed_narration(audio,clock)
-    plan={"revision":revision,"editorial_sha256":ea.plan_key(clock),"config_sha256":config_sha,
+    prior=getattr(a,"reuse_editorial",None)
+    if prior:
+        prior=prior.resolve();separate([prior,inputs,forest,audio,out,scratch])
+    previous=prior_plan(prior,clock,pins)
+    plan={"prior_picture":previous,"revision":revision,"editorial_sha256":ea.plan_key(clock),"config_sha256":config_sha,
           "sources":pins,"voice_sha256":voice_sha,"orders":rows,"publication_approved":False}
     print(json.dumps({**plan,"scratch_bytes":{r["shot"]:scratch_required(r["frames"]) for r in rows}},indent=2),flush=True)
     if not a.launch:return
@@ -200,7 +255,7 @@ def main(a):
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
             produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"failures":failures,"publication_approved":False})
             try:
-                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,editorial_daytime_approved=daytime)
+                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,editorial_daytime_approved=daytime,previous=previous)
                 manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
                 publish()
             except Exception as exc:
@@ -253,5 +308,6 @@ def main(a):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","inputs","forest","audio","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--reuse-editorial",type=Path)
     p.add_argument("--revision",required=True);p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     main(p.parse_args())

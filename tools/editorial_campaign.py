@@ -44,6 +44,10 @@ def run(a):
     clock=editorial_clock.compile_plan(studio.episode_folder(survey.EPISODE))
     _,voice_sha=survey.sealed_narration(audio,clock)
     pins=survey.source_pins(inputs,forest)
+    prior=getattr(a,"reuse_editorial",None)
+    if prior:
+        prior=prior.resolve();survey.separate([prior,frozen,audio,inputs,forest,out,scratch])
+    previous=survey.prior_plan(prior,clock,pins)
     c=stage_config(config,revision)
     if bool(a.human)!=bool(a.eyes):raise ValueError("Provide both sealed character source directories")
     character=None
@@ -54,7 +58,7 @@ def run(a):
     if getattr(a,'wildlife_inbox',None):
         survey.separate([a.wildlife_inbox.resolve(),out,scratch,frozen,audio,inputs,forest])
         wildlife=wildlife_intake.plan(a.wildlife_inbox.resolve())
-    plan={"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
+    plan={"prior_picture":previous,"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
           "audio_receipt_sha256":studio.digest(audio/"audio-night-complete.json"),
           "audio_clock_compatibility":editorial_clock.verify_sealed_audio_clock(studio.read(audio/"editorial/film-clock.json"),clock),
           "voice_sha256":voice_sha,"source_pins":pins,"config":c,"character":character,
@@ -109,7 +113,7 @@ def run(a):
             local=scratch/("editorial-"+revision[:12]);local.mkdir(exist_ok=True)
             target=out/"editorial"
             survey.main(argparse.Namespace(config=derived,inputs=inputs,forest=forest,audio=audio,
-                out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,editorial_daytime_approved=daytime))
+                out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,editorial_daytime_approved=daytime,reuse_editorial=prior))
             result=studio.read(target/"editorial-report.json")
             status_record=studio.read(target/"job-status.json")
             if status_record.get("failed_shots") or status_record.get("audio_error"):
@@ -135,6 +139,7 @@ if __name__=="__main__":
     p.add_argument("--scratch",type=Path,required=True)
     p.add_argument("--human",type=Path);p.add_argument("--eyes",type=Path);p.add_argument("--blender",default="blender")
     p.add_argument("--wildlife-inbox",type=Path)
+    p.add_argument("--reuse-editorial",type=Path,help="Explicit prior editorial directory; reuse only verified exact full-shot candidates")
     p.add_argument("--editorial-daytime-approved",action="store_true",help="Explicit operator authorization: editorial render only, including daytime; skip independent art lanes")
     p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())
