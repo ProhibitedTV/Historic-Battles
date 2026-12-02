@@ -81,6 +81,36 @@
       "url": "https://e-journals.ku.lt/journal/AB/article/1153/info",
       "access": "open access article record and abstract inspected",
       "scope": "Historical equine and carriage material-culture context; not a claim of exact event positioning."
+    },
+    {
+      "id": "harnecker-2008",
+      "institution": "University of Osnabrück / Römisch-Germanische Kommission, Deutsches Archäologisches Institut",
+      "title": "Kalkriese 4. Katalog der römischen Funde vom Oberesch. Die Schnitte 1 bis 22",
+      "year": 2008,
+      "isbn": "978-3-8053-3978-0",
+      "url": "https://www.academia.edu/35041345/RGF_66_2008_Joachim_Harnecker_Kalkriese_4_Katalog_der_r%C3%B6mischen_Funde_vom_Oberesch_Die_Schnitte_1_bis_22",
+      "access": "Official RGK series profile lists free PDF; front matter and contents inspected; complete file not acquired",
+      "series_url": "https://dainst.academia.edu/RedaktionGermania/Series:%20R%C3%B6misch-Germanische%20Forschungen",
+      "scope": "Original excavation catalogue, 74 pages and 45 plates; costume, personal objects, footwear, transport and everyday material culture. Item-level review pending."
+    },
+    {
+      "id": "harnecker-mylo-2011",
+      "institution": "Römisch-Germanische Kommission, Deutsches Archäologisches Institut",
+      "title": "Kalkriese 5. Die römischen Funde vom Oberesch: Die Schnitte 23 bis 39",
+      "year": 2011,
+      "isbn": "978-3-8053-4486-9",
+      "url": "https://www.academia.edu/34888379/RGF_69_2011_Joachim_Harnecker_Dorothea_Mylo_Kalkriese_5_Die_r%C3%B6mischen_Funde_vom_Oberesch_Die_Schnitte_23_bis_39",
+      "access": "Official RGK series profile lists free PDF; front matter and contents inspected; complete file not acquired",
+      "series_url": "https://dainst.academia.edu/RedaktionGermania/Series:%20R%C3%B6misch-Germanische%20Forschungen",
+      "scope": "Second excavation catalogue; 89 pages and 29 plates, including personal and transport equipment and everyday objects; item-level review pending."
+    },
+    {
+      "id": "fraunhofer-ct",
+      "institution": "Fraunhofer IIS / Fraunhofer MEVIS / Museum und Park Kalkriese / LMU",
+      "title": "Roman lorica segmentata",
+      "url": "https://www.iis.fraunhofer.de/en/ff/zfp/research-areas/Digitization_of_cultural_assets/Roemischer_Schienenpanzer.html",
+      "access": "Official CT project description inspected; original scan and mesh not acquired",
+      "scope": "Three-dimensional digital conservation study of the 2018 armour find; request licensed reference imagery or scan access for visual scholarship, not functional reconstruction."
     }
   ],
   "review_rules": [
