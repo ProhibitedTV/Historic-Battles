@@ -14,7 +14,19 @@ bpy.ops.import_scene.gltf(filepath=str(source))
 bpy.context.view_layer.update()
 meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
 rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
-if len(rigs)!=1 or len(rigs[0].data.bones)!=163 or len(meshes)!=2:raise ValueError("Wrong native anatomy inventory")
+# Blender may represent the source armature parent as an additional bone.
+# Require every original joint name; only the exact non-joint source parent is allowed.
+raw=source.read_bytes();length=struct.unpack_from("<I",raw,12)[0];gltf=json.loads(raw[20:20+length])
+joints={gltf["nodes"][i]["name"] for i in gltf["skins"][0]["joints"]}
+helpers={n["name"] for i,n in enumerate(gltf["nodes"]) if i not in gltf["skins"][0]["joints"] and "mesh" not in n and n.get("children")}
+inventory={"source_joints":sorted(joints),"allowed_source_helpers":sorted(helpers),
+           "rigs":[{"name":r.name,"bones":sorted(b.name for b in r.data.bones)} for r in rigs],
+           "meshes":[{"name":m.name,"vertices":len(m.data.vertices)} for m in meshes]}
+(root/"native-import-inventory.json").write_text(json.dumps(inventory,indent=2)+"\n")
+print("NATIVE_SOURCE_INVENTORY",json.dumps(inventory),flush=True)
+if len(rigs)!=1 or len(meshes)!=2 or len(joints)!=163:raise ValueError("Wrong native anatomy inventory")
+actual={b.name for b in rigs[0].data.bones}
+if not joints<=actual or not actual-joints<=helpers:raise ValueError("Source joint identity changed")
 points=[o.matrix_world@v.co for o in meshes for v in o.data.vertices]
 lo=[min(v[i] for v in points) for i in range(3)];hi=[max(v[i] for v in points) for i in range(3)]
 if not all(math.isfinite(x) for x in lo+hi):raise ValueError("Non-finite geometry")
@@ -99,6 +111,6 @@ if rig.animation_data and rig.animation_data.action:rig.animation_data.action.na
 bpy.context.scene.frame_set(1)
 output=root/"neutral-rest-candidate.glb"
 bpy.ops.export_scene.gltf(filepath=str(output),export_format="GLB",export_animations=True)
-report={"compatibility":compatibility,"rig_hierarchy_sha256":rig_hash,"rest_candidate":{"samples":samples,"output_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"approved":False},"source_sha256":digest,"blender":bpy.app.version_string,"height_m":height,"ground_m":lo[2],"bounds_m":[lo,hi],"triangles":triangles,"bones":163,"meshes":weights,"source_actions":0,"candidate_actions":len(bpy.data.actions),"image_count":len(bpy.data.images),"rig_native_imported":True,"animation_approved":False,"material_approved":False,"historical_approved":False,"publication_approved":False}
+report={"compatibility":compatibility,"rig_hierarchy_sha256":rig_hash,"rest_candidate":{"samples":samples,"output_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"approved":False},"source_sha256":digest,"blender":bpy.app.version_string,"height_m":height,"ground_m":lo[2],"bounds_m":[lo,hi],"triangles":triangles,"bones":len(actual),"source_joints":163,"importer_helpers":sorted(actual-joints),"meshes":weights,"source_actions":0,"candidate_actions":len(bpy.data.actions),"image_count":len(bpy.data.images),"rig_native_imported":True,"animation_approved":False,"material_approved":False,"historical_approved":False,"publication_approved":False}
 (root/"native-import.json").write_text(json.dumps(report,indent=2)+"\n")
 print("NATIVE_SOURCED_MALE",json.dumps(report))
