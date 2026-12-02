@@ -7,7 +7,11 @@ ROOT=Path(__file__).resolve().parents[1]
 RESEARCH=ROOT/"battles/rome/009-teutoburg-forest/research"
 FROZEN="038e42bf15f10cf9f0514a168108fb8dbaff5a54"
 
-def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def digest(p):
+    h=hashlib.sha256()
+    with p.open("rb") as f:
+        for block in iter(lambda:f.read(1024*1024),b""):h.update(block)
+    return h.hexdigest()
 def write(p,data):
     p.parent.mkdir(parents=True,exist_ok=True)
     tmp=p.with_suffix(p.suffix+".tmp")

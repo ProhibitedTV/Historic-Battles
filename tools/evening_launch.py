@@ -42,7 +42,8 @@ def main():
     parser.add_argument("--production",type=Path,default=Path("/mnt/z/Historic-Battles/Production"))
     parser.add_argument("--launch",action="store_true")
     parser.add_argument("--idle-confirmed",action="store_true")
-    parser.add_argument("--film-only",action="store_true",help="Skip the independent archaeology batch after the sealed excerpt")
+    parser.add_argument("--film-only",action="store_true",help="Skip independent review lanes after the sealed excerpt")
+    parser.add_argument("--acquire-sealed",action="store_true",help="Permit authenticated gh download of exact existing character artifact")
     args=parser.parse_args()
     art.verify_checkout(args.revision)
     original=args.original.resolve();prod=args.production.resolve();p=paths(original,prod)
@@ -52,6 +53,13 @@ def main():
     config=json.loads(p["config"].read_text(encoding="utf-8"))
     if config.get("episode")!=EPISODE or config.get("min_vram",0)<6144:raise ValueError("Verified config required")
     if not args.launch:return
+    # WSL child processes inherit conservative CPU affinity and priority.
+    # Windows Godot remains subject to its native GPU/driver scheduling.
+    if hasattr(os,"sched_getaffinity"):
+        cpus=sorted(os.sched_getaffinity(0))
+        if len(cpus)>4:os.sched_setaffinity(0,set(cpus[:max(4,len(cpus)//2)]))
+    if hasattr(os,"nice"):os.nice(10)
+    for name in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","NUMEXPR_NUM_THREADS"):os.environ[name]="2"
     if not args.idle_confirmed:raise ValueError("Confirm all other GPU jobs idle")
     if 7<=datetime.datetime.now(ZoneInfo("America/Denver")).hour<19:raise ValueError("Launch after 19:00 Mountain")
     if not os.path.ismount("/mnt/z") or not prod.is_relative_to(Path("/mnt/z")):raise ValueError("NAS mount required")
@@ -93,12 +101,27 @@ def main():
             if art.digest(path)!=sha:raise ValueError("Changed excerpt bytes: "+name)
         mark("sealed-excerpt-complete",video=str(receipt.parent/"preview.mp4"))
         if args.film_only:return
-        # A second lane acquires its own existing GPU lock only after the
-        # film dispatcher exits. No concurrent worker or model regeneration.
-        mark("archaeology-review",video=str(receipt.parent/"preview.mp4"))
-        subprocess.run([sys.executable,str(ROOT/"tools/archaeology_night.py"),"--config",str(original_config),"--out",str(prod),"--revision",args.revision,"--launch","--idle-confirmed"],check=True)
-        mark("candidate-queue-complete",video=str(receipt.parent/"preview.mp4"))
-    except BaseException as exc:
+        # Each independent lane acquires the shared lock after the previous
+        # child exits. A normal failure retains evidence and does not invalidate
+        # the already sealed film. Interruptions still abort the queue.
+        errors={}
+        review=prod/("teutoburg-quality-"+args.revision[:12])
+        local=ROOT.parent/("Historic-Battles-Quality-Scratch-"+args.revision[:12])
+        cmd=[sys.executable,str(ROOT/"tools/quality_night.py"),"--config",str(original_config),"--inputs",str(p["inputs"]),"--forest",str(p["forest"]),"--campaign",str(p["campaign"]),"--out",str(review),"--scratch",str(local),"--revision",args.revision,"--idle-confirmed"]
+        if args.acquire_sealed:cmd.append("--acquire-sealed")
+        mark("native-quality-review",video=str(receipt.parent/"preview.mp4"))
+        try:
+            subprocess.run(cmd,check=True)
+            result=json.loads((review/"quality-night-complete.json").read_text(encoding="utf-8"))
+            if result["state"]!="complete-candidate-review":errors["quality"]="Partial quality review; see review-status.json"
+        except subprocess.CalledProcessError as exc:errors["quality"]=str(exc)
+        mark("archaeology-review",video=str(receipt.parent/"preview.mp4"),errors=errors)
+        try:
+            subprocess.run([sys.executable,str(ROOT/"tools/archaeology_night.py"),"--config",str(original_config),"--out",str(prod),"--revision",args.revision,"--launch","--idle-confirmed"],check=True)
+        except subprocess.CalledProcessError as exc:errors["archaeology"]=str(exc)
+        mark("partial-candidate-queue" if errors else "candidate-queue-complete",video=str(receipt.parent/"preview.mp4"),errors=errors)
+        if errors:raise SystemExit(2)
+    except Exception as exc:
         mark("failed",error=str(exc),sealed_excerpt_receipt=str(p["campaign"]/"preview/complete.json"))
         raise
 if __name__=="__main__":main()
