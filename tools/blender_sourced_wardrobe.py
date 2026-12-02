@@ -62,7 +62,11 @@ POSES=(1,16,31,46,61,76,91,106,121)
 # Keep the narrower successful width range, change the authored upper seam and
 # neckline geometry instead of weakening collision thresholds or hiding anatomy.
 # Each candidate is a separate hypothesis; none is production approved.
-for ease,opening,reduction,cap,rise,neck,depth in ((.085,.46,.060,.280,.055,.125,.025),(.085,.46,.060,.280,.080,.135,.035),(.085,.46,.060,.280,.105,.145,.045),(.080,.48,.050,.286,.080,.145,.035),(.090,.45,.065,.278,.105,.135,.045),(.080,.48,.065,.278,.065,.145,.055)):
+# Exact-head trial 15647215540: the first pattern has zero body/self contacts
+# and >=13.999 mm neckline clearance in all nine poses. Its 599.702 mm upper
+# width alone exceeds the unchanged 589.426 mm scaled gate. Narrow each
+# authored half-panel by 6 mm, then rerun the complete fit and width audit.
+for ease,opening,reduction,cap,rise,neck,depth in ((.085,.46,.060,.274,.055,.125,.025),(.085,.46,.060,.280,.080,.135,.035),(.085,.46,.060,.280,.105,.145,.045),(.080,.48,.050,.286,.080,.145,.035),(.090,.45,.065,.278,.105,.135,.045),(.080,.48,.065,.278,.065,.145,.055)):
     scene.frame_set(1);bpy.context.view_layer.update()
     garment,pattern=panel.build(body,arm,material,height,ease,True,True,armhole_fraction=opening,upper_reduction=reduction,panel_cap=cap,shoulder_rise=rise,neck_halfwidth=neck,neck_depth_extra=depth)
     original=[v.co.copy() for v in garment.data.vertices]
@@ -81,6 +85,15 @@ for ease,opening,reduction,cap,rise,neck,depth in ((.085,.46,.060,.280,.055,.125
     if accepted:chosen=trial;break
     bpy.data.objects.remove(garment,do_unlink=True);garment=None
 if chosen is None:raise ValueError("No sourced-body garment passed existing clearance thresholds")
+# The nine-pose fitting survey is followed by a complete export-time audit.
+# Do not let an intermediate pose penetrate simply because endpoints clear.
+all_frames={}
+for frame in range(1,122):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    all_frames[str(frame)]=panel.measure(body,garment,height)
+write("all-frame-clearance.json",{"source_sha256":PIN,"fps":30,"frames":all_frames,"publication_approved":False})
+if not panel.valid_fit(all_frames):raise ValueError("Full idle garment clearance failed")
+print("NATIVE_SOURCED_WARDROBE_ALL_FRAMES",len(all_frames),"zero intersections",flush=True)
 # A material-only wardrobe palette audition. Identical anatomy, same rig and
 # validated pattern, no claim that these are distinct identities or recovered dyes.
 scene.frame_set(1);bpy.context.view_layer.update()
@@ -109,4 +122,4 @@ for v in variants:
     bsdf.inputs["Base Color"].default_value=v["color_linear"]
     scene.render.filepath=str(out/(v["name"]+".png"));bpy.ops.render.render(write_still=True)
     v["review_sha256"]=digest(out/(v["name"]+".png"))
-write("receipt.json",{"source_sha256":PIN,"fit_sha256":digest(out/"fit.json"),"variants":variants,"source_triangles":109064,"source_joints":163,"selected":chosen,"material_approved":False,"historical_approved":False,"visual_approved":False,"publication_approved":False})
+write("receipt.json",{"source_sha256":PIN,"fit_sha256":digest(out/"fit.json"),"all_frame_clearance_sha256":digest(out/"all-frame-clearance.json"),"variants":variants,"source_triangles":109064,"source_joints":163,"selected":chosen,"material_approved":False,"historical_approved":False,"visual_approved":False,"publication_approved":False})

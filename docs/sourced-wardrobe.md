@@ -8,3 +8,8 @@ December 2 measured recovery: downloaded actual failure artifact 15628016470 (ru
 
 
 The imported source now sets 30 fps before glTF import, correcting the reviewed 24 fps factory-scene timing error. The prior failed artifact remains rejected; a new exact-head native fit is required before merge or art promotion. Current main has been reconciled without changing the panel collision, neckline, displacement or width gates. No Anubis execution.
+
+
+The exact-head 30 fps retry (run 46956072916, artifact 15647215540, ZIP SHA-256 ea7ba047e4269c7264d7b6bcd8e7bd7dc0c4eac504ec052f6358fe1b768d7152) demonstrated zero body/self intersections and 13.999 mm minimum neckline clearance in the first trial. Its 599.702 mm upper width alone exceeded the unchanged scaled 589.426 mm gate. Narrowed only that candidate's authored half-panel cap from 280 to 274 mm; original pattern defaults and every acceptance limit remain intact.
+
+Actual checksum-pinned Blender 5.0.1 recovery now exports the first candidate at 586.997 mm upper width. An added independent export-time audit checks all 121 original idle frames at 30 fps, with zero body/self intersections and 13.151 mm minimum neckline clearance. Full-frame receipt SHA-256: 884294b0498ff88e57f30d1f4eb988370361f05fc25250cca64a52d4f6b09643. The exact 109,064-triangle, 163-joint source is unchanged. Rendered all three palette views and inspected the brown view: the high projecting neckline, broad shoulder fabric, rigid folds and clay anatomy remain visually unsuitable for production. This is technical fit evidence only. Do not integrate this costume into the film or treat the palette variants as new identities. Physical draping and visual collar reconstruction still need work. No Anubis execution.
