@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/northern_textiles.py'
       - 'tools/blender_northern_textiles.py'
+      - 'tools/blender_northern_wrap.py'
       - 'battles/rome/009-teutoburg-forest/research/northern-material-culture.json'
       - '.github/workflows/northern-textiles.yml'
   workflow_dispatch:
@@ -18,6 +19,15 @@ jobs:
       - run: python tools/northern_textiles.py --evidence battles/rome/009-teutoburg-forest/research/northern-material-culture.json --out "$RUNNER_TEMP/textiles"
       - run: sudo apt-get update && sudo apt-get install -y blender
       - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_northern_textiles.py -- "$RUNNER_TEMP/textiles" "$PWD/engine/art/domestic/draped_textile/textile_lod0.obj" "$RUNNER_TEMP/textiles/review"
+      - name: Reuse sealed clothed performance control
+        uses: actions/download-artifact@v4
+        with:
+          name: native-neutral-performance-review
+          run-id: 46933624722
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fit-control
+      - name: Fit independent northern wrap and render front and back
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_northern_wrap.py -- "$RUNNER_TEMP/fit-control/QuietBreathing.glb" "$RUNNER_TEMP/textiles" "$RUNNER_TEMP/textiles/wrap"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
