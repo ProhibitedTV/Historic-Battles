@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'tools/directed_woodland_sequence.py'
+      - 'tools/editorial_continuity.py'
+      - 'tools/survey_cinematic.py'
+      - 'engine/botanical_diversity.gd'
+      - 'engine/survey_study.gd'
+      - 'engine/character_study.gd'
       - '.github/workflows/directed-woodland-sequence.yml'
   workflow_dispatch:
 permissions:
@@ -11,7 +16,7 @@ permissions:
 jobs:
   sequence:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 330
     env:
       HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
     steps:
@@ -47,12 +52,16 @@ jobs:
           curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-      - name: Native establishing and human-detail shots
+      - name: Native establishing, full-body and human-detail shots
         run: |
           set -euo pipefail
-          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 60 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather overcast)
-          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/sequence/studies/environment"
-          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --character "$RUNNER_TEMP/actor" --out "$RUNNER_TEMP/sequence/studies/human-detail"
+          mkdir -p "$RUNNER_TEMP/sequence"
+          python tools/survey_cinematic.py --help > "$RUNNER_TEMP/sequence/survey-cli.txt"
+          grep -q -- --paced "$RUNNER_TEMP/sequence/survey-cli.txt"
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 60 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather overcast --paced)
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --editorial-start-frame 0 --out "$RUNNER_TEMP/sequence/studies/environment"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --character "$RUNNER_TEMP/actor" --full-body --directed-continuity --editorial-start-frame 60 --out "$RUNNER_TEMP/sequence/studies/human-scale"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --character "$RUNNER_TEMP/actor" --directed-continuity --editorial-start-frame 120 --out "$RUNNER_TEMP/sequence/studies/human-detail"
       - name: Continuous sound bed and decoded-picture integrity
         run: python tools/directed_woodland_sequence.py --out "$RUNNER_TEMP/sequence"
       - uses: actions/upload-artifact@v4

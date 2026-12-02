@@ -26,6 +26,17 @@ extends Node3D
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
 var weather_controller: Node3D
+@export var full_body_framing := false
+@export var directed_continuity := false
+@export var editorial_start_frame := -1
+var editorial_local_frame := 0
+var editorial_first: Dictionary = {}
+var editorial_last: Dictionary = {}
+@export var population_study := false
+var standing_tree_roots: Array[Vector2] = []
+var population: Node3D
+var full_body_margin := 1.0
+var full_body_samples := 0
 @export var study_actor_scene: PackedScene
 @export var study_cloth_texture: Texture2D
 @export var study_cloth_normal: Texture2D
@@ -167,12 +178,26 @@ func _ready() -> void:
 		if not place_study_actor():return
 		var focus := CameraAttributesPractical.new()
 		focus.dof_blur_far_enabled = true
-		focus.dof_blur_far_distance = 4.2
+		focus.dof_blur_far_distance = 6.5 if full_body_framing else 4.2
 		focus.dof_blur_far_transition = 5.0
 		focus.dof_blur_amount = 0.075
 		camera.attributes = focus
 		print("NATIVE_PORTRAIT_FOCUS ",JSON.stringify({"far_enabled":focus.dof_blur_far_enabled,"distance_m":focus.dof_blur_far_distance,"amount":focus.dof_blur_amount}))
 	pose(0.0)
+	if editorial_start_frame>=0 and study_actor!=null:
+		editorial_first=study_actor.sample_editorial(editorial_start_frame-60)
+		if editorial_first.is_empty():
+			fail("Invalid editorial starting performance")
+			return
+	if population_study:
+		if study_actor==null or not full_body_framing or standing_tree_roots.is_empty():
+			fail("Population requires full-quality actor and surveyed forest")
+			return
+		population=preload("res://woodland_population.gd").new()
+		add_child(population)
+		if not population.populate(surface,camera,study_actor.position,standing_tree_roots,seed_value):
+			fail("Incomplete populated woodland camera study")
+			return
 	if not historical_weather.is_empty():
 		weather_controller = preload("res://historical_weather.gd").new()
 		add_child(weather_controller)
@@ -220,6 +245,9 @@ func _ready() -> void:
 			fail("Godot 4.7 cinematic lighting unavailable")
 			return
 		print("NATIVE_CINEMATIC47 ",JSON.stringify(record))
+	if editorial_start_frame>=0:
+		if foliage_material!=null:foliage_material.set_shader_parameter("wind_seconds",float(editorial_start_frame)/30.0)
+		if weather_controller!=null:weather_controller.advance(float(editorial_start_frame)/30.0,camera)
 	if render_warmup_frames>0:
 		var settings := {}
 		for name in ["anti_aliasing/quality/use_taa","anti_aliasing/quality/use_debanding","textures/default_filters/anisotropic_filtering_level","lights_and_shadows/directional_shadow/size","lights_and_shadows/directional_shadow/soft_shadow_filter_quality","environment/volumetric_fog/volume_size","environment/volumetric_fog/volume_depth","environment/ssao/half_size","environment/ssao/quality","environment/ssil/half_size","environment/ssil/quality","environment/subsurface_scattering/subsurface_scattering_quality"]:
@@ -235,8 +263,16 @@ func place_study_actor() -> bool:
 		var z: float = surface.z0+lerpf(0.75,0.56,t)*(surface.rows-1)
 		var h: float = surface.elevation_at(x,z)
 		var slope: float = surface.slope_at(x,z)
-		var camera_h: float = surface.elevation_at(x,z+2.8)
+		var camera_h: float = surface.elevation_at(x,z+(4.4 if full_body_framing else 2.8))
 		if not is_finite(h) or not is_finite(camera_h) or not is_finite(slope) or slope>12.0 or absf(camera_h-h)>0.5:continue
+		# Both angles must select the same surveyed footing. Check endpoints
+		# of each camera traverse, independent of the requested shot.
+		if directed_continuity:
+			var valid := true
+			for offset: Vector2 in [Vector2(0,2.8),Vector2(.28,2.8),Vector2(0,4.4),Vector2(.45,4.4)]:
+				var sample: float = surface.elevation_at(x+offset.x,z+offset.y)
+				if not is_finite(sample) or absf(sample-h)>.5:valid=false
+			if not valid:continue
 		study_actor = preload("res://character_study.gd").new()
 		study_actor.actor_scene = study_actor_scene
 		study_actor.cloth_texture = study_cloth_texture
@@ -246,10 +282,13 @@ func place_study_actor() -> bool:
 		study_actor.skin_roughness = study_skin_roughness
 		study_actor.eye_texture = study_eye_texture
 		study_actor.warmup_remaining = render_warmup_frames
+		study_actor.external_clock=editorial_start_frame>=0
 		study_actor.weather_wetness = float(historical_weather.get("wetness",0.0))
 		study_actor.position = Vector3(x,h+0.015,z)
 		add_child(study_actor)
 		print("WOODLAND_ACTOR_GROUND_OFFSET ",study_actor.position.y-h)
+		if directed_continuity:
+			print("NATIVE_DIRECTED_ANCHOR ",JSON.stringify({"position_m":[x,h+.015,z],"ground_m":h,"slope_deg":slope,"candidate_index":i,"yaw_deg":study_actor.rotation_degrees.y}))
 		return true
 	fail("No safe level footing for portrait study")
 	return false
@@ -303,6 +342,7 @@ func scatter() -> void:
 			tree.transform = placement
 			add_child(tree)
 		accepted.append(point)
+	standing_tree_roots=accepted.duplicate()
 	if enhanced_woodland:
 		var placed := 0
 		var max_error := 0.0
@@ -417,10 +457,10 @@ func pose_enhanced(t: float) -> void:
 func pose(t: float) -> void:
 	if study_actor != null:
 		camera.fov = 36.0
-		var center := study_actor.position+Vector3(0,1.13,0)
-		camera.position = center+Vector3(0.28*sin(t*PI*0.5),0.15,2.8)
+		var center := study_actor.position+Vector3(0,0.88 if full_body_framing else 1.13,0)
+		camera.position = center+Vector3(0.45*sin(t*PI*0.5) if full_body_framing else 0.28*sin(t*PI*0.5),0.35 if full_body_framing else 0.15,4.4 if full_body_framing else 2.8)
 		camera.look_at(center)
-		var eye_point := study_actor.position+Vector3(0,1.55,0)
+		var eye_point := study_actor.position+Vector3(0,1.7 if full_body_framing else 1.55,0)
 		var foot_point := study_actor.position+Vector3(0,0.02,0)
 		var head_uv := camera.unproject_position(eye_point)
 		var foot_uv := camera.unproject_position(foot_point)
@@ -429,8 +469,20 @@ func pose(t: float) -> void:
 		if not is_finite(ground) or camera.position.y-ground<0.3:
 			fail("Portrait camera ground clearance violated")
 			return
+		if full_body_framing:
+			if raster.x<=0 or raster.y<=0 or camera.is_position_behind(eye_point) or camera.is_position_behind(foot_point):
+				fail("Full-body scale reference outside camera")
+				return
+			var head := head_uv/raster
+			var foot := foot_uv/raster
+			var margin := minf(minf(minf(head.x,1.0-head.x),minf(head.y,1.0-head.y)),minf(minf(foot.x,1.0-foot.x),minf(foot.y,1.0-foot.y)))
+			full_body_margin=minf(full_body_margin,margin)
+			full_body_samples+=1
+			if margin<0.05 or absf(head.y-foot.y)<0.45 or absf(head.y-foot.y)>0.8:
+				fail("Full-body scale reference clipped or incorrectly sized")
+				return
 		if elapsed>=seconds-0.067:
-			print("NATIVE_PORTRAIT_COMPOSITION ",JSON.stringify({"camera_distance_m":camera.position.distance_to(center),"ground_clearance_m":camera.position.y-ground,"head_uv":[head_uv.x/raster.x,head_uv.y/raster.y],"foot_uv":[foot_uv.x/raster.x,foot_uv.y/raster.y],"physical":camera.attributes is CameraAttributesPhysical,"fov_deg":camera.fov}))
+			print("NATIVE_PORTRAIT_COMPOSITION ",JSON.stringify({"camera_distance_m":camera.position.distance_to(center),"ground_clearance_m":camera.position.y-ground,"head_uv":[head_uv.x/raster.x,head_uv.y/raster.y],"foot_uv":[foot_uv.x/raster.x,foot_uv.y/raster.y],"physical":camera.attributes is CameraAttributesPhysical,"fov_deg":camera.fov,"framing":"full-body" if full_body_framing else "portrait","coverage_samples":full_body_samples,"minimum_frame_margin":full_body_margin,"projected_height_fraction":absf(head_uv.y-foot_uv.y)/raster.y}))
 		return
 	if enhanced_woodland:
 		pose_enhanced(t)
@@ -460,10 +512,24 @@ func _process(delta: float) -> void:
 		if warmup_remaining==0:print("NATIVE_RENDER_WARMUP_COMPLETE")
 		return
 	elapsed += delta
+	var scene_seconds := elapsed
+	if editorial_start_frame>=0:
+		editorial_local_frame+=1
+		scene_seconds=float(editorial_start_frame+editorial_local_frame)/30.0
+		if study_actor!=null:
+			editorial_last=study_actor.sample_editorial(editorial_start_frame-60+editorial_local_frame)
+			if editorial_last.is_empty():
+				fail("Invalid editorial performance sample")
+				return
 	if foliage_material != null:
-		foliage_material.set_shader_parameter("wind_seconds",elapsed)
+		foliage_material.set_shader_parameter("wind_seconds",scene_seconds)
 	pose(smoothstep(0.0,1.0,clampf(elapsed/seconds,0.0,1.0)))
-	if weather_controller!=null:weather_controller.advance(elapsed,camera)
+	if weather_controller!=null:weather_controller.advance(scene_seconds,camera)
+	if editorial_start_frame>=0 and editorial_local_frame==60:
+		print("NATIVE_EDIT_CLOCK ",JSON.stringify({"start_frame":editorial_start_frame,"end_frame":editorial_start_frame+editorial_local_frame,"first_pose":editorial_first,"last_pose":editorial_last}))
+	if population!=null:
+		population.advance(elapsed,camera)
+		if elapsed>=seconds-.067:population.witness()
 
 func fail(message: String) -> void:
 	push_error(message)

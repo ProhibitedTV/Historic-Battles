@@ -76,7 +76,23 @@ def stage_tree(source,dest,texture_dir):
     dest.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(blob)+8+len(payload))+struct.pack("<I4s",len(blob),b"JSON")+blob+struct.pack("<I4s",len(payload),b"BIN\x00")+payload)
     return True
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None,photographic=None,diversity=None,natural_groves=False,historical_weather=None,historical_bounce=None,sky_review=False,panorama=None):
+def validate_character_framing(composition,focus,physical,full_body):
+    low,high=(4.3,4.6) if full_body else (2.7,3.1)
+    if composition["physical"]!=physical or not math.isfinite(composition["ground_clearance_m"]) or composition["ground_clearance_m"]<.3 or not low<=composition["camera_distance_m"]<=high or not all(0<=v<=1 for v in composition["head_uv"]):raise ValueError("Invalid native portrait framing")
+    if focus["far_enabled"] is not True or abs(focus["distance_m"]-(6.5 if full_body else 4.2))>.001:raise ValueError("Portrait focus mismatch")
+    if full_body:
+        if composition.get("framing")!="full-body" or composition.get("coverage_samples",0)<2 or not .05<=composition.get("minimum_frame_margin",-1)<=.5 or not .45<=composition.get("projected_height_fraction",0)<=.8:raise ValueError("Full-body framing fails continuous scale-reference coverage")
+        if not all(.05<=v<=.95 for v in composition["head_uv"]+composition["foot_uv"]):raise ValueError("Clipped full-body reference")
+
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None,photographic=None,diversity=None,natural_groves=False,historical_weather=None,historical_bounce=None,sky_review=False,panorama=None,full_body=False,directed_continuity=False,population_config=None,editorial_start_frame=-1):
+    if editorial_start_frame!=-1 and (not enhanced or frames_count!=60 or editorial_start_frame not in (0,60,120) or bool(character)!=(editorial_start_frame!=0) or (character and not directed_continuity) or population_config):raise ValueError("Invalid three-shot editorial frame window")
+    population_sources=None
+    if population_config is not None:
+        if not (character and enhanced and full_body and directed_continuity and natural_groves and width>=1920 and historical_weather=='overcast') or cinematic47 or historical_bounce or sky_review:raise ValueError('Population requires directed full-body cinema and matched overcast sources')
+        import woodland_population as wp
+        population_sources=wp.verify_sources(population_config)
+    if directed_continuity and (character is None or cinematic47 or not enhanced):raise ValueError('Directed continuity requires a native enhanced character shot')
+    if full_body and (character is None or not enhanced or cinematic47):raise ValueError('Full-body editorial framing requires an enhanced nonphysical character study')
     if (sky_review or panorama) and (not historical_weather or width<1920 or character or cinematic47 or historical_bounce):raise ValueError("Photographic sky requires isolated native woodland weather comparison")
     if panorama and not sky_review:raise ValueError("Photographic sky requires explicit review")
     sky_source=None
@@ -294,6 +310,19 @@ far = 300.0
                 resources="".join(f'[ext_resource type="Texture2D" path="res://{name}" id="{97+i}"]\n' for i,name in enumerate(names))
                 scene=scene.replace('[sub_resource type="ShaderMaterial" id="Ground"]',resources+'[sub_resource type="ShaderMaterial" id="Ground"]')
                 scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nstudy_skin_color = ExtResource("97")\nstudy_skin_normal = ExtResource("98")\nstudy_skin_roughness = ExtResource("99")')
+        if editorial_start_frame>=0:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\neditorial_start_frame = '+str(editorial_start_frame))
+        if directed_continuity:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\ndirected_continuity = true')
+        if population_sources:
+            for tier,item in population_sources.items():
+                folder=project/("population-"+tier);folder.mkdir()
+                for name in ("vat.json",*item["record"]["files"]):
+                    shutil.copyfile(item["path"]/name,folder/name)
+                (folder/"sole-support.json").write_text(json.dumps(item["sole_support"],separators=(",",":")))
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\npopulation_study = true')
+        if full_body:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nfull_body_framing = true')
         if enhanced:
             scene=scene.replace("fog_density = 0.002","physical_landscape_sky = true\nfog_density = 0.0045").replace("light_energy = 1.4","light_energy = 1.0\nlight_angular_distance = 3.5")
         if cinematic47:scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\ncinematic47 = true')
@@ -332,7 +361,17 @@ far = 300.0
         import_cmd=[godot,"--audio-driver","Dummy","--rendering-method","forward_plus","--path",project,"--editor","--import"] if forest_record else [godot,"--headless","--path",project,"--editor","--import"]
         run(import_cmd,log)
         frames=temp/"frames";frames.mkdir()
-        stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=render_timeout(capture_count))
+        try:
+            stdout=run([godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution",f"{width}x{height}","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after",str(capture_count),"res://cinematic.tscn","--","res://scenes/survey-study.tscn",str(frames_count/30),"308"],log,timeout=render_timeout(capture_count))
+        except (RuntimeError,subprocess.TimeoutExpired):
+            # Preserve real native failure imagery before TemporaryDirectory deletes it.
+            # These are diagnostic frames only, possibly warmup or incomplete scene.
+            partial=sorted(frames.glob("*.png"))
+            if partial:
+                shutil.copyfile(partial[0],out/"failed-capture-first.png")
+                shutil.copyfile(partial[-1],out/"failed-capture-last.png")
+                (out/"failed-capture.json").write_text(json.dumps({"status":"failed-native-capture","captured_png_count":len(partial),"expected_png_count":capture_count,"first":partial[0].name,"last":partial[-1].name,"visual_approved":False,"publication_approved":False},indent=2)+"\n")
+            raise
         import re
         witness=re.search(r"SURVEY_CAMERA_GROUND_CLEARANCE ([0-9.]+)",stdout)
         if character_record:
@@ -388,8 +427,7 @@ far = 300.0
                 composition_rows=re.findall(r"NATIVE_PORTRAIT_COMPOSITION (\{[^\n]+\})",stdout)
                 if not composition_rows:raise ValueError("Missing actual portrait composition")
                 composition=json.loads(composition_rows[-1])
-                if composition["physical"]!=cinematic47 or composition["ground_clearance_m"]<.3 or not 2.7<=composition["camera_distance_m"]<=3.1 or not all(0<=v<=1 for v in composition["head_uv"]):raise ValueError("Invalid native portrait framing")
-                if portrait_focus["far_enabled"] is not True or abs(portrait_focus["distance_m"]-4.2)>0.001:raise ValueError("Portrait focus mismatch")
+                validate_character_framing(composition,portrait_focus,cinematic47,full_body)
             witness=re.search(r"WOODLAND_DETAIL_COUNTS (\[[^\n]+\])",stdout)
             if not witness:raise ValueError("Missing detail placement witness")
             detail_counts=json.loads(witness[1])
@@ -465,8 +503,11 @@ far = 300.0
         if sky_review:
             import woodland_sky_review
             woodland_sky_review.validate_sky(sky_native,sky_source,weather_profile)
-        report={"historical_sky":sky_native,"historical_sky_source":sky_source,"historical_bounce":bounce_native,"historical_weather":weather_profile,"historical_weather_native":weather_native,"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
+        edit_clock=native_record("NATIVE_EDIT_CLOCK") if editorial_start_frame>=0 else None
+        directed_anchor=native_record("NATIVE_DIRECTED_ANCHOR") if directed_continuity else None
+        population_receipt=wp.validate_native(stdout,population_sources,frames_count) if population_sources else None
+        report={"edit_clock":edit_clock,"population":population_receipt,"directed_anchor":directed_anchor,"historical_sky":sky_native,"historical_sky_source":sky_source,"historical_bounce":bounce_native,"historical_weather":weather_profile,"historical_weather_native":weather_native,"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);p.add_argument("--cinematic47",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--natural-groves",action="store_true");p.add_argument("--diversity",type=Path);p.add_argument("--photographic",type=Path);p.add_argument("--historical-weather",choices=("overcast","storm"));p.add_argument("--historical-bounce",choices=("off","on","no-occlusion"));p.add_argument("--sky-review",action="store_true");p.add_argument("--panorama",type=Path);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None,cinematic47=a.cinematic47,botanical=a.botanical.resolve() if a.botanical else None,photographic=a.photographic.resolve() if a.photographic else None,diversity=a.diversity.resolve() if a.diversity else None,natural_groves=a.natural_groves,historical_weather=a.historical_weather,historical_bounce=a.historical_bounce,sky_review=a.sky_review,panorama=a.panorama.resolve() if a.panorama else None)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--source",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--godot",required=True);p.add_argument("--soil",type=Path);p.add_argument("--forest",type=Path);p.add_argument("--frames",type=int,default=12);p.add_argument("--width",type=int,default=480);p.add_argument("--height",type=int,default=270);p.add_argument("--view",type=int,default=0);p.add_argument("--enhanced",action="store_true");p.add_argument("--character",type=Path);p.add_argument("--cinematic47",action="store_true");p.add_argument("--botanical",type=Path);p.add_argument("--natural-groves",action="store_true");p.add_argument("--diversity",type=Path);p.add_argument("--photographic",type=Path);p.add_argument("--historical-weather",choices=("overcast","storm"));p.add_argument("--historical-bounce",choices=("off","on","no-occlusion"));p.add_argument("--sky-review",action="store_true");p.add_argument("--panorama",type=Path);p.add_argument("--paced",action="store_true");p.add_argument("--full-body",action="store_true");p.add_argument("--directed-continuity",action="store_true");p.add_argument("--population-config",type=Path);p.add_argument("--editorial-start-frame",type=int,default=-1);a=p.parse_args();main(a.source.resolve(),a.out.resolve(),a.godot,a.soil.resolve() if a.soil else None,a.forest.resolve() if a.forest else None,a.frames,a.width,a.height,a.view,a.enhanced,a.character.resolve() if a.character else None,paced=a.paced,cinematic47=a.cinematic47,botanical=a.botanical.resolve() if a.botanical else None,photographic=a.photographic.resolve() if a.photographic else None,diversity=a.diversity.resolve() if a.diversity else None,natural_groves=a.natural_groves,historical_weather=a.historical_weather,historical_bounce=a.historical_bounce,sky_review=a.sky_review,panorama=a.panorama.resolve() if a.panorama else None,full_body=a.full_body,directed_continuity=a.directed_continuity,population_config=a.population_config,editorial_start_frame=a.editorial_start_frame)

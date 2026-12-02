@@ -9,6 +9,8 @@ uniform float film_seconds = 0.0;
 uniform vec4 surface_color : source_color = vec4(0.56,0.38,0.23,1.0);
 uniform bool use_vertex_color = false;
 uniform bool use_atlas = false;
+uniform bool woodland_palette = false;
+varying float material_class;
 uniform sampler2D atlas_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D atlas_roughness : filter_linear_mipmap_anisotropic, repeat_disable;
 varying float shade;
@@ -26,12 +28,19 @@ void vertex() {
     VERTEX += mix(pa,pb,t);
     NORMAL = normalize(mix(na,nb,t));
     authored_color = COLOR.rgb;
+    material_class = UV2.y;
     shade = mix(0.72,1.14,INSTANCE_CUSTOM.b);
 }
 void fragment() {
     ALBEDO = (use_vertex_color ? authored_color : surface_color.rgb)*shade;
     ROUGHNESS = 0.83;
-    if (use_atlas) {
+    if (woodland_palette) {
+        // Explicit source material class, independent of MultiMesh COLOR modulation.
+        vec3 cloth = mix(vec3(.075,.052,.031),vec3(.19,.15,.095),clamp((shade-.85)*3.0,0.0,1.0));
+        vec3 skin = vec3(.28,.15,.09)*shade;
+        ALBEDO = mix(cloth,skin,smoothstep(.35,.65,material_class));
+        ROUGHNESS = mix(.89,.65,smoothstep(.35,.65,material_class));
+    } else if (use_atlas) {
         ALBEDO = texture(atlas_albedo,UV).rgb*shade;
         ROUGHNESS = clamp(texture(atlas_roughness,UV).r,0.05,1.0);
     }

@@ -22,6 +22,8 @@ func populate(surface: Node, sources: Array[PackedScene], seed_value: int, focus
 		var rng := RandomNumberGenerator.new()
 		rng.seed=seed_value+8500+k*73
 		var buckets := {}
+		var layout := HashingContext.new()
+		layout.start(HashingContext.HASH_SHA256)
 		var occupied := {}
 		var count := 0
 		var submitted := 0
@@ -58,6 +60,7 @@ func populate(surface: Node, sources: Array[PackedScene], seed_value: int, focus
 			var key := Vector3i(floori(x/16),variant,floori(z/16))
 			if not buckets.has(key):buckets[key]=[]
 			buckets[key].append(pose)
+			layout.update(var_to_bytes([variant,pose]))
 			if not focus_points.is_empty() and count<QUOTAS[k]/2:foreground_count+=1
 			count+=1
 			submitted+=triangles(variants[variant])
@@ -83,7 +86,7 @@ func populate(surface: Node, sources: Array[PackedScene], seed_value: int, focus
 			node.multimesh=mm
 			add_child(node)
 		if error>.001:return false
-		report.append({"asset":IDS[k],"instances":count,"variants":variants.size(),"triangles":submitted,"batches":buckets.size(),"root_error_m":error,"cell_m":16,"minimum_spacing_m":min_space,"camera_corridor_allocated":foreground_count})
+		report.append({"asset":IDS[k],"instances":count,"variants":variants.size(),"triangles":submitted,"batches":buckets.size(),"root_error_m":error,"cell_m":16,"minimum_spacing_m":min_space,"camera_corridor_allocated":foreground_count,"layout_sha256":layout.finish().hex_encode()})
 	loader.queue_free()
 	print("NATIVE_BOTANICAL_DIVERSITY ",JSON.stringify(report))
 	return true

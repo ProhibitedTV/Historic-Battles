@@ -1,0 +1,88 @@
+name: Populated woodland cinematic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/populated-woodland.yml'
+      - 'engine/woodland_population.gd'
+      - 'engine/ambient_vat.gdshader'
+      - 'engine/vat_asset.gd'
+      - 'tools/woodland_population.py'
+      - 'tools/survey_cinematic.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sequence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Reuse exact validated independent draped geometry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15542737443/zip" -o "$RUNNER_TEMP/tunic.zip"
+          echo '345362bbaf784b06923d273c9e697b7959f66a199aae1e2956b58fb90b377a7b  '"$RUNNER_TEMP/tunic.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/tunic.zip" -d "$RUNNER_TEMP/controls"
+          echo '8d6bb5ee65509ef1df22f7a9a9e163a45f34fa358257b4606f7d544518c3c4e1  '"$RUNNER_TEMP/controls/draped/tunic.glb" | sha256sum -c -
+          python tools/stage_character.py --source "$RUNNER_TEMP/controls/draped/tunic.glb" --out "$RUNNER_TEMP/actor" --fine-textile
+      - name: Pinned survey and botanical inputs
+        run: |
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+          for asset in forest_leaves_02 tree_bark_03; do
+            python tools/source_photo_scans.py --asset "$asset" --out "$RUNNER_TEMP/photos/$asset" --download
+          done
+          for asset in shrub_04 shrub_03 grass_medium_02; do
+            python tools/source_botanical.py --asset "$asset" --out "$RUNNER_TEMP/plants/$asset" --download
+          done
+      - name: Exact production engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Reuse sealed independent VAT representations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_ID: '15514939697'
+          ARCHIVE_SHA: 'f58305b09df4686289bbfb36f2a2bba133c12b4e64cc65842e05ebe338a6338d'
+          MID_VAT: '69a9f2e94b7e135467f7400109b2986ddecd0aa81e0800b628d6d163fcbc0d48'
+          MID_SAMPLING: '3b8c18e5ed0a4d6345b46b38b14c7b5e283d790d91c07e39dcce7be06575ce98'
+          DISTANT_VAT: '7797b6fe62839f5eb6b044da859e855a165da1634f64458f83b2a378083045f2'
+          DISTANT_SAMPLING: 'f7fa77d473d1f11b2ff8e813fb994555762e482073e3ef1ff77cf8c8afba2e17'
+        run: |
+          set -euo pipefail
+          [[ "$ARCHIVE_ID" =~ ^[0-9]+$ && "$ARCHIVE_SHA" =~ ^[a-f0-9]{64}$ ]]
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE_ID/zip" -o "$RUNNER_TEMP/population.zip"
+          echo "$ARCHIVE_SHA  $RUNNER_TEMP/population.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/population.zip" 'ambient-vat/*' 'distant-vat/*' 'mixed-crowd-1024/acceptance.json' 'distant-1024/acceptance.json' -d "$RUNNER_TEMP/population"
+          python - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          tiers={}
+          for name,folder,env in (("mid","ambient-vat","MID"),("distant","distant-vat","DISTANT")):
+              tiers[name]={"path":str(root/"population"/folder),"vat_sha256":os.environ[env+"_VAT"],"sampling_sha256":os.environ[env+"_SAMPLING"]}
+          for name,receipt in (("mid","mixed-crowd-1024"),("distant","distant-1024")):
+              r=json.loads((root/"population"/receipt/"acceptance.json").read_text())
+              assert r["source_vat_sha256"]==tiers[name]["vat_sha256"] and r["repeated_candidate_meshes"]==1024
+          (root/"population.json").write_text(json.dumps({"schema":1,"tiers":tiers}))
+          PY
+      - name: Render actual populated woodland full-body angle
+        run: |
+          mkdir -p "$RUNNER_TEMP/sequence"
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 60 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather overcast --paced --character "$RUNNER_TEMP/actor" --full-body --directed-continuity --population-config "$RUNNER_TEMP/population.json" --out "$RUNNER_TEMP/sequence/populated"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: populated-woodland-cinematic
+          path: ${{ runner.temp }}/sequence/
