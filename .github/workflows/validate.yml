@@ -47,6 +47,8 @@ jobs:
           python -m unittest discover -s tests -p test_localization.py -v
       - name: Native editorial assembly and targeted cache recovery
         run: python -m unittest discover -s tests -p test_native_editorial_assembly.py -v
+      - name: Native picture-bound ambience fixture
+        run: python -m unittest discover -s tests -p test_editorial_ambience.py -v
       - name: Native soundtrack mixing acceptance
         run: python tools/score_fixture.py
       - name: Native fixed-frame preview render

@@ -6,12 +6,20 @@ import argparse, json, os, re, shutil, subprocess, tempfile, wave
 from pathlib import Path
 import editorial_clock, editorial_assembly as ea, historical_graphics, film_pipeline as fp
 import gpu_ownership, production_dispatch as dispatch, production_quality as quality
-import editorial_stereo
+import editorial_stereo, editorial_ambience
 import narrated_preview as preview, survey_cinematic as survey, render_finish, studio, produce
 
 EPISODE="009-teutoburg-forest"
 FROZEN="038e42bf15f10cf9f0514a168108fb8dbaff5a54"
-VIEWS={"opening-relief":0,"survey-return":4}
+VIEWS={"opening-relief":0,"survey-return":4,"regional-landscape":1,"quiet-landscape":3}
+# The latter two are illustrative environment candidates only. The separate
+# ecology/asset readiness gate is unchanged; no ancient ecology is asserted.
+CONTRACTS={
+ "opening-relief":("survey-overview",["survey-terrain"],"overcast-day","overcast"),
+ "survey-return":("survey-overview",["survey-terrain"],"overcast-day","overcast"),
+ "regional-landscape":("environment",["survey-terrain","regional-ecology-review"],"overcast-day","overcast"),
+ "quiet-landscape":("environment",["survey-terrain","regional-ecology-review"],"soft-day",None)
+}
 GIB=1024**3
 
 def orders(clock):
@@ -19,10 +27,11 @@ def orders(clock):
     for row in clock["shots"]:
         ident=row["shot"]
         if ident not in VIEWS:continue
-        if row["kind"]!="survey-overview" or row["required_assets"]!=["survey-terrain"] or row["camera"]["lighting"]!="overcast-day":
+        kind,assets,lighting,weather=CONTRACTS[ident]
+        if row["kind"]!=kind or row["required_assets"]!=assets or row["camera"]["lighting"]!=lighting or row["camera"]["motion"]!="camera-only":
             raise ValueError("Survey storyboard contract changed: "+ident)
         result.append({"shot":ident,"frames":row["end_frame_exclusive"]-row["start_frame"],
-                       "view":VIEWS[ident],"evidence_label":row["evidence_label"],"sources":row["sources"]})
+                       "view":VIEWS[ident],"weather":weather,"ecology_approved":False,"evidence_label":row["evidence_label"],"sources":row["sources"]})
     if len(result)!=len(VIEWS):raise ValueError("Incomplete survey shot orders")
     return result
 
@@ -77,10 +86,10 @@ def verify_survey(dest,row,key,c):
     if studio.digest(dest/"acceptance.json")!=receipt["native_receipt_sha256"]:
         raise ValueError("Changed native receipt")
     fp.video_only(c,clip,row["frames"],1920,1080)
-    quality.validate(native,clip,row["frames"],1920,1080,weather_review=True)
+    quality.validate(native,clip,row["frames"],1920,1080,weather_review=row["weather"] is not None)
     if native.get("view_preset")!=row["view"] or native.get("character_candidate") is not None or not native.get("preview_pacing"):
         raise ValueError("Incorrect survey camera")
-    if (native.get("historical_weather") or {}).get("id")!="overcast":raise ValueError("Wrong candidate lighting")
+    if (native.get("historical_weather") or {}).get("id")!=row["weather"]:raise ValueError("Wrong candidate lighting")
     return receipt
 
 def gpu_gate(c):
@@ -107,10 +116,10 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
     # Preserve original measured source, mandatory finishing and native PNG capture.
     # Camera duration is the editorial shot itself, never looped or padded.
     survey.main(inputs/"survey/raw",local,c["godot"],inputs/"sourced/forest-ground",forest,
-                row["frames"],1920,1080,row["view"],True,paced=True,historical_weather="overcast")
+                row["frames"],1920,1080,row["view"],True,paced=True,historical_weather=row["weather"])
     clip=local/"survey-study.mp4"
     fp.video_only(c,clip,row["frames"],1920,1080)
-    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],1920,1080,weather_review=True)
+    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],1920,1080,weather_review=row["weather"] is not None)
     with tempfile.TemporaryDirectory(prefix=".publish-",dir=cache) as td:
         stage=Path(td)/"entry";stage.mkdir()
         for path in sorted(local.iterdir()):
@@ -119,7 +128,7 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
                  "video_sha256":studio.digest(clip),"frames":row["frames"],"fps":30,
                  "editorial_sha256":ea.plan_key(clock),"native_receipt_sha256":studio.digest(local/"acceptance.json"),
                  "source_pins":pins,"sources":row["sources"],"evidence_label":row["evidence_label"],
-                 "resolution":[1920,1080],"historical_approved":False,"visual_approved":False,
+                 "resolution":[1920,1080],"ecology_approved":False,"historical_approved":False,"visual_approved":False,
                  "publication_approved":False}
         produce.write_json(stage/"receipt.json",receipt)
         verify_survey(stage,row,key,c)
@@ -188,11 +197,22 @@ def main(a):
             produce.write_json(out/"editorial-report.json",report)
             return report
         publish()
-        for row in rows:
-            produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"publication_approved":False})
-            dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha)
-            manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
-            publish()
+        failures={}
+        # Modern terrain orders first; one failed independent shot does not
+        # prevent other safe orders or the incomplete review from publishing.
+        for row in sorted(rows,key=lambda r: (r["shot"] not in ("opening-relief","survey-return"),r["view"])):
+            dispatch.require_start();gpu_ownership.assert_owned()
+            if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
+            produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"failures":failures,"publication_approved":False})
+            try:
+                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha)
+                manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
+                publish()
+            except Exception as exc:
+                failures[row["shot"]]=str(exc)
+                print("Independent shot failed",row["shot"],str(exc),flush=True)
+        report=publish()
+        manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
         report=publish()
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
         # Reuse segment cache but keep each completed assembled review immutable.
@@ -205,7 +225,7 @@ def main(a):
                 raise ValueError("Changed assembled review")
         produce.write_json(out/"job-status.json",{"state":"complete-partial-editorial-candidate",
                            "candidate_frames":report["candidate_frames"],"missing_frames":report["missing_frames"],
-                           "publication_approved":False})
+                           "failed_shots":failures,"publication_approved":False})
     except BaseException as exc:
         if (out/"campaign-plan.json").exists():
             produce.write_json(out/"job-status.json",{"state":"failed","error":str(exc),"publication_approved":False})
