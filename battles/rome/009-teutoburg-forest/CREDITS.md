@@ -127,3 +127,18 @@ Before publication, reconcile against final picture/audio manifests and provenan
 - Confirm individual Poly Haven, MakeHuman pack and other asset creators from original provider metadata, and resolve conflicting licenses.
 - Reconcile additional archaeology references (including user-supplied publications), object-level evidence and permitted reproductions as accepted.
 - Assemble and validate the actual credit sequence after picture lock; this ledger does not alter the running renderer or declare the film ready.
+
+## Archaeological equipment and everyday material-culture research (2026-12-02)
+
+Merged research intake [PR #85](https://github.com/ProhibitedTV/Historic-Battles/pull/85). The operator supplied the Rost and Wilbers-Rost Gladius XXX (2010) PDF, SHA-256 `fb46098d76906abda25c5778516346ef57a5426eae813773b694ff5c4bf33f20`. Research reference only; original images not redistributed. Other entries are institutional leads or accessible summaries, not a claim that all full texts were obtained. See [equipment evidence ledger](research/equipment-evidence.json) for precise rights and acquisition status.
+
+- [Kalkriese – Ort der Varusschlacht? Eine quellenkritische Analyse anhand der Kleinfunde der Kalkriese-Niewedder Senke](https://medialibrary.reichert-verlag.de/en/9783752003796_kalkriese_ort_der_varusschlacht/) — reference only; approval and reproduction rights not implied.
+- [Weapons at the battlefield of Kalkriese](https://gladius.revistas.csic.es/index.php/gladius/article/view/226/) — reference only; approval and reproduction rights not implied.
+- [Computertomographische Messungen an den frühkaiserzeitlichen römischen Schilden aus Kalkriese](https://epub.ub.uni-muenchen.de/110465/) — reference only; approval and reproduction rights not implied.
+- [Der römische Schienenpanzer](https://www.kalkriese-varusschlacht.de/die-varusschlacht/schienenpanzer-1.html) — reference only; approval and reproduction rights not implied.
+- [Kalkriese als Ort der Varusschlacht – eine anhaltende Kontroverse I. Metallanalytische Untersuchungen der Buntmetallfundstücke](https://hn-nrw.org/roemische-legion-in-kalkriese/) — reference only; approval and reproduction rights not implied.
+- [Forschungsprojekt abgeschlossen](https://www.kalkriese-varusschlacht.de/presse/pressemappe-abschluss-forschungsprojekt.html) — reference only; approval and reproduction rights not implied.
+- [Bones and Equipment of Horses and Mules on the Ancient Battlefield of Kalkriese, Northern Germany](https://e-journals.ku.lt/journal/AB/article/1153/info) — reference only; approval and reproduction rights not implied.
+- [Kalkriese 4. Katalog der römischen Funde vom Oberesch. Die Schnitte 1 bis 22](https://www.academia.edu/35041345/RGF_66_2008_Joachim_Harnecker_Kalkriese_4_Katalog_der_r%C3%B6mischen_Funde_vom_Oberesch_Die_Schnitte_1_bis_22) — reference only; approval and reproduction rights not implied.
+- [Kalkriese 5. Die römischen Funde vom Oberesch: Die Schnitte 23 bis 39](https://www.academia.edu/34888379/RGF_69_2011_Joachim_Harnecker_Dorothea_Mylo_Kalkriese_5_Die_r%C3%B6mischen_Funde_vom_Oberesch_Die_Schnitte_23_bis_39) — reference only; approval and reproduction rights not implied.
+- [Roman lorica segmentata](https://www.iis.fraunhofer.de/en/ff/zfp/research-areas/Digitization_of_cultural_assets/Roemischer_Schienenpanzer.html) — reference only; approval and reproduction rights not implied.
