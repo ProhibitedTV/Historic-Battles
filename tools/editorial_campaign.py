@@ -4,7 +4,7 @@ from pathlib import Path
 import archaeology_night as art,editorial_survey_night as survey
 import editorial_clock,editorial_assembly as ea,film_pipeline as fp,production_dispatch as dispatch
 import gpu_ownership,produce,studio
-import character_art_lane
+import character_art_lane, wildlife_intake
 
 FROZEN="038e42bf15f10cf9f0514a168108fb8dbaff5a54"
 PROD=Path("/mnt/z/Historic-Battles/Production")
@@ -47,7 +47,11 @@ def run(a):
     if a.human:
         survey.separate([a.human.resolve(),a.eyes.resolve(),out,scratch,frozen,audio,inputs,forest])
         character=character_art_lane.source_plan(a.human.resolve(),a.eyes.resolve(),a.blender)
-    plan={"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
+    wildlife=None
+    if a.wildlife_inbox:
+        survey.separate([a.wildlife_inbox.resolve(),out,scratch,frozen,audio,inputs,forest])
+        wildlife=wildlife_intake.plan(a.wildlife_inbox.resolve())
+    plan={"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
           "audio_receipt_sha256":studio.digest(audio/"audio-night-complete.json"),
           "voice_sha256":voice_sha,"source_pins":pins,"config":c,"character":character,
           "original_config_sha256":studio.digest(config),
@@ -109,6 +113,8 @@ def run(a):
         if character:
             local=scratch/("character-"+revision[:12]);local.mkdir(exist_ok=True)
             attempt("tailored-character-art",lambda:character_art_lane.run(c,a.human.resolve(),a.eyes.resolve(),a.blender,out/"character",local,revision,character))
+        if wildlife and wildlife["assets"]:
+            attempt("wildlife-source-intake",lambda:wildlife_intake.run(a.wildlife_inbox.resolve(),out/"wildlife",a.blender,wildlife))
         if frozen_receipt(frozen)!=plan["frozen_receipt_sha256"] or studio.digest(audio/"audio-night-complete.json")!=plan["audio_receipt_sha256"]:
             raise ValueError("Sealed inputs changed")
         if any(v["state"]!="complete-candidate" for v in status.values()):raise RuntimeError("Partial campaign; inspect campaign-status.json")
@@ -120,5 +126,6 @@ if __name__=="__main__":
     p.add_argument("--production",type=Path,default=PROD)
     p.add_argument("--scratch",type=Path,required=True)
     p.add_argument("--human",type=Path);p.add_argument("--eyes",type=Path);p.add_argument("--blender",default="blender")
+    p.add_argument("--wildlife-inbox",type=Path)
     p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())
