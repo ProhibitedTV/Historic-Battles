@@ -63,3 +63,15 @@ class HistoricalGraphicsTests(unittest.TestCase):
                 still.write_bytes(b'fixture-still')
                 clip.write_bytes(b'changed')
                 with self.assertRaises(ValueError):g.reusable_entries(root,clock,orders,'ffprobe')
+
+    def test_original_scene_pins_survive_a_combined_manifest(self):
+        import copy
+        _,orders=g.orders(studio.episode_folder(g.EPISODE))
+        order=orders[2];video,receipt=g.LEGACY_CLIPS[order['shot']]
+        entry={'source_revision':'b4b523127f6d90d62b5015f03c47c7289ca75218',
+               'sha256':video,'receipt_sha256':receipt}
+        self.assertTrue(g.original_scene(entry,order))
+        self.assertFalse(g.original_scene({**entry,'receipt_sha256':'0'*64},order))
+        self.assertFalse(g.original_scene({**entry,'sha256':'0'*64},order))
+        changed=copy.deepcopy(order);changed['pages'][0][2][0]=('Changed','Unverified content')
+        self.assertFalse(g.original_scene(entry,changed))

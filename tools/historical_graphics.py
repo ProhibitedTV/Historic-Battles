@@ -53,6 +53,12 @@ LEGACY_ORDERS={
     "source-perspectives":"ea39cd3046845f96e4e106867537bb9a9ee1b37cb3af8c5a83f54cf6706db338",
     "historical-uncertainty":"2facacd3be044d333baebcfe5097d7d2abd0cdc4e93fc48b5bdfadb785df3224",
     "interpretation":"0f42b1ab1d5977ed30e5cf1d091d44cb8a33333e14f4ee61b560c7121f66c448"}
+# Original per-scene pins survive intact inside a later combined manifest.
+# Both receipt and picture bytes must still match the original artifact.
+LEGACY_CLIPS={
+    "source-perspectives":("6defd32c51f07a8f949acf14ae631a09b59723e2cc72c5bc904e42701b501423","c85823775c89154eb65027641014147539846e1dc0cd2ad9dde2da53ba11720f"),
+    "historical-uncertainty":("931f10d6ec10f4cd453a7636fbed888cf6bc92c3294593dda5b961a7f5089733","d1f0f988ea01af07dbdb44fc8a0c19cf802b2343a5df30c567470ff6aac5dbc9"),
+    "interpretation":("eea19d071c8fa3852e86ca311d13457f098871461d3ec6f03db3963a6a283590","0ae9b704cb3ab5107118ac03f65674cfa3724b5311657b7bf74d2a22d5af423b")}
 W,H=1920,1080
 FONTROOT=Path("/usr/share/fonts/truetype/dejavu")
 def write(path,obj):
@@ -150,6 +156,12 @@ def render_page(order,index,path,fontroot):
     im.save(path)
 def run(args):
     assembly.run(args)
+def original_scene(entry,order):
+    ident=order["shot"]
+    return (assembly.plan_key(order)==LEGACY_ORDERS.get(ident)
+            and entry.get("source_revision")=="b4b523127f6d90d62b5015f03c47c7289ca75218"
+            and (entry.get("sha256"),entry.get("receipt_sha256"))==LEGACY_CLIPS.get(ident))
+
 def reusable_entries(root,clock,work,ffprobe):
     """Validate a complete source package; return only unchanged expected scenes."""
     import hosted_graphics_intake
@@ -171,7 +183,7 @@ def reusable_entries(root,clock,work,ffprobe):
             raise ValueError("Wrong graphics source format")
         if any(rec.get(k) is not False for k in ("visual_approved","historical_approved","publication_approved")):
             raise ValueError("Unexpected graphics source approval")
-        if rec.get("render_contract_sha256")!=render_contract(order) and not (legacy and assembly.plan_key(order)==LEGACY_ORDERS.get(ident)):
+        if rec.get("render_contract_sha256")!=render_contract(order) and not original_scene(entry,order):
             continue
         if entry["path"]!=ident+"/picture.mp4" or entry["receipt_path"]!=ident+"/receipt.json":
             raise ValueError("Unexpected graphics source layout")
