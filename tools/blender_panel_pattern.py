@@ -66,7 +66,8 @@ def build_panel_pattern(body):
         strip.append(b);strips[i]=strip
         # Only center shoulder seam vertices are attached to the wearer.
         # Free edges and neckline retain physical simulation.
-        support.extend(strip[2:4])
+        if i-1 in shoulder_columns and i+1 in shoulder_columns:
+            support.extend(strip[2:4])
     for i in shoulder_columns:
         if i+1 not in strips:continue
         a,b=strips[i],strips[i+1]
