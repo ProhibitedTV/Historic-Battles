@@ -1,0 +1,34 @@
+name: Native wildlife source decoding
+on:
+  pull_request:
+    paths:
+      - 'tools/wildlife_decode.mjs'
+      - 'tools/blender_wildlife_decode_probe.py'
+      - 'tools/wildlife_decoded_verify.py'
+      - '.github/workflows/wildlife-decode.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse exact already decoded derivatives
+        uses: actions/download-artifact@v4
+        with:
+          name: native-wildlife-decoded-candidates
+          run-id: 46888871417
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/decoded
+      - run: python tools/wildlife_decoded_verify.py "$RUNNER_TEMP/decoded"
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Native Blender import and inspect rig textures and actions
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_wildlife_decode_probe.py -- "$RUNNER_TEMP/decoded"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-wildlife-decoded-candidates
+          path: ${{ runner.temp }}/decoded/
