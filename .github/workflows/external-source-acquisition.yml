@@ -1,0 +1,29 @@
+name: Authorized external asset acquisition
+on:
+  pull_request:
+    paths:
+      - 'tools/external_source_acquisition.py'
+      - 'battles/rome/009-teutoburg-forest/art/external-source-orders.json'
+      - '.github/workflows/external-source-acquisition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [animals, environment]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/external_source_acquisition.py --out "$RUNNER_TEMP/assets" --group ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-review-${{ matrix.group }}
+          path: ${{ runner.temp }}/assets/
