@@ -8,7 +8,7 @@ import textile_microdetail as base
 
 SIZE=512
 def maps(order):
-    if order["weave"] not in ("plain","twill"):raise ValueError("Unknown weave")
+    if order["weave"] not in ("plain","twill","basket"):raise ValueError("Unknown weave")
     warp, weft=order["warp_srgb"], order["weft_srgb"]
     for color in (warp,weft):
         if len(color)!=3 or any(type(x)!=int or not 0<=x<=255 for x in color):raise ValueError("Invalid color")
@@ -27,7 +27,9 @@ def maps(order):
             u=(x+.65*math.sin(2*math.pi*3*y/SIZE))%SIZE
             v=(y+.55*math.sin(2*math.pi*5*x/SIZE))%SIZE
             i,j=int(u/pitch),int(v/pitch)
-            warp_top=(i+j)%2==0 if order["weave"]=="plain" else (i-j)%4<2
+            if order["weave"]=="plain":warp_top=(i+j)%2==0
+            elif order["weave"]=="twill":warp_top=(i-j)%4<2
+            else:warp_top=(i//2+j//2)%2==0
             a=math.exp(-((u%pitch-pitch/2)/(pitch*.36))**2)*variation[i]
             b=math.exp(-((v%pitch-pitch/2)/(pitch*.36))**2)*variation[j]
             upper,lower=(a,b) if warp_top else (b,a)
