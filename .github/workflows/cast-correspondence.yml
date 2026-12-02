@@ -281,7 +281,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$(git hash-object tools/blender_panel_tunic_motion.py)" != "61250a8161ab41dcbac72c385f94597a4e9a69ff" ] || [ "$(git hash-object tools/blender_panel_pattern.py)" != "a08fccfa8920f199a464b6a1dd9451652d33b23d" ]; then
+          # Both blobs have identical standing-mode execution; the second
+          # fixes slicing only when additional gait arguments are present.
+          PANEL_SCRIPT="$(git hash-object tools/blender_panel_tunic_motion.py)"
+          if { [ "$PANEL_SCRIPT" != "61250a8161ab41dcbac72c385f94597a4e9a69ff" ] && [ "$PANEL_SCRIPT" != "aeaffc5db7aab1677e1e32b1ff6fb37f33891aa6" ]; } || [ "$(git hash-object tools/blender_panel_pattern.py)" != "a08fccfa8920f199a464b6a1dd9451652d33b23d" ]; then
             echo "Standing physics changed; regenerate"
             exit 0
           fi
