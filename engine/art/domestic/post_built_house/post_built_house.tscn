@@ -8,25 +8,25 @@
 
 [sub_resource type="ShaderMaterial" id="timber"]
 shader = ExtResource("1")
-shader_parameter/base_color = Color(0.31, 0.22, 0.135, 1)
+shader_parameter/base_color = Vector3(0.31, 0.22, 0.135)
 shader_parameter/grain_scale = Vector3(36, 8, 36)
 shader_parameter/variation = 0.29
 
 [sub_resource type="ShaderMaterial" id="daub"]
 shader = ExtResource("1")
-shader_parameter/base_color = Color(0.55, 0.45, 0.32, 1)
+shader_parameter/base_color = Vector3(0.55, 0.45, 0.32)
 shader_parameter/grain_scale = Vector3(48, 45, 48)
 shader_parameter/variation = 0.19
 
 [sub_resource type="ShaderMaterial" id="thatch"]
 shader = ExtResource("1")
-shader_parameter/base_color = Color(0.5, 0.37, 0.2, 1)
+shader_parameter/base_color = Vector3(0.5, 0.37, 0.2)
 shader_parameter/grain_scale = Vector3(7, 66, 140)
 shader_parameter/variation = 0.29
 
 [sub_resource type="ShaderMaterial" id="earth"]
 shader = ExtResource("1")
-shader_parameter/base_color = Color(0.31, 0.24, 0.16, 1)
+shader_parameter/base_color = Vector3(0.31, 0.24, 0.16)
 shader_parameter/grain_scale = Vector3(53, 32, 53)
 shader_parameter/variation = 0.29
 

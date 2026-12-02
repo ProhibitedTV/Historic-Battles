@@ -82,9 +82,9 @@ func _ready() -> void:
 				swatch.position = Vector3(-.078 if i==0 else .078,0,0)
 				print("NATIVE_WOOL_MAPS ",id," ",mesh.size)
 			sun.rotation_degrees=Vector3(-32,-30,0)
-			cam.position = Vector3(0,.36,.25)
+			cam.position = Vector3(0,.49,.30)
 			cam.look_at(Vector3.ZERO)
-			cam.fov = 32
+			cam.fov = 40
 		_:
 			push_error("Unknown review view")
 			get_tree().quit(1)

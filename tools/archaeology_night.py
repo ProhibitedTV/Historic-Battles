@@ -69,6 +69,12 @@ def run_cmd(cmd,log,timeout):
     if p.returncode:raise RuntimeError("Native process failed: "+str(log))
     text=log.read_text(encoding="utf-8",errors="replace")
     if any(x in text for x in ("SCRIPT ERROR","Parse Error","ERROR:","ObjectDB instances leaked")):raise RuntimeError("Native errors: "+str(log))
+def gpu_gate(config):
+    rows=subprocess.check_output(["nvidia-smi","--query-gpu=name,memory.free","--format=csv,noheader,nounits"],text=True).strip().splitlines()
+    if len(rows)!=1 or "RTX 3060" not in rows[0] or int(rows[0].rsplit(",",1)[1].strip())<config["min_vram"]:
+        raise ValueError("Expected dedicated RTX 3060 with sufficient VRAM")
+    active=subprocess.check_output(["nvidia-smi","--query-compute-apps=pid,process_name","--format=csv,noheader"],text=True).strip()
+    if active and active.lower()!="no running processes found":raise ValueError("GPU compute processes active or query unavailable: "+active)
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
@@ -85,11 +91,14 @@ def main():
     if not a.launch:return
     if not a.idle_confirmed:raise ValueError("Confirm all other GPU jobs are idle")
     now=datetime.datetime.now(ZoneInfo("America/Denver"))
-    if now.hour<19 and now.hour>=6:raise ValueError("Launch only in the commissioned overnight window (7 PM to 6 AM Mountain)")
-    if not a.out.is_dir() or not os.path.ismount("/mnt/z"):raise ValueError("NAS /mnt/z must be mounted; do not write to local fallback")
+    if 7<=now.hour<19:raise ValueError("Launch only in the commissioned overnight window (7 PM to 6 AM Mountain)")
+    if not a.out.is_dir() or not os.path.ismount("/mnt/z") or not a.out.resolve().is_relative_to(Path("/mnt/z")):raise ValueError("NAS /mnt/z must be mounted; do not write to local fallback")
     if shutil.disk_usage(a.out).free<15*1024**3:raise ValueError("At least 15 GiB free NAS space")
     if shutil.disk_usage(ROOT).free<3*1024**3:raise ValueError("At least 3 GiB free staging space")
     if not shutil.which("nvidia-smi"):raise ValueError("nvidia-smi not found")
+    if not shutil.which(config["ffmpeg"]):raise ValueError("Configured FFmpeg missing")
+    from render_finish import preflight
+    preflight(config["ffmpeg"])
     import numpy,PIL
     if config.get("windows_godot"):
         exe=Path(config["windows_godot"])
@@ -100,7 +109,7 @@ def main():
         if not shutil.which(config["godot"]):raise ValueError("Configured Godot missing")
         godot=[config["godot"]]
     ver=subprocess.check_output([*godot,"--version"],text=True).strip()
-    if not ver.startswith("4.7.2"):raise ValueError("Exact Godot 4.7.2 required: "+ver)
+    if not ver.startswith("4.7.2.stable"):raise ValueError("Exact Godot 4.7.2 required: "+ver)
     lock=Path.home()/".historic-battles-anubis.lock"
     fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY);os.write(fd,str(os.getpid()).encode());os.close(fd)
     try:
@@ -114,8 +123,7 @@ def main():
         try:
             maps=[generate_wool(work/"materials"/r["id"],r) for r in inputs]
             write(work/"status.json",{"state":"running","stage":"domestic-native-review"})
-            rows=subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True).splitlines()
-            if not rows or int(rows[0].strip())<config["min_vram"]:raise ValueError("GPU 0 VRAM below gate")
+            gpu_gate(config)
             # Stage the minimal project on the existing Windows-backed checkout.
             # Native PNGs are written to NAS via WSL path translation.
             import tempfile
@@ -125,8 +133,10 @@ def main():
                 shutil.copytree(work/"materials",project/"materials")
                 (project/"project.godot").write_text('[application]\nconfig/name="Teutoburg archaeology candidate"\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n[rendering]\nrenderer/rendering_method="forward_plus"\nanti_aliasing/quality/use_taa=true\nanti_aliasing/quality/use_debanding=true\n',encoding="utf-8")
                 (project/"review.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://review.gd" id="1"]\n[node name="Review" type="Node3D"]\nscript = ExtResource("1")\n',encoding="utf-8")
-                run_cmd([*godot,"--path",project,"--editor","--import","--audio-driver","Dummy"],work/"import.log",600)
+                run_cmd([*godot,"--headless","--path",project,"--editor","--import","--audio-driver","Dummy"],work/"import.log",600)
                 for view in ("exterior","interior","detail","wool"):
+                    gpu_gate(config)
+                    write(work/"status.json",{"state":"running","stage":view,"publication_approved":False})
                     frames=work/view;frames.mkdir()
                     run_cmd([*godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution","1920x1080","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","32","res://review.tscn","--",view],work/(view+".log"),900)
                     images=sorted(frames.glob("frame*.png"))
@@ -135,12 +145,18 @@ def main():
                         native=(work/(view+".log")).read_text(encoding="utf-8",errors="replace")
                         if any("NATIVE_WOOL_MAPS "+r["id"] not in native for r in inputs):raise ValueError("Missing native measured wool bindings")
                     from PIL import Image
-                    import numpy as np
-                    with Image.open(images[-1]) as im:
-                        if im.size!=(1920,1080):raise ValueError("Wrong native resolution")
-                        gray=np.asarray(im.convert("L").resize((160,90),Image.Resampling.BOX),dtype=float)
-                    if not 8<float(gray.mean())<245 or float(gray.std())<9:raise ValueError("Low-variation native review: "+view)
-                    write(frames/"review.json",{"last_frame":images[-1].name,"sha256":digest(images[-1]),"png_luma_stddev":float(gray.std()),"visual_approved":False,"production_approved":False})
+                    import frame_audit,render_finish
+                    for image in images:
+                        with Image.open(image) as im:
+                            if im.size!=(1920,1080):raise ValueError("Wrong native resolution")
+                    # Static review shots deliberately retain the 16-frame warmup
+                    # and one settled still; do not apply moving-film freeze test.
+                    settled=images[16:]
+                    for image in settled:
+                        raw=subprocess.check_output([config["ffmpeg"],"-nostdin","-v","error","-i",str(image),"-vf","scale=160:90:flags=area","-pix_fmt","gray","-f","rawvideo","-"])
+                        frame_audit.inspect(__import__("io").BytesIO(raw),1)
+                    sheet=frame_audit.contact_sheet(settled,frames/"review-sheet.png")
+                    write(frames/"review.json",{"last_frame":images[-1].name,"sha256":digest(images[-1]),"review_sheet":sheet,"settled_frames":len(settled),"contrast_gate":9,"static_review":True,"visual_approved":False,"production_approved":False})
             verify_checkout(a.revision)
             write(work/"status.json",{"state":"complete-candidate","publication_approved":False,"native_reviews":4,"materials":maps})
             print("Candidate batch complete: "+str(work),flush=True)
