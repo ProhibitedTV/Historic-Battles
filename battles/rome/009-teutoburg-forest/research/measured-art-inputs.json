@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "reviewed": "2026-12-02",
+  "records": [
+    {
+      "id": "textile-2-3",
+      "source": "loenne-tables",
+      "locator": "tables 50–51, textile 2.3",
+      "region": "SW Jutland, Denmark",
+      "date_scope": "early Roman Iron Age, first–second centuries CE",
+      "weave": "2/2 twill; herringbone and diamond patterns reported",
+      "warp_threads_per_cm": [
+        8,
+        9
+      ],
+      "weft_threads_per_cm": [
+        9,
+        9
+      ],
+      "stripe_weft_threads_per_cm": [
+        11,
+        14
+      ],
+      "yarn_diameter_mm": 0.8,
+      "yarn_twist": "single Z, 45–50 degrees",
+      "warp_pitch_mm": [
+        1.1111111111111112,
+        1.25
+      ],
+      "weft_pitch_mm": [
+        1.1111111111111112,
+        1.1111111111111112
+      ],
+      "stripe_pitch_mm": [
+        0.7142857142857143,
+        0.9090909090909091
+      ],
+      "color_observation": "reddish-brown and cream; dyes not detected in listed samples",
+      "limitation": "Burial textile, not direct Germanic troop wardrobe. Render color and garment cut require separate review."
+    },
+    {
+      "id": "textile-12-2",
+      "source": "loenne-tables",
+      "locator": "tables 95–96, textile 12.2",
+      "region": "SW Jutland, Denmark",
+      "date_scope": "early Roman Iron Age, first–second centuries CE",
+      "weave": "2/2 twill with some weft-faced half-panama stripes",
+      "warp_threads_per_cm": [
+        6,
+        9
+      ],
+      "weft_threads_per_cm": [
+        6,
+        8
+      ],
+      "yarn_diameter_mm": 0.7,
+      "yarn_twist": "single Z, 35–40 degrees",
+      "warp_pitch_mm": [
+        1.1111111111111112,
+        1.6666666666666667
+      ],
+      "weft_pitch_mm": [
+        1.25,
+        1.6666666666666667
+      ],
+      "color_observation": "dark reddish-brown; no dye detected in listed samples",
+      "limitation": "Specific burial cloth; not population-wide fabric specification."
+    },
+    {
+      "id": "coin-hoard-5449",
+      "source": "coins",
+      "locator": "Oxford CHRE hoard 5449; Berger 1996 pp. 16–17, 88–100",
+      "catalogued_coin_count": 162,
+      "metal": "silver",
+      "closing_date_range": "2 BCE–4 CE",
+      "associated_objects": "three white glass playing tokens reported",
+      "limitation": "Not a full site inventory, a single person's possessions, or a historical population count."
+    },
+    {
+      "id": "local-palaeosol",
+      "source": "geo",
+      "locator": "Härtling et al. Geoarchaeology 40:e22031, sections 5–6",
+      "dating_evidence": {
+        "radiocarbon_dates": 6,
+        "osl_dates": 2
+      },
+      "observed_context": "late Iron Age to Roman Imperial fossil topsoil above older aeolian sand; subsequent sedimentation and agriculture",
+      "limitation": "Dated local profiles do not establish a complete ancient topographic surface. Studied linear features not supported as Roman by authors; further dating needed."
+    },
+    {
+      "id": "material-provenance",
+      "source": "museum-2026",
+      "related_sources": [
+        "project2026",
+        "metal2026"
+      ],
+      "locator": "29 January 2026 institutional announcement",
+      "reported_small_finds_studied": 5400,
+      "previously_unpublished_more_than": 1000,
+      "association": "Kalkriese nonferrous metal composition shows significant similarities to Dangstetten; research team identifies association with nineteenth legion",
+      "limitation": "One interdisciplinary project, not three independent studies; no exact artifact attribution or entire event reconstruction."
+    }
+  ],
+  "implementation_policy": "These are measured reference inputs, not approved historical models. No automatic population distributions, event staging or source asset replacement. Physical pitch is reciprocal of thread count; yarn diameter and pitch are distinct. Render shaders may use an illustrative value inside the measured range, explicitly labeled.",
+  "review_status": "research_candidate"
+}
