@@ -1,0 +1,236 @@
+"""Build an explicitly incomplete 1080p editorial assembly from the authoritative film clock.
+No candidate is promoted, no pilot clip is silently substituted, no final-render gate is bypassed.
+"""
+import argparse, hashlib, json, re, shutil, subprocess, tempfile, wave, uuid
+from pathlib import Path
+import editorial_clock, studio
+
+def sha(path):
+    return studio.digest(path)
+
+def require_sha(value):
+    if not isinstance(value,str) or not re.fullmatch(r"[0-9a-f]{64}",value):
+        raise ValueError("Expected exact SHA-256")
+    return value
+
+def plan_key(plan):
+    return hashlib.sha256(json.dumps(plan,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def resolve(root, name):
+    if not isinstance(name,str) or not name or Path(name).is_absolute():
+        raise ValueError("Use relative media paths")
+    path=(root/name).resolve()
+    path.relative_to(root.resolve())
+    if not path.is_file():
+        raise ValueError("Missing media: "+name)
+    return path
+
+def schedule(plan, manifest, root):
+    key=plan_key(plan)
+    if manifest.get("schema")!=1 or manifest.get("editorial_sha256")!=key:
+        raise ValueError("Media manifest belongs to another editorial clock")
+    clips=manifest.get("clips")
+    if not isinstance(clips,dict):
+        raise ValueError("Expected clips object")
+    ids=[s["shot"] for s in plan["shots"]]
+    if len(set(ids))!=len(ids) or set(clips)-set(ids):
+        raise ValueError("Unknown or duplicate editorial shot")
+    rows=[]; cursor=0
+    for s in plan["shots"]:
+        ident=s["shot"]; start=s["start_frame"]; end=s["end_frame_exclusive"]
+        if not re.fullmatch(r"[a-z0-9-]+",ident) or start!=cursor or end<=start:
+            raise ValueError("Invalid editorial interval")
+        row={"shot":ident,"chapter":s["chapter"],"start_frame":start,"end_frame_exclusive":end,
+             "frames":end-start,"evidence_label":s["evidence_label"],"status":"missing-scene"}
+        if ident in clips:
+            c=clips[ident]
+            if c.get("shot")!=ident or c.get("status")!="unapproved-candidate":
+                raise ValueError("Explicit shot identity and candidate status required")
+            media=resolve(root,c["path"])
+            if sha(media)!=require_sha(c["sha256"]):
+                raise ValueError("Candidate hash mismatch: "+ident)
+            revision=c.get("source_revision")
+            if not isinstance(revision,str) or not re.fullmatch(r"[0-9a-f]{40}",revision):
+                raise ValueError("Exact source revision required: "+ident)
+            receipt=resolve(root,c["receipt_path"])
+            if sha(receipt)!=require_sha(c["receipt_sha256"]):
+                raise ValueError("Candidate receipt hash mismatch: "+ident)
+            evidence=studio.read(receipt)
+            expected={"shot":ident,"source_revision":revision,"video_sha256":c["sha256"],
+                      "frames":end-start,"fps":plan["fps"],"editorial_sha256":key}
+            if any(evidence.get(k)!=v for k,v in expected.items()):
+                raise ValueError("Candidate receipt does not bind the exact shot: "+ident)
+            row.update(status="unapproved-candidate",path=c["path"],sha256=c["sha256"],
+                       source_revision=revision,receipt_path=c["receipt_path"],receipt_sha256=c["receipt_sha256"])
+        rows.append(row); cursor=end
+    if cursor!=plan["frames"]:
+        raise ValueError("Editorial frame total mismatch")
+    chapters={}
+    for row in rows:
+        c=chapters.setdefault(row["chapter"],{"planned_shots":0,"planned_frames":0,"candidate_shots":0,"candidate_frames":0})
+        c["planned_shots"]+=1; c["planned_frames"]+=row["frames"]
+        if row["status"]=="unapproved-candidate":
+            c["candidate_shots"]+=1; c["candidate_frames"]+=row["frames"]
+    present=sum(s["frames"] for s in rows if s["status"]=="unapproved-candidate")
+    return {"schema":1,"episode":plan["episode"],"editorial_sha256":key,
+            "fps":plan["fps"],"frames":cursor,"planned_shots":len(rows),
+            "candidate_shots":sum(s["status"]=="unapproved-candidate" for s in rows),
+            "candidate_frames":present,"missing_frames":cursor-present,"chapters":chapters,
+            "native_4k_approved_shots":0,"picture_locked":False,"publication_approved":False,"shots":rows}
+
+def run(args, cwd=None):
+    subprocess.run([str(x) for x in args],cwd=cwd,check=True,stdin=subprocess.DEVNULL)
+
+def probe(path, ffprobe):
+    result=json.loads(subprocess.check_output([ffprobe,"-v","error","-select_streams","v:0",
+        "-count_frames","-show_entries","stream=width,height,avg_frame_rate,nb_read_frames",
+        "-of","json",str(path)],text=True))
+    v=result["streams"][0]
+    return int(v["width"]),int(v["height"]),v["avg_frame_rate"],int(v["nb_read_frames"])
+
+def check_clip(path, row, fps, ffprobe, output=False):
+    w,h,rate,n=probe(path,ffprobe)
+    sizes={(1920,1080)} if output else {(1920,1080),(3840,2160)}
+    if (w,h) not in sizes or rate!=f"{fps}/1" or n!=row["frames"]:
+        raise ValueError("Wrong source resolution, frame rate or duration: "+row["shot"])
+
+def tool_identity(exe):
+    return hashlib.sha256(subprocess.check_output([exe,"-version"])).hexdigest()
+
+def segment_key(row, fps, encoder):
+    # The exact encoding implementation, FFmpeg build, label and media bytes
+    # form the key; editorial movement alone does not invalidate a segment.
+    data={"schema":1,"implementation":sha(Path(__file__)),"encoder":encoder,"fps":fps,
+          "shot":row["shot"],"frames":row["frames"],"status":row["status"],
+          "source_sha256":row.get("sha256"),"resolution":[1920,1080]}
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def cached_segment(cache,row,fps,encoder,ffprobe,encode):
+    key=segment_key(row,fps,encoder); folder=cache/key
+    def verify():
+        receipt=studio.read(folder/"receipt.json")
+        clip=folder/"segment.mp4"
+        if receipt.get("key")!=key or receipt.get("sha256")!=sha(clip):
+            raise ValueError("Segment cache receipt mismatch")
+        check_clip(clip,row,fps,ffprobe,output=True)
+        return clip,receipt["sha256"]
+    if folder.exists():
+        try:
+            clip,digest=verify()
+            return clip,{"key":key,"sha256":digest,"reused":True}
+        except (OSError,ValueError,KeyError,IndexError,TypeError,subprocess.CalledProcessError):
+            quarantine=cache/"recovery"; quarantine.mkdir(exist_ok=True)
+            folder.rename(quarantine/(key+"-"+uuid.uuid4().hex))
+    with tempfile.TemporaryDirectory(prefix=".segment-",dir=cache) as t:
+        temp=Path(t)/"entry"; temp.mkdir();clip=temp/"segment.mp4"
+        encode(clip)
+        check_clip(clip,row,fps,ffprobe,output=True)
+        digest=sha(clip)
+        (temp/"receipt.json").write_text(json.dumps({"key":key,"sha256":digest})+"\n",encoding="utf-8")
+        temp.rename(folder)
+    clip,digest=verify()
+    return clip,{"key":key,"sha256":digest,"reused":False}
+
+def check_audio(path, ffmpeg, ffprobe, frames, expected):
+    info=json.loads(subprocess.check_output([ffprobe,"-v","error","-select_streams","a",
+        "-show_entries","stream=codec_name,sample_rate,channels,duration","-of","json",str(path)],text=True))
+    streams=info["streams"]
+    if not expected:
+        if streams:raise ValueError("Unexpected audio stream")
+        return
+    if len(streams)!=1:raise ValueError("Expected one narration stream")
+    a=streams[0]
+    if (a["codec_name"],int(a["sample_rate"]),a["channels"])!=("aac",48000,1):
+        raise ValueError("Unexpected narration format")
+    if abs(float(a["duration"])-frames/30)>1024/48000+0.001:
+        raise ValueError("Narration duration differs from picture clock")
+    run([ffmpeg,"-nostdin","-v","error","-xerror","-i",path,"-map","0:a:0","-f","null","-"])
+
+def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None):
+    if report["fps"]!=30:
+        raise ValueError("Expected 30 fps")
+    if out.exists():
+        raise ValueError("Output already exists; use a new review directory")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    if shutil.disk_usage(out.parent).free<15*1024**3:
+        raise ValueError("Require 15 GiB free for review assembly")
+    ffmpeg=shutil.which(ffmpeg); ffprobe=shutil.which(ffprobe)
+    if not ffmpeg or not ffprobe:
+        raise ValueError("FFmpeg and FFprobe required")
+    fps=report["fps"]
+    cache=(cache or out.parent/"editorial-segment-cache").resolve()
+    if cache==out or out in cache.parents:raise ValueError("Cache must be outside output")
+    cache.mkdir(parents=True,exist_ok=True)
+    encoder=tool_identity(ffmpeg)
+    narration=None
+    if manifest.get("narration") is not None:
+        n=manifest["narration"]; narration=resolve(root,n["path"])
+        if sha(narration)!=require_sha(n["sha256"]):
+            raise ValueError("Narration hash mismatch")
+        with wave.open(str(narration),"rb") as f:
+            if (f.getframerate(),f.getnchannels(),f.getsampwidth(),f.getnframes())!=(48000,1,2,report["frames"]*1600):
+                raise ValueError("Narration must use exact full editorial PCM clock")
+    # Preflight every candidate before encoding any shot.
+    for row in report["shots"]:
+        if row["status"]=="unapproved-candidate":
+            check_clip(resolve(root,row["path"]),row,fps,ffprobe)
+    with tempfile.TemporaryDirectory(prefix="editorial-",dir=out.parent) as tmp:
+        work=Path(tmp); segments=[]; segment_receipts=[]
+        for i,row in enumerate(report["shots"]):
+            name=f"segment-{i:03d}.mp4"; segments.append(name)
+            missing=row["status"]=="missing-scene"
+            label=("MISSING SCENE / " if missing else "UNAPPROVED CANDIDATE / ")+row["shot"]
+            # Safe ASCII identifier; fixed status overlay is always visible.
+            overlay=f"drawtext=text='{label}':fontcolor=white:fontsize=36:box=1:boxcolor=black@0.8:x=40:y=40"
+            cmd=[ffmpeg,"-nostdin","-v","error","-y"]
+            if missing:
+                cmd+=["-f","lavfi","-i",f"color=c=0x242424:s=1920x1080:r={fps}"]
+            else:
+                media=resolve(root,row["path"])
+                if sha(media)!=row["sha256"]:raise ValueError("Media changed since preflight")
+                cmd+=["-i",media]
+            cmd+=["-map","0:v:0","-an","-vf","scale=1920:1080:flags=lanczos,setsar=1,"+overlay,
+                  "-frames:v",row["frames"],"-c:v","libx264","-preset","veryfast","-crf","21",
+                  "-pix_fmt","yuv420p","-threads","4","-r",fps]
+            clip,receipt=cached_segment(cache,row,fps,encoder,ffprobe,lambda dest:run(cmd+[dest]))
+            shutil.copyfile(clip,work/name)
+            if sha(work/name)!=receipt["sha256"]:raise ValueError("Cached media changed during copy")
+            segment_receipts.append({"shot":row["shot"],**receipt})
+        (work/"concat.txt").write_text("".join("file '"+s+"'\n" for s in segments),encoding="utf-8")
+        final=work/"editorial-review.mp4"
+        cmd=[ffmpeg,"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",work/"concat.txt"]
+        if narration:
+            if sha(narration)!=manifest["narration"]["sha256"]:raise ValueError("Narration changed")
+            cmd+=["-i",narration,"-map","0:v:0","-map","1:a:0","-c:a","aac","-b:a","192k"]
+        else:cmd+=["-map","0:v:0","-an"]
+        run(cmd+["-c:v","copy","-movflags","+faststart",final])
+        check_clip(final,{"frames":report["frames"],"shot":"whole editorial"},fps,ffprobe,output=True)
+        check_audio(final,ffmpeg,ffprobe,report["frames"],narration is not None)
+        run([ffmpeg,"-nostdin","-v","error","-xerror","-i",final,"-map","0:v:0","-f","null","-"])
+        report={**report,"segments":segment_receipts,"ffmpeg_identity":encoder,
+                "narration_sha256":manifest["narration"]["sha256"] if narration else None,
+                "status":"editorial-review-not-final","audio":"draft-narration-only" if narration else "no-audio",
+                "resolution":[1920,1080],"video_sha256":sha(final)}
+        # Publish complete directory atomically, not a partially assembled review.
+        published=work/"published";published.mkdir()
+        final.replace(published/final.name)
+        (published/"editorial-report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+        published.rename(out)
+    return report
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("episode");p.add_argument("--manifest",type=Path)
+    p.add_argument("--out",type=Path);p.add_argument("--assemble",action="store_true")
+    p.add_argument("--cache",type=Path);p.add_argument("--ffmpeg",default="ffmpeg");p.add_argument("--ffprobe",default="ffprobe")
+    a=p.parse_args();plan=editorial_clock.compile_plan(studio.episode_folder(a.episode))
+    manifest=studio.read(a.manifest) if a.manifest else {"schema":1,"editorial_sha256":plan_key(plan),"clips":{}}
+    root=a.manifest.resolve().parent if a.manifest else Path.cwd()
+    report=schedule(plan,manifest,root)
+    if a.assemble:
+        if not a.out or not a.manifest:p.error("--assemble requires --out and --manifest")
+        report=assemble(report,manifest,root,a.out.resolve(),a.ffmpeg,a.ffprobe,a.cache)
+    print(json.dumps(report,indent=2))
+
+if __name__=="__main__":
+    main()
