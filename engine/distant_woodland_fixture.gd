@@ -28,10 +28,21 @@ func exercise() -> void:
 	root.add_child(forest)
 	var report: Dictionary=forest.populate(inner,outer,meshes,308)
 	var count := 0
+	var min_aspect := INF
+	var max_aspect := 0.0
 	for node in forest.get_children():
 		var mm: MultiMesh=node.multimesh
 		for i in range(mm.instance_count):
-			var pos := mm.get_instance_transform(i).origin
+			var actual := mm.get_instance_transform(i)
+			var pos := actual.origin
+			for length in [actual.basis.x.length(),actual.basis.y.length(),actual.basis.z.length()]:
+				if length<0.6999 or length>1.5001:
+					push_error("Tree scale outside original envelope")
+					quit(1)
+					return
+			var aspect := (actual.basis.x.length()+actual.basis.z.length())/(2.0*actual.basis.y.length())
+			min_aspect=minf(min_aspect,aspect)
+			max_aspect=maxf(max_aspect,aspect)
 			var dx := maxf(maxf(inner.x0-pos.x,pos.x-(inner.x0+inner.cols-1)),0.0)
 			var dz := maxf(maxf(inner.z0-pos.z,pos.z-(inner.z0+inner.rows-1)),0.0)
 			if Vector2(dx,dz).length()<2.999 or absf(pos.y-outer.elevation_at(pos.x,pos.z))>0.001:
@@ -41,6 +52,10 @@ func exercise() -> void:
 			count+=1
 	if count!=480 or report.get("instances")!=count or report.get("submitted_triangles")!=count*12:
 		push_error("Distant woodland fixture failed")
+		quit(1)
+		return
+	if min_aspect>0.84 or max_aspect<1.19 or absf(min_aspect-float(report["min_relative_aspect"]))>0.001 or absf(max_aspect-float(report["max_relative_aspect"]))>0.001:
+		push_error("Missing actual tree proportion variety")
 		quit(1)
 		return
 	print("NATIVE_DISTANT_FIXTURE ",JSON.stringify(report))

@@ -11,6 +11,9 @@ func populate(inner: Node,outer: Node,meshes: Array[Mesh],seed_value: int) -> Di
 	var buckets := {}
 	var min_distance := INF
 	var max_root := 0.0
+	var tree_proportions = preload("res://tree_proportions.gd")
+	var min_aspect := INF
+	var max_aspect := 0.0
 	for attempt in range(COUNT*40):
 		if accepted.size()>=COUNT:break
 		var x: float=outer.x0+rng.randf_range(5.0,float(outer.cols-6))
@@ -31,7 +34,11 @@ func populate(inner: Node,outer: Node,meshes: Array[Mesh],seed_value: int) -> Di
 		if not is_finite(h) or not is_finite(slope) or slope>30.0:continue
 		var variant := accepted.size()%meshes.size()
 		var scale_value := rng.randf_range(0.7,1.5)
-		var pose := Transform3D(Basis(Vector3.UP,rng.randf_range(0.0,TAU)).scaled(Vector3.ONE*scale_value),Vector3(x,h,z))
+		var basis: Basis=tree_proportions.pose(rng.randf_range(0.0,TAU),scale_value,seed_value+40171,accepted.size(),0.7,1.5)
+		var aspect: float=tree_proportions.aspect(basis)
+		min_aspect=minf(min_aspect,aspect)
+		max_aspect=maxf(max_aspect,aspect)
+		var pose := Transform3D(basis,Vector3(x,h,z))
 		var key := Vector3i(floori((x-outer.x0)/CELL),variant,floori((z-outer.z0)/CELL))
 		if not buckets.has(key):buckets[key]=[]
 		buckets[key].append(pose)
@@ -51,7 +58,11 @@ func populate(inner: Node,outer: Node,meshes: Array[Mesh],seed_value: int) -> Di
 		for i in range(entries.size()):
 			var expected: Transform3D=entries[i]
 			mm.set_instance_transform(i,expected)
-			error=maxf(error,mm.get_instance_transform(i).origin.distance_to(expected.origin))
+			var actual := mm.get_instance_transform(i)
+			error=maxf(error,actual.origin.distance_to(expected.origin))
+			error=maxf(error,actual.basis.x.distance_to(expected.basis.x))
+			error=maxf(error,actual.basis.y.distance_to(expected.basis.y))
+			error=maxf(error,actual.basis.z.distance_to(expected.basis.z))
 			var box: AABB=expected*mm.mesh.get_aabb()
 			bounds=box if i==0 else bounds.merge(box)
 		mm.custom_aabb=bounds.grow(0.25)
@@ -67,4 +78,4 @@ func populate(inner: Node,outer: Node,meshes: Array[Mesh],seed_value: int) -> Di
 			mesh_triangles+=floori(float(indices.size() if not indices.is_empty() else vertices.size())/3.0)
 		total_triangles+=mesh_triangles*mm.instance_count
 	if count!=COUNT or error>0.001:return {}
-	return {"instances":count,"submitted_triangles":total_triangles,"batches":buckets.size(),"cell_m":CELL,"minimum_inner_distance_m":min_distance,"maximum_root_error_m":max_root,"maximum_transform_error":error,"full_mesh":true,"survey_rows":outer.rows,"survey_cols":outer.cols}
+	return {"instances":count,"submitted_triangles":total_triangles,"batches":buckets.size(),"cell_m":CELL,"minimum_inner_distance_m":min_distance,"maximum_root_error_m":max_root,"maximum_transform_error":error,"full_mesh":true,"survey_rows":outer.rows,"survey_cols":outer.cols,"proportion_policy":"bounded-instance-v1","min_relative_aspect":min_aspect,"max_relative_aspect":max_aspect}
