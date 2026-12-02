@@ -1,0 +1,53 @@
+name: Tailored drape native comparison
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_panel_tunic.py'
+      - '.github/workflows/tailored-drape.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy pillow
+      - name: Exact original drape control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15542737443/zip" -o "$RUNNER_TEMP/control.zip"
+          echo '345362bbaf784b06923d273c9e697b7959f66a199aae1e2956b58fb90b377a7b  '"$RUNNER_TEMP/control.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/control.zip" 'draped/tunic.glb' 'draped/tunic.json' -d "$RUNNER_TEMP/control"
+          echo '8d6bb5ee65509ef1df22f7a9a9e163a45f34fa358257b4606f7d544518c3c4e1  '"$RUNNER_TEMP/control/draped/tunic.glb" | sha256sum -c -
+          python tools/stage_character.py --source "$RUNNER_TEMP/control/draped/tunic.glb" --out "$RUNNER_TEMP/control-stage" --fine-textile
+      - run: python tools/source_human.py --out "$RUNNER_TEMP/human" --download
+      - run: python tools/source_eyes.py --out "$RUNNER_TEMP/eyes"
+      - name: Independent tailored candidate and evaluated fit
+        run: |
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_panel_tunic.py -- --source "$RUNNER_TEMP/human" --eyes "$RUNNER_TEMP/eyes" --out "$RUNNER_TEMP/tailored" --draped --tailored
+          python tools/stage_character.py --source "$RUNNER_TEMP/tailored/tunic.glb" --out "$RUNNER_TEMP/tailored-stage" --fine-textile
+      - name: Native matched full-body and detail comparison
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          for version in control tailored; do
+            xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/$version-stage" --out "$RUNNER_TEMP/review/$version/full" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
+            xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/$version-stage" --out "$RUNNER_TEMP/review/$version/detail" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --closeup
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tailored-drape-comparison
+          path: |
+            ${{ runner.temp }}/tailored/
+            ${{ runner.temp }}/review/

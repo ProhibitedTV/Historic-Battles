@@ -1,0 +1,71 @@
+name: Integrated directed woodland sequence
+on:
+  pull_request:
+    paths:
+      - 'tools/directed_woodland_sequence.py'
+      - 'tools/editorial_continuity.py'
+      - 'tools/survey_cinematic.py'
+      - 'engine/botanical_diversity.gd'
+      - 'engine/survey_study.gd'
+      - 'engine/character_study.gd'
+      - '.github/workflows/directed-woodland-sequence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sequence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Reuse exact validated independent draped geometry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15542737443/zip" -o "$RUNNER_TEMP/tunic.zip"
+          echo '345362bbaf784b06923d273c9e697b7959f66a199aae1e2956b58fb90b377a7b  '"$RUNNER_TEMP/tunic.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/tunic.zip" -d "$RUNNER_TEMP/controls"
+          echo '8d6bb5ee65509ef1df22f7a9a9e163a45f34fa358257b4606f7d544518c3c4e1  '"$RUNNER_TEMP/controls/draped/tunic.glb" | sha256sum -c -
+          python tools/stage_character.py --source "$RUNNER_TEMP/controls/draped/tunic.glb" --out "$RUNNER_TEMP/actor" --fine-textile
+      - name: Pinned survey and botanical inputs
+        run: |
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+          for asset in forest_leaves_02 tree_bark_03; do
+            python tools/source_photo_scans.py --asset "$asset" --out "$RUNNER_TEMP/photos/$asset" --download
+          done
+          for asset in shrub_04 shrub_03 grass_medium_02; do
+            python tools/source_botanical.py --asset "$asset" --out "$RUNNER_TEMP/plants/$asset" --download
+          done
+      - name: Exact production engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Native establishing, full-body and human-detail shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sequence"
+          python tools/survey_cinematic.py --help > "$RUNNER_TEMP/sequence/survey-cli.txt"
+          grep -q -- --paced "$RUNNER_TEMP/sequence/survey-cli.txt"
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 60 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather overcast --paced)
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --editorial-start-frame 0 --out "$RUNNER_TEMP/sequence/studies/environment"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --character "$RUNNER_TEMP/actor" --full-body --directed-continuity --editorial-start-frame 60 --out "$RUNNER_TEMP/sequence/studies/human-scale"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --character "$RUNNER_TEMP/actor" --directed-continuity --editorial-start-frame 120 --out "$RUNNER_TEMP/sequence/studies/human-detail"
+      - name: Continuous sound bed and decoded-picture integrity
+        run: python tools/directed_woodland_sequence.py --out "$RUNNER_TEMP/sequence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-directed-woodland-sequence
+          path: ${{ runner.temp }}/sequence/
