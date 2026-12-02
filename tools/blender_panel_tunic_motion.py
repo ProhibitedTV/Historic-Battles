@@ -1,7 +1,7 @@
 """Native gravity audition of the existing rectangular-panel tunic on relaxed motion.
 
-Independent candidate, never overwrites sealed actor/wrap or VAT. Source tunic
-topology/UVs are retained (coincident seam vertices welded); cloth is free
+Independent candidate, never overwrites sealed actor/wrap or VAT. New panel
+geometry has fixed triangle topology and authored UVs; cloth is free
 except a narrow shoulder support. No historical or cinematic approval.
 """
 import bpy,bmesh,sys,json,hashlib,math,struct
@@ -81,7 +81,17 @@ bv,bt,bodytree=tree(body)
 vertices,faces,uvs,support,pattern=build_panel_pattern(np.asarray([tuple(v) for v in bv]))
 mesh=bpy.data.meshes.new("Open neck two panel candidate")
 mesh.from_pydata(vertices,[],faces);mesh.update()
-bm=bmesh.new();bm.from_mesh(mesh);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(mesh);bm.free();mesh.update()
+# Blender recomputes loop-triangle diagonals of deforming quads. Freeze
+# triangle connectivity before fitting and simulation; retain the exact
+# vertex numbering and audit all frames against these authored faces.
+bm=bmesh.new();bm.from_mesh(mesh)
+bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+bmesh.ops.triangulate(bm,faces=list(bm.faces),quad_method="FIXED",ngon_method="EAR_CLIP")
+bm.to_mesh(mesh);bm.free();mesh.update()
+if len(mesh.vertices)!=len(vertices) or any((v.co-Vector(vertices[v.index])).length>1e-6 for v in mesh.vertices):
+    raise ValueError("Triangulation changed panel vertex correspondence")
+if any(len(p.vertices)!=3 for p in mesh.polygons):raise ValueError("Nontriangle panel topology")
+pattern["fixed_triangles"]=len(mesh.polygons)
 for material in old.data.materials:mesh.materials.append(material)
 for poly in mesh.polygons:poly.use_smooth=True
 uv=mesh.uv_layers.new(name="Panel textile")
@@ -195,6 +205,7 @@ s.vertex_group_mass=pins.name
 c=mod.collision_settings;c.use_collision=True;c.distance_min=.003;c.collision_quality=12;c.use_self_collision=True;c.self_distance_min=.003
 scene.gravity=(0,0,-9.81);mod.point_cache.frame_start=1;mod.point_cache.frame_end=last
 report.update({"vertices":len(rest),"triangles":len(tri),"support_vertices":len(indices),"binding_error_m":bind_error})
+write(report)
 cache=[];joints=[];previous=None
 for frame in range(1,last+1):
     scene.frame_set(frame);bpy.context.view_layer.update()
