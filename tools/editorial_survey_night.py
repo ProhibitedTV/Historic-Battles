@@ -197,6 +197,21 @@ def bind(out,dest,receipt,clipname):
             "source_revision":receipt["source_revision"],"receipt_path":str(rec.relative_to(out)),
             "receipt_sha256":studio.digest(rec)}
 
+def publish_manifest(clock,manifest,out):
+    """Validate complete prospective manifest before publishing any reference."""
+    report=ea.schedule(clock,manifest,out)
+    produce.write_json(out/"media.json",manifest)
+    produce.write_json(out/"editorial-report.json",report)
+    return report
+
+def publish_clip(clock,manifest,out,shot,entry):
+    # A failed shot must not poison independent downstream shots. Copy the
+    # clip map rather than mutate the currently accepted manifest in place.
+    candidate={**manifest,"clips":{**manifest["clips"],shot:entry}}
+    report=publish_manifest(clock,candidate,out)
+    manifest["clips"]=candidate["clips"]
+    return report
+
 def main(a):
     daytime=getattr(a,"editorial_daytime_approved",False)
     folder=studio.episode_folder(EPISODE);clock=editorial_clock.compile_plan(folder);rows=orders(clock)
@@ -242,10 +257,7 @@ def main(a):
         if studio.digest(voice_copy)!=voice_sha:raise ValueError("Changed staged narration")
         manifest["narration"]={"path":"narration.wav","sha256":voice_sha}
         def publish():
-            report=ea.schedule(clock,manifest,out)
-            produce.write_json(out/"media.json",manifest)
-            produce.write_json(out/"editorial-report.json",report)
-            return report
+            return publish_manifest(clock,manifest,out)
         publish()
         failures={}
         # Modern terrain orders first; one failed independent shot does not
@@ -256,24 +268,36 @@ def main(a):
             produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"failures":failures,"publication_approved":False})
             try:
                 dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,editorial_daytime_approved=daytime,previous=previous)
-                manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
-                publish()
+                publish_clip(clock,manifest,out,row["shot"],bind(out,dest,receipt,"survey-study.mp4"))
             except Exception as exc:
                 failures[row["shot"]]=str(exc)
                 print("Independent shot failed",row["shot"],str(exc),flush=True)
         # Render picture first: expensive audio/graphics work cannot block the GPU queue.
         graphics=out/"graphics"
         if not graphics.exists():
-            previous=out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"
-            if previous.is_dir() and previous.resolve()!=graphics.resolve():
-                ea.schedule(clock,studio.read(previous/"media.json"),previous)
-                with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
-                    staged=Path(td)/"graphics"
-                    survey.copy_tree_bytes(previous,staged)
-                    ea.schedule(clock,studio.read(staged/"media.json"),staged)
-                    staged.rename(graphics)
-                print("REUSED VERIFIED EDITORIAL GRAPHICS",flush=True)
-            else:historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
+            # Prefer the explicitly selected completed campaign, then the
+            # known earlier recovery namespace. Never mutate either.
+            candidates=([prior/"graphics"] if prior else [])+[out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"]
+            for source in candidates:
+                if not source.is_dir() or source.resolve()==graphics.resolve():continue
+                try:
+                    gm=studio.read(source/"media.json")
+                    ea.schedule(clock,gm,source)
+                    if set(gm["clips"])!=set(historical_graphics.PAGES):raise ValueError("Incomplete graphics source")
+                    for ident,entry in gm["clips"].items():
+                        row=next(r for r in clock["shots"] if r["shot"]==ident)
+                        ea.check_clip(ea.resolve(source,entry["path"]),{"shot":ident,"frames":row["end_frame_exclusive"]-row["start_frame"]},30,c["ffprobe"],output=True)
+                    with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
+                        staged=Path(td)/"graphics"
+                        survey.copy_tree_bytes(source,staged)
+                        if studio.read(staged/"media.json")!=gm:raise ValueError("Graphics manifest changed")
+                        ea.schedule(clock,gm,staged)
+                        staged.rename(graphics)
+                    print("REUSED VERIFIED EDITORIAL GRAPHICS",str(source),flush=True)
+                    break
+                except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
+                    print("Graphics source not reusable:",str(exc),flush=True)
+            if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
         gm=studio.read(graphics/"media.json")
         ea.schedule(clock,gm,graphics)
         for ident,entry in gm["clips"].items():

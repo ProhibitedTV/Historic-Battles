@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import editorial_survey_night as n
 import editorial_clock,studio
+from unittest.mock import patch
 class EditorialSurveyTests(unittest.TestCase):
     def test_exact_distinct_orders(self):
         clock=editorial_clock.compile_plan(studio.episode_folder(n.EPISODE))
@@ -33,3 +34,28 @@ class EditorialSurveyTests(unittest.TestCase):
         clock=editorial_clock.compile_plan(studio.episode_folder(n.EPISODE))
         clock["shots"][0]["required_assets"].append("fake-asset")
         with self.assertRaises(ValueError):n.orders(clock)
+
+    def test_invalid_clip_does_not_poison_other_shots(self):
+        clock=editorial_clock.compile_plan(studio.episode_folder(n.EPISODE))
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td)
+            manifest={"schema":1,"editorial_sha256":n.ea.plan_key(clock),"clips":{}}
+            n.publish_manifest(clock,manifest,out)
+            before=(out/"media.json").read_bytes()
+            with self.assertRaises(ValueError):
+                n.publish_clip(clock,manifest,out,"unknown",{"status":"bad"})
+            self.assertEqual(manifest["clips"],{})
+            self.assertEqual((out/"media.json").read_bytes(),before)
+            report=n.publish_manifest(clock,manifest,out)
+            self.assertEqual(report["candidate_frames"],0)
+
+    def test_verified_clip_is_committed_only_after_validation(self):
+        manifest={"clips":{"first":{"sha256":"old"}}}
+        with patch.object(n,"publish_manifest",side_effect=ValueError("bad")):
+            with self.assertRaises(ValueError):
+                n.publish_clip({},manifest,Path("."),"second",{"sha256":"new"})
+        self.assertNotIn("second",manifest["clips"])
+        with patch.object(n,"publish_manifest",return_value={"candidate_frames":42}):
+            result=n.publish_clip({},manifest,Path("."),"second",{"sha256":"new"})
+        self.assertEqual(result["candidate_frames"],42)
+        self.assertEqual(set(manifest["clips"]),{"first","second"})
