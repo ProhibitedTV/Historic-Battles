@@ -1,0 +1,30 @@
+name: Native bronze sculptural macro review
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_bronze_sculpt.py'
+      - '.github/workflows/bronze-sculpt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sculpt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: photographic-domestic-prop-review
+          run-id: 46954644426
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-bronze
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Refine exact source and photograph actual reimported export
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_bronze_sculpt.py -- "$RUNNER_TEMP/verified-bronze/review/bronze-vessel-photographic.glb" "$RUNNER_TEMP/verified-bronze/maps" "$RUNNER_TEMP/sculpt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bronze-sculptural-macro-review
+          path: ${{ runner.temp }}/sculpt/
