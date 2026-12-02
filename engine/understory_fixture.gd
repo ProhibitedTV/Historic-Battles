@@ -19,5 +19,18 @@ func exercise() -> void:
 		push_error("Understory native fixture failed")
 		quit(1)
 		return
+	if report.get("distribution_policy")!="organic-floor-v5" or report.get("corridor_counts",[]).size()!=4 or report.get("occupied_4m_cells",[]).size()!=4:
+		push_error("Missing organic distribution receipt")
+		quit(1)
+		return
+	for i in range(4):
+		if report["corridor_counts"][i]<report["counts"][i]*0.20 or report["occupied_4m_cells"][i]<20:
+			push_error("Insufficient corridor coverage or landscape variation")
+			quit(1)
+			return
+	if report["triangles"][0]>4200*80:
+		push_error("Grass geometry budget exceeded")
+		quit(1)
+		return
 	print("NATIVE_UNDERSTORY_FIXTURE ",JSON.stringify(report))
 	quit(0)

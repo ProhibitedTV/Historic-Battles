@@ -34,19 +34,31 @@ func prototype(kind: int,variant: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if kind==0:
-		for i in range(18):
+		# Three visibly distinct grass/sedge-like forms, not species claims.
+		# Broad basal bunches, arching narrow leaves, sparse upright shoots.
+		var blades: int = [16,14,12][variant]
+		var spread: float = [0.13,0.20,0.085][variant]
+		for i in range(blades):
 			var angle := rng.randf_range(0.0,TAU)
 			var along := Vector3(cos(angle),0,sin(angle))
 			var side := Vector3(-along.z,0,along.x)
-			var root := along*rng.randf_range(0.015,0.11)
-			var h: float = rng.randf_range(0.12,0.48)*[0.75,1.0,1.25][variant]
-			var end := root+along*rng.randf_range(0.10,0.26)+Vector3.UP*h*0.78
-			var mid := root.lerp(end,0.46)+Vector3.UP*h*0.19
-			var half_width: Vector3 = side*rng.randf_range(0.005,0.014)*[0.65,1.0,1.35][variant]
-			var tone := Color(rng.randf_range(0.12,0.27),rng.randf_range(0.20,0.35),rng.randf_range(0.035,0.09))
-			tri(st,root-half_width,root+half_width,mid+half_width*0.70,tone)
-			tri(st,root-half_width,mid+half_width*0.70,mid-half_width*0.70,tone)
-			tri(st,mid-half_width*0.70,mid+half_width*0.70,end,tone)
+			var root := along*rng.randf_range(0.012,spread)
+			var h: float = rng.randf_range(0.10,0.36)*[0.78,1.12,1.28][variant]
+			var reach: float = rng.randf_range(0.07,0.19)*[1.15,1.55,0.65][variant]
+			var bend: float = rng.randf_range(-0.035,0.035)
+			var p1 := root+along*reach*0.21+Vector3.UP*h*0.55
+			var p2 := root+along*reach*0.62+Vector3.UP*h*0.91+side*bend
+			var end: Vector3 = root+along*reach+Vector3.UP*h*float([0.64,0.48,1.05][variant])+side*bend*1.8
+			var w: Vector3 = side*rng.randf_range(0.0035,0.0095)*[1.18,0.68,0.88][variant]
+			var tone := Color(rng.randf_range(0.10,0.22),rng.randf_range(0.15,0.29),rng.randf_range(0.035,0.085))
+			# Occasional senescent blades inside otherwise living bunches.
+			if rng.randf()<0.18:tone=Color(0.25,0.22,0.095).lerp(tone,0.25)
+			var lower := tone.darkened(0.12)
+			tri(st,root-w,root+w,p1+w*0.88,lower)
+			tri(st,root-w,p1+w*0.88,p1-w*0.88,lower)
+			tri(st,p1-w*0.88,p1+w*0.88,p2+w*0.43,tone)
+			tri(st,p1-w*0.88,p2+w*0.43,p2-w*0.43,tone)
+			tri(st,p2-w*0.43,p2+w*0.43,end,tone.lightened(0.045))
 	elif kind==1 or kind==2:
 		var tall := kind==2
 		var height: float = (rng.randf_range(1.15,1.95) if tall else rng.randf_range(0.46,0.87))*[0.80,1.0,1.18][variant]
@@ -94,7 +106,13 @@ func prototype(kind: int,variant: int) -> ArrayMesh:
 func populate(surface: Node,seed_value: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed=seed_value+92017
+	var habitat := FastNoiseLite.new()
+	habitat.seed=seed_value+839
+	habitat.frequency=0.095
+	habitat.fractal_octaves=3
 	var counts: Array[int]=[]
+	var corridor_counts: Array[int]=[]
+	var patch_counts: Array[int]=[]
 	var triangles: Array[int]=[]
 	var batch_count := 0
 	var roots := 0
@@ -109,18 +127,29 @@ func populate(surface: Node,seed_value: int) -> Dictionary:
 		var buckets := {}
 		var accepted := 0
 		var rendered_triangles := 0
+		var near_corridor := 0
+		var patch_cells := {}
 		for attempt in range(QUOTAS[kind]*25):
 			if accepted>=QUOTAS[kind]:break
 			var x: float=surface.x0+rng.randf_range(0.035,0.965)*(surface.cols-1)
 			var z: float=surface.z0+rng.randf_range(0.035,0.965)*(surface.rows-1)
 			var p := Vector2(x,z)
-			var patch := sin(x*0.43+sin(z*0.17))*cos(z*0.39+x*0.09)
-			if kind<3 and rng.randf()>lerpf(0.24,0.93,(patch+1.0)*0.5):continue
-			if kind in [1,2] and p.distance_to(Geometry2D.get_closest_point_to_segment(p,start,finish))<4.0:continue
+			var distance := p.distance_to(Geometry2D.get_closest_point_to_segment(p,start,finish))
+			var patch := clampf(habitat.get_noise_2d(x,z)*0.5+0.5,0.0,1.0)
+			# Redistribute the same inventory into irregular patches and a
+			# broad review corridor, rather than blanket uniform density.
+			var habitat_weight := lerpf(0.08,0.96,smoothstep(0.29,0.73,patch))
+			var corridor_weight := lerpf(0.32,1.0,1.0-smoothstep(8.0,32.0,distance))
+			if kind==3:
+				habitat_weight=lerpf(0.30,0.97,1.0-smoothstep(0.22,0.78,patch))
+			if rng.randf()>habitat_weight*corridor_weight:continue
+			if kind in [1,2] and distance<4.0:continue
 			var h: float=surface.elevation_at(x,z)
 			var slope: float=surface.slope_at(x,z)
 			if not is_finite(h) or not is_finite(slope) or slope>25.0:continue
 			var scale_value := rng.randf_range(0.65,1.35)
+			if kind==0:scale_value*=lerpf(0.72,1.32,patch)
+			if kind==3:scale_value*=lerpf(1.05,1.35,1.0-patch)
 			var orient := Basis(Vector3.UP,rng.randf_range(0.0,TAU))
 			var variant := attempt%3
 			if kind==3:
@@ -152,6 +181,9 @@ func populate(surface: Node,seed_value: int) -> Dictionary:
 			if not buckets.has(key):buckets[key]=[]
 			buckets[key].append(placement)
 			accepted+=1
+			if distance<=16.0:near_corridor+=1
+			var patch_cell := Vector2i(floori((x-surface.x0)/4.0),floori((z-surface.z0)/4.0))
+			patch_cells[patch_cell]=int(patch_cells.get(patch_cell,0))+1
 			rendered_triangles+=floori(float(prototypes[variant].surface_get_array_len(0))/3.0)
 		var actual_count := 0
 		for key: Vector3i in buckets:
@@ -176,4 +208,6 @@ func populate(surface: Node,seed_value: int) -> Dictionary:
 		if accepted!=QUOTAS[kind] or actual_count!=accepted:return {}
 		counts.append(actual_count)
 		triangles.append(rendered_triangles)
-	return {"families":FAMILY_NAMES,"counts":counts,"triangles":triangles,"batches":batch_count,"cell_m":CELL,"grounded_roots":roots,"max_root_offset_m":max_root_gap,"aligned_leaf_litter":litter_checked,"max_leaf_gap_m":max_litter_gap}
+		corridor_counts.append(near_corridor)
+		patch_counts.append(patch_cells.size())
+	return {"distribution_policy":"organic-floor-v5","corridor_counts":corridor_counts,"occupied_4m_cells":patch_counts,"families":FAMILY_NAMES,"counts":counts,"triangles":triangles,"batches":batch_count,"cell_m":CELL,"grounded_roots":roots,"max_root_offset_m":max_root_gap,"aligned_leaf_litter":litter_checked,"max_leaf_gap_m":max_litter_gap}
