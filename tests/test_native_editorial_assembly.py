@@ -40,3 +40,18 @@ class NativeEditorialFixture(unittest.TestCase):
                 self.assertEqual(first["video_sha256"],third["video_sha256"])
                 self.assertEqual(len(list((cache/"recovery").iterdir())),1)
                 self.assertFalse(third["publication_approved"])
+                # Native stereo delivery with the same video segment cache.
+                stereo=root/"mix.wav"
+                with wave.open(str(stereo),"wb") as f:
+                    f.setparams((2,2,48000,0,"NONE","not compressed"))
+                    f.writeframes(b"\x00\x10\x00\xf0"*19200)
+                rec=root/"mix.json"
+                rec.write_text(json.dumps({"editorial_sha256":key,"narration_sha256":e.sha(voice),
+                    "mix_sha256":e.sha(stereo),"score_sha256":"b"*64,"samples":19200,"channels":2,"publication_approved":False}))
+                m["mix"]={"path":stereo.name,"sha256":e.sha(stereo),"receipt_path":rec.name,"receipt_sha256":e.sha(rec)}
+                fourth=e.assemble(report,m,root,root/"stereo","ffmpeg","ffprobe",cache)
+                self.assertEqual([s["reused"] for s in fourth["segments"]],[True,True])
+                self.assertEqual(fourth["audio"],"draft-stereo-narration-and-score")
+                self.assertEqual(fourth["mix_sha256"],e.sha(stereo))
+                stereo.write_bytes(b"bad")
+                with self.assertRaises(ValueError):e.assemble(report,m,root,root/"bad","ffmpeg","ffprobe",cache)
