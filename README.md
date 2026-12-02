@@ -2,6 +2,10 @@
 
 Local-first historical reconstruction films, rendered on Anubis. **Evidence determines runtime; no arbitrary episode length cap.** Current production milestone: narrated landscape pilot and verified individual scene/rig components, not a completed historical battle film. See [unattended production contract](docs/unattended-production.md) and [single-launch pilot](docs/single-launch-film.md).
 
+## Film credits and attribution
+
+Maintain the [living Teutoburg end-credits ledger](battles/rome/009-teutoburg-forest/CREDITS.md) in every relevant research, asset, audio or contributor PR. Reconcile the ledger with actual final-cut provenance and rights before publication. Source candidates are not approved credits.
+
 ## Full-film cast goal
 
 Approximately **40,000 distinct human identities** across the completed film; the current illustrative identity roster totals 38,720. Historical headcounts remain uncertain and reusable body/head/clothing components are not counted as finished people. The current landscape pilot contains no human cast, and a separate native study has one candidate character. See [population and art budget](battles/rome/009-teutoburg-forest/research/cast.md).

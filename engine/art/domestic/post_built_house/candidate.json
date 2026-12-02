@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "illustrative-domestic-architecture-candidate",
+  "status": "archived-regional-comparator",
   "historical_approved": false,
   "visual_approved": false,
   "publication_approved": false,
@@ -50,5 +50,6 @@
   ],
   "design_assumptions": "Generic compact domestic building, authored size, three-aisle-inspired post layout, gable, roof covering, interior activity and storage arrangement. Not an exact archaeological house plan or settlement reconstruction. No claim of historical structural engineering certification.",
   "native_review": "pending",
-  "production_placement": false
+  "production_placement": false,
+  "event_reconstruction_status": "held-insufficient-site-and-date-evidence"
 }

@@ -7,7 +7,8 @@ strict intersection audit; export a deformation cache only on technical acceptan
 import bpy,sys,json,math,hashlib
 from pathlib import Path
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector,Matrix
+from mathutils.kdtree import KDTree
 from mathutils.bvhtree import BVHTree
 
 source,wrap_file,out=map(Path,sys.argv[sys.argv.index("--")+1:])
@@ -38,7 +39,12 @@ def audit(obj):
     v,t,tree=trees(obj);_,_,bt=trees(body);_,_,ut=trees(under)
     self_hits={(min(i,j),max(i,j)) for i,j in tree.overlap(tree) if i!=j and not set(t[i]).intersection(t[j])}
     distances=np.asarray([ut.find_nearest(p)[3] for p in v])
-    return {"body_intersections":len(bt.overlap(tree)),"underlayer_intersections":len(ut.overlap(tree)),
+    contact_regions={}
+    for name,other in (("body",bt),("underlayer",ut)):
+        ids={j for _,j in other.overlap(tree)}
+        centers=[sum((v[k] for k in t[j]),Vector())/3 for j in ids]
+        if centers:contact_regions[name]={"min":[min(p[a] for p in centers) for a in range(3)],"max":[max(p[a] for p in centers) for a in range(3)]}
+    return {"contact_regions":contact_regions,"body_intersections":len(bt.overlap(tree)),"underlayer_intersections":len(ut.overlap(tree)),
             "self_intersections":len(self_hits),"minimum_unsigned_clearance_m":float(distances.min()),
             "median_underlayer_distance_m":float(np.median(distances)),
             "near_underlayer_fraction":float(np.mean(distances<=.012))},v,t
@@ -85,24 +91,59 @@ pins=wrap.vertex_groups.new(name="Hypothetical shoulder support")
 indices=[i for i,v in enumerate(rest) if v.z>=zmax-.032 and abs(v.x)<.23]
 if not 3<=len(indices)<len(rest)//10:raise ValueError("Unexpected shoulder support inventory")
 pins.add(indices,1.0,"REPLACE")
+# Supported vertices must follow their wearer, not remain fixed in world space.
+# Transfer only existing skeletal weights; inverse-bind against the exact first
+# evaluated source pose so introducing this modifier does not move the fit.
+body_points,_,_=trees(body)
+kd=KDTree(len(body_points))
+for i,p in enumerate(body_points):kd.insert(p,i)
+kd.balance()
+body_groups={g.index:g.name for g in body.vertex_groups}
+for i in indices:
+    point=rest[i]
+    nearest=kd.find_n(point,3);weights={};total=sum(1/max(d,.0001) for _,_,d in nearest)
+    for _,index,d in nearest:
+        influence=(1/max(d,.0001))/total
+        for group in body.data.vertices[index].groups:
+            name=body_groups[group.group]
+            if name in rig.pose.bones:weights[name]=weights.get(name,0)+influence*group.weight
+    mass=sum(weights.values())
+    if mass<=0:raise ValueError("No source skin weights at cloth support")
+    blend=Matrix(((0.,0.,0.,0.),)*4)
+    for name,value in weights.items():
+        value/=mass
+        group=wrap.vertex_groups.get(name) or wrap.vertex_groups.new(name=name)
+        group.add([i],value,"REPLACE")
+        bone=rig.pose.bones[name]
+        blend+=(bone.matrix@bone.bone.matrix_local.inverted())*value
+    transform=wrap.matrix_world.inverted()@rig.matrix_world@blend@rig.matrix_world.inverted()@wrap.matrix_world
+    if abs(transform.determinant())<1e-6:raise ValueError("Singular cloth binding")
+    wrap.data.vertices[i].co=transform.inverted()@wrap.data.vertices[i].co
+wrap.data.update()
+follow=wrap.modifiers.new("Sealed wearer support motion","ARMATURE");follow.object=rig;follow.vertex_group=pins.name
+bpy.context.view_layer.update()
+bound,_,_=trees(wrap)
+binding_error=max((a-b).length for a,b in zip(bound,rest))
+if binding_error>.00001:raise ValueError("Support binding changed original cloth fit")
 for obj in (body,under):
     obj.modifiers.new("Native fabric contact","COLLISION")
-    obj.collision.thickness_outer=.004
+    obj.collision.thickness_outer=.008
     obj.collision.thickness_inner=.002
     obj.collision.cloth_friction=5.0
 # Illustrative wool response, not measured archaeological textile properties.
 mod=wrap.modifiers.new("Gravity settled wool","CLOTH")
-s=mod.settings;s.quality=10;s.mass=.22;s.tension_stiffness=15;s.compression_stiffness=15
+s=mod.settings;s.quality=32;s.mass=.22;s.tension_stiffness=15;s.compression_stiffness=15
 s.shear_stiffness=8;s.bending_stiffness=.16;s.tension_damping=5;s.compression_damping=5
 s.shear_damping=5;s.bending_damping=.5;s.air_damping=2
 s.vertex_group_mass=pins.name
-c=mod.collision_settings;c.use_collision=True;c.distance_min=.004;c.collision_quality=4
-c.use_self_collision=True;c.self_distance_min=.003;c.self_friction=5
+c=mod.collision_settings;c.use_collision=True;c.distance_min=.003;c.collision_quality=12
+c.use_self_collision=True;c.self_distance_min=.004;c.self_friction=5
 scene.gravity=(0,0,-9.81);scene.frame_start=1;scene.frame_end=motion_end
 mod.point_cache.frame_start=1;mod.point_cache.frame_end=motion_end
 report={"sources":PINS,"blender":bpy.app.version_string,"baseline":base,"fps":30,
         "settle_frames":settle,"motion_start":motion_start,"motion_end":motion_end,
-        "pin_vertices":len(indices),"samples":[],"visual_approved":False,
+        "pin_vertices":len(indices),"support_follows_sealed_rig":True,"binding_max_error_m":binding_error,
+        "solver_quality":s.quality,"collision_quality":c.collision_quality,"samples":[],"visual_approved":False,
         "historical_approved":False,"publication_approved":False,"technical_pass":False}
 save(report)
 # Sequential evaluation (never jump forward through an uncached cloth solve).

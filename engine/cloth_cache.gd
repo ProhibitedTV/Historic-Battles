@@ -64,5 +64,7 @@ func mesh_at(index: int, material: Material) -> ArrayMesh:
 	if arrays.is_empty():return null
 	var mesh:=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	# Preserve tangent-space textile response on the deformed frame.
+	mesh.regen_normal_maps()
 	if material!=null:mesh.surface_set_material(0,material)
 	return mesh
