@@ -147,6 +147,78 @@
       "url": "https://doi.org/10.1007/s00334-024-01032-5",
       "scope": "Eastern regional vegetation comparator, broad chronology; not exact site flora or canopy ratios.",
       "access": "reference identified; object-level verification and rights pending"
+    },
+    {
+      "id": "museum-2026",
+      "kind": "institutional_summary",
+      "title": "Museum und Park Kalkriese, 29 January 2026 project report",
+      "url": "https://www.kalkriese-varusschlacht.de/presse/pressemappe-abschluss-forschungsprojekt.html",
+      "scope": "Lüttmann and Schröder doctoral research; same project as existing institutional summaries, not independent corroboration.",
+      "access": "read HTML"
+    },
+    {
+      "id": "excavation-2026",
+      "kind": "institutional_summary",
+      "title": "Museum und Park Kalkriese, Archäologie aktuell, 2026 campaign",
+      "url": "https://www.kalkriese-varusschlacht.de/die-varusschlacht/archaeologie-aktuell.html",
+      "scope": "Ongoing investigation; no final 2026 excavation conclusions verified.",
+      "access": "read HTML"
+    },
+    {
+      "id": "kalkriese4",
+      "kind": "local_catalogue",
+      "title": "Harnecker and Franzius, Kalkriese 4, Römisch-Germanische Forschungen 66 (2008)",
+      "url": "https://archaeologie-und-buecher.de/shop/roemisch-germanische-kommission/roemisch-germanische-forschungen/rgf-band-66-kalkriese-4-katalog-der-roemischen-funde-vom-oberesch-die-schnitte-1-bis-22/",
+      "scope": "Object catalogue; includes organic residues on metal. Acquire individual records, plates and rights.",
+      "access": "publisher description only"
+    },
+    {
+      "id": "kalkriese3",
+      "kind": "local_archaeology",
+      "title": "Kalkriese 3, Römisch-Germanische Forschungen 65",
+      "url": "https://archaeologie-und-buecher.de/shop/roemisch-germanische-kommission/roemisch-germanische-forschungen/rgf-band-65-kalkriese-3-interdisziplinaere-untersuchungen-auf-dem-oberesch-in-kalkriese/",
+      "scope": "Excavation documentation and scientific companion studies; consult for local material and biological evidence.",
+      "access": "publisher description only"
+    },
+    {
+      "id": "dangstetten-catalogue",
+      "kind": "regional_comparator",
+      "title": "Gerhard Fingerlin, Dangstetten 1: Katalog der Funde",
+      "url": "https://www.academia.edu/77922336/Gerhard_Fingerlin_Dangstetten_1_Katalog_der_Funde",
+      "scope": "Earlier Roman material comparator; no inference of individual possessions in AD 9.",
+      "access": "review listing only"
+    },
+    {
+      "id": "loenne-tables",
+      "kind": "regional_comparator",
+      "title": "Ida Demant et al., Lønne Hede, Bericht RGK 99 (2018), tables 50–51, 95–96",
+      "url": "https://www.academia.edu/109327854/L%C3%B8nne_Hede_an_Early_Roman_Iron_Age_burial_site_with_well_preserved_textiles",
+      "scope": "Early Roman Iron Age Danish burial fabrics; specific yarn and weave measurements, not male troop costumes.",
+      "access": "read relevant HTML table text"
+    },
+    {
+      "id": "fries-houses",
+      "kind": "regional_comparator",
+      "title": "Jana Esther Fries, Mehr als gedacht – Häuser und Gehöfte der vorrömischen Eisenzeit zwischen Weser und Vechte",
+      "url": "https://www.academia.edu/1204471/Mehr_als_gedacht_H%C3%A4user_und_Geh%C3%B6fte_der_vorr%C3%B6mischen_Eisenzeit_zwischen_Weser_und_Vechte",
+      "scope": "Western Lower Saxony settlement plans and change in construction around Roman Iron Age transition; no exact house elevation.",
+      "access": "abstract/summary"
+    },
+    {
+      "id": "leather-chronology",
+      "kind": "regional_comparator",
+      "title": "Carol van Driel-Murray, Vindolanda and the Dating of Roman Footwear",
+      "url": "https://www.cambridge.org/core/journals/britannia/article/vindolanda-and-the-dating-of-roman-footwear/1E08698BA0AE87EF67A3CC11404050D3",
+      "scope": "Chronological methodology for leather artifacts; later British forms cannot be assumed for AD 9.",
+      "access": "abstract"
+    },
+    {
+      "id": "countermark-3d",
+      "kind": "local_archaeology",
+      "title": "3D scanning of countermarks on Roman coins, Journal of Archaeological Science: Reports",
+      "url": "https://www.sciencedirect.com/science/article/pii/S2352409X1630815X",
+      "scope": "Numismatic surface study; use for dating and relief methods only. No movement reconstruction.",
+      "access": "abstract/search summary; full page returned 403"
     }
   ],
   "commissions": [
