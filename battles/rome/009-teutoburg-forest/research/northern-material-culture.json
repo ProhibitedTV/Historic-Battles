@@ -135,6 +135,27 @@
       "url": "https://archeologie.culture.gouv.fr/paris/en/discoveries",
       "tier": "augustan-roman-comparator",
       "scope": "Augustan Aucissa-type garment fasteners, cast copper alloy and ridged arch documented; Paris context, not confirmed Kalkriese or Germanic tribal form."
+    },
+    {
+      "id": "terp-crops-2023",
+      "title": "A meta-analysis of the presence of crop plants in the Dutch and German terp area between 700 BC and AD 1600, Vegetation History and Archaeobotany 32 (2023), 305–319",
+      "url": "https://link.springer.com/article/10.1007/s00334-022-00904-y",
+      "tier": "scholarly-regional-comparator",
+      "scope": "Barley, emmer, flax and Celtic bean supported in relevant coastal regional phases. Not site-specific AD 9 inland evidence. Avoid assigning exact fields, yields or diets."
+    },
+    {
+      "id": "feddersen-series",
+      "title": "German Archaeological Institute, Feddersen Wierde excavation series",
+      "url": "https://publications.dainst.org/books/dai/catalog/series/feddersenwierde",
+      "tier": "catalogue-discovery",
+      "scope": "RGK/NIhK volumes listed via ZENON; online series page currently contains no downloadable books."
+    },
+    {
+      "id": "feddersen-pottery",
+      "title": "Peter Schmid, Die Keramikfunde der Grabung Feddersen Wierde (2006), ISBN 978-3-89995-355-8",
+      "url": "https://www.isensee.de/product/probleme-der-kuestenforschung-im-suedlichen-nordseegebiet-band-29/",
+      "tier": "catalogue-discovery",
+      "scope": "Publisher lists 92 plates; full object-level catalogue not acquired. Broad first century BCE–fifth century CE scope requires phase filtering."
     }
   ],
   "policy": "No tribal costume, phenotype, hairstyle, colors or insignia inferred from geography or ethnicity alone. Evidence for presence and appearance separate. No event choreography. No copied imagery.",
@@ -260,5 +281,37 @@
       "reason": "Augustan Paris comparanda documented; source-specific visual review and garment socket fit pending."
     }
   ],
-  "publication_approved": false
+  "publication_approved": false,
+  "acquisition_orders": [
+    {
+      "priority": 1,
+      "work": "Feddersen Wierde, Haarnagel 1979, vol. II; Hayen et al. 1981, vol. III",
+      "purpose": "phase-specific timber house plans and textile/leather data",
+      "source_ids": [
+        "feddersen-series",
+        "feddersen-textiles"
+      ],
+      "status": "bibliographic lead; obtain legally"
+    },
+    {
+      "priority": 2,
+      "work": "Schmid 2006, pottery; Schuster 2006, nonferrous metal finds",
+      "purpose": "phase-specific domestic vessels, jewelry and dress fasteners",
+      "source_ids": [
+        "feddersen-pottery",
+        "feddersen-settlement"
+      ],
+      "status": "catalogue not obtained"
+    },
+    {
+      "priority": 3,
+      "work": "Körber-Grohne 1967, botanical and geological investigations; 2023 crop meta-analysis",
+      "purpose": "regional food crops and textile fibre research",
+      "source_ids": [
+        "terp-crops-2023",
+        "feddersen-series"
+      ],
+      "status": "modern abstract/excerpts reviewed; original assemblage not inspected"
+    }
+  ]
 }
