@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "status": "regional-plausibility-not-site-attestation",
+  "historical_sources": [
+    "https://doi.org/10.5334/oq.61",
+    "https://doi.org/10.1080/14614103.2023.2182465",
+    "https://www.dbb-wolf.de/en/about-wolves/species-portrait"
+  ],
+  "species": [
+    {
+      "id": "roe-deer",
+      "taxon": "Capreolus capreolus",
+      "metric": "shoulder_height",
+      "range_m": [
+        0.6,
+        0.75
+      ],
+      "target_m": 0.68,
+      "length_range_m": [
+        0.85,
+        1.385
+      ],
+      "length_target_m": 1.1,
+      "sources": [
+        "https://bds.org.uk/information-advice/about-deer/deer-species/roe-deer/",
+        "https://www.kentmammalgroup.org.uk/mammals/ungulates-deer-boar-etc/roe-deer"
+      ],
+      "approved": false
+    },
+    {
+      "id": "red-deer",
+      "taxon": "Cervus elaphus",
+      "metric": "shoulder_height",
+      "range_m": [
+        1.07,
+        1.37
+      ],
+      "target_m": 1.2,
+      "length_range_m": [
+        1.8,
+        2.3
+      ],
+      "length_target_m": 2.1,
+      "sources": [
+        "https://britishwildlifecentre.co.uk/planyourvisit/animals/red-deer/",
+        "https://bds.org.uk/information-advice/about-deer/deer-species/red-deer/"
+      ],
+      "approved": false
+    },
+    {
+      "id": "wild-boar",
+      "taxon": "Sus scrofa",
+      "metric": "shoulder_height",
+      "range_m": [
+        0.55,
+        1.1
+      ],
+      "target_m": 0.85,
+      "length_range_m": [
+        0.9,
+        1.8
+      ],
+      "length_target_m": 1.45,
+      "sources": [
+        "https://test.mammalweb.org/en/learn-about-animals?start=128"
+      ],
+      "approved": false
+    },
+    {
+      "id": "red-fox",
+      "taxon": "Vulpes vulpes",
+      "metric": "shoulder_height",
+      "range_m": [
+        0.35,
+        0.5
+      ],
+      "target_m": 0.4,
+      "length_range_m": [
+        0.455,
+        0.9
+      ],
+      "length_target_m": 0.65,
+      "sources": [
+        "https://www.mammalweb.org/en/learn-dropdown/learn-about-animals?filter_tag%5B0%5D=4",
+        "https://animaldiversity.org/accounts/Vulpes_vulpes/"
+      ],
+      "approved": false
+    },
+    {
+      "id": "red-squirrel",
+      "taxon": "Sciurus vulgaris",
+      "metric": "head_body_length",
+      "range_m": [
+        0.18,
+        0.24
+      ],
+      "target_m": 0.21,
+      "length_range_m": [
+        0.18,
+        0.24
+      ],
+      "length_target_m": 0.21,
+      "sources": [
+        "https://ptes.org/get-informed/facts-figures/red-squirrel/"
+      ],
+      "approved": false
+    },
+    {
+      "id": "badger",
+      "taxon": "Meles meles",
+      "metric": "head_body_length",
+      "range_m": [
+        0.75,
+        1
+      ],
+      "target_m": 0.85,
+      "length_range_m": [
+        0.75,
+        1
+      ],
+      "length_target_m": 0.85,
+      "sources": [
+        "https://mammal.org.uk/british-mammals/badger"
+      ],
+      "approved": false
+    },
+    {
+      "id": "wolf",
+      "taxon": "Canis lupus",
+      "metric": "shoulder_height",
+      "range_m": [
+        0.6,
+        0.9
+      ],
+      "target_m": 0.75,
+      "length_range_m": [
+        1,
+        1.5
+      ],
+      "length_target_m": 1.2,
+      "sources": [
+        "https://www.euronatur.org/en/what-we-do/bear-wolf-lynx/wolves-in-europe/profile-wolf",
+        "https://www.dbb-wolf.de/en/about-wolves/species-portrait"
+      ],
+      "approved": false
+    },
+    {
+      "id": "blackbird",
+      "taxon": "Turdus merula",
+      "metric": "bill_tail_length",
+      "range_m": [
+        0.24,
+        0.27
+      ],
+      "target_m": 0.25,
+      "length_range_m": [
+        0.24,
+        0.27
+      ],
+      "length_target_m": 0.25,
+      "sources": [
+        "https://www.allaboutbirds.org/guide/Eurasian_Blackbird/id"
+      ],
+      "approved": false
+    }
+  ],
+  "leads": [
+    {
+      "id": "vinish-red-deer",
+      "species": "red-deer",
+      "url": "https://vinish.dev/free-3d-models/deer-elk-and-moose",
+      "creator": "vinish.dev",
+      "license": "CC-BY-4.0",
+      "advertised_triangles": 11156,
+      "status": "source-lead",
+      "note": "Rigged animated GLB, middle-distance review only."
+    },
+    {
+      "id": "vinish-roe-deer",
+      "species": "roe-deer",
+      "url": "https://vinish.dev/free-3d-models/deer-elk-and-moose",
+      "creator": "vinish.dev",
+      "license": "CC-BY-4.0",
+      "advertised_triangles": 7874,
+      "status": "source-lead",
+      "note": "Rigged animated GLB, middle-distance review only."
+    },
+    {
+      "id": "sketchfab-red-deer",
+      "species": "red-deer",
+      "url": "https://sketchfab.com/3d-models/free-high-quality-red-deer-3d-model-animals-7fc717257b5f4c7f9d868c9d973a88e2",
+      "creator": "blendertojo",
+      "license": null,
+      "status": "license-unverified-access-denied"
+    },
+    {
+      "id": "blendswap-fox",
+      "species": "red-fox",
+      "url": "https://blendswap.com/blend/24920",
+      "creator": "vasu1033",
+      "license": "CC-BY-SA-3.0-or-other-version-unverified",
+      "status": "license-version-and-download-unverified"
+    },
+    {
+      "id": "animundo-roe-deer",
+      "species": "roe-deer",
+      "url": "https://animundo.app/animals/roe_deer/",
+      "creator": "Animundo",
+      "license": "CC-BY-4.0",
+      "advertised_triangles": 800,
+      "status": "reject-visible-stylized",
+      "note": "Not suitable for this project's photorealism standard."
+    }
+  ],
+  "audio_leads": [
+    {
+      "id": "blackbird-diana-tudor",
+      "species": "blackbird",
+      "creator": "Diana Tudor",
+      "license": "CC-BY-4.0",
+      "source": "https://commons.wikimedia.org/w/index.php?title=File:Common_Blackbird_song_(Turdus_merula).ogg&oldid=1139221766",
+      "original": "https://xeno-canto.org/1059970",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/3/30/Common_Blackbird_song_%28Turdus_merula%29.ogg",
+      "recorded": "2022-03-30",
+      "location": "44.410000,26.104200 Romania",
+      "status": "source-audition-only-season-region-mismatch",
+      "sha256": "d714243e03dc00e0fbbb273cd94b77629c306ed432a99d2b9037adc8acb68354",
+      "native_artifact_id": 15572041551,
+      "codec": "vorbis",
+      "sample_rate": 44100,
+      "channels": 2,
+      "duration_seconds": 70.049342
+    }
+  ],
+  "shot_candidates": [
+    "woodland-life",
+    "regional-landscape",
+    "quiet-landscape"
+  ],
+  "domestic_research_queue": [
+    "horse",
+    "cattle",
+    "sheep",
+    "goat",
+    "pig",
+    "dog"
+  ],
+  "publication_approved": false
+}

@@ -1,0 +1,34 @@
+name: Wildlife source audio audition
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/wildlife-audio.yml'
+      - 'battles/rome/009-teutoburg-forest/art/wildlife-sources.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Acquire explicitly licensed Commons original
+        run: |
+          mkdir -p "$RUNNER_TEMP/wildlife-audio"
+          curl -fL --retry 2 --max-time 60 --max-filesize 20000000 -A 'HistoricBattles/1.0 (research; https://github.com/ProhibitedTV/Historic-Battles)' 'https://upload.wikimedia.org/wikipedia/commons/3/30/Common_Blackbird_song_%28Turdus_merula%29.ogg' -o "$RUNNER_TEMP/wildlife-audio/original.ogg"
+          echo 'd714243e03dc00e0fbbb273cd94b77629c306ed432a99d2b9037adc8acb68354  '"$RUNNER_TEMP/wildlife-audio/original.ogg" | sha256sum -c -
+          ffprobe -v error -show_format -show_streams -of json "$RUNNER_TEMP/wildlife-audio/original.ogg" > "$RUNNER_TEMP/wildlife-audio/probe.json"
+          ffmpeg -nostdin -v error -xerror -i "$RUNNER_TEMP/wildlife-audio/original.ogg" -f null -
+          python - "$RUNNER_TEMP/wildlife-audio" <<'PY'
+          import json,hashlib,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]);ledger=json.loads(Path('battles/rome/009-teutoburg-forest/art/wildlife-sources.json').read_text())
+          row=ledger['audio_leads'][0]
+          (p/'receipt.json').write_text(json.dumps({**row,'sha256':hashlib.sha256((p/'original.ogg').read_bytes()).hexdigest(),'listening_approved':False,'season_region_approved':False,'publication_approved':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blackbird-source-audition
+          path: ${{ runner.temp }}/wildlife-audio/
