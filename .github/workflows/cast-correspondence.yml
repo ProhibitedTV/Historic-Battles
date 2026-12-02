@@ -13,6 +13,7 @@ on:
       - 'tools/panel_gait_input.py'
       - 'tools/panel_cache_export.py'
       - 'tools/panel_render_charts.py'
+      - 'tests/test_panel_render_charts.py'
       - 'tools/panel_motion_review.py'
       - 'engine/panel_actor_render.gd'
       - 'tests/test_panel_pattern.py'
@@ -328,7 +329,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y python3-numpy
       - if: steps.reuse.outputs.hit != 'true'
         run: sudo apt-get install -y blender ffmpeg
-      - run: /usr/bin/python3 tests/test_panel_pattern.py
+      - run: /usr/bin/python3 tests/test_panel_pattern.py && /usr/bin/python3 tests/test_panel_render_charts.py
       - name: Simulate free tunic on all-frame relaxed candidate and render diagnostic motion
         if: steps.reuse.outputs.hit != 'true'
         run: |
