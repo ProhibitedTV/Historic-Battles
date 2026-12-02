@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "purpose": "Source-critical visual reference catalogue for nonfunctional documentary props and museum-style artifact depictions",
+  "publication_approved": false,
+  "sources": [
+    {
+      "id": "schroeder-2025",
+      "institution": "LMU Munich doctoral research; Reichert Verlag",
+      "title": "Kalkriese – Ort der Varusschlacht? Eine quellenkritische Analyse anhand der Kleinfunde der Kalkriese-Niewedder Senke",
+      "year": 2025,
+      "doi": "10.29091/9783752003796",
+      "url": "https://medialibrary.reichert-verlag.de/en/9783752003796_kalkriese_ort_der_varusschlacht/",
+      "access": "publisher metadata inspected; full book not acquired; paid or institutional access",
+      "scope": "Comprehensive small-find catalogue; chronology and object identification require item-level citations."
+    },
+    {
+      "id": "rost-wilbers-2010",
+      "institution": "University of Osnabrück / Museum und Park Kalkriese; Gladius (CSIC)",
+      "title": "Weapons at the battlefield of Kalkriese",
+      "year": 2010,
+      "doi": "10.3989/gladius.2010.0006",
+      "url": "https://gladius.revistas.csic.es/index.php/gladius/article/view/226/",
+      "access": "bibliographic record identified; full article not independently reviewed",
+      "scope": "Primary excavation publication; fragmentary assemblage and post-depositional biases; historical interpretations require comparison with newer research."
+    },
+    {
+      "id": "schroeder-petri-zerbe-2022",
+      "institution": "LMU Open Access / Heidelberg DOI",
+      "title": "Computertomographische Messungen an den frühkaiserzeitlichen römischen Schilden aus Kalkriese",
+      "year": 2022,
+      "doi": "10.11588/ak.2022.1.94325",
+      "url": "https://epub.ub.uni-muenchen.de/110465/",
+      "access": "abstract inspected; full text not available through LMU record; DOI access unsuccessful",
+      "scope": "Direct archaeological material and decoration evidence; distinguish surviving fragments from inferred original appearance."
+    },
+    {
+      "id": "kalkriese-conservation",
+      "institution": "University of Osnabrück / Museum und Park Kalkriese / Fraunhofer IIS",
+      "title": "Der römische Schienenpanzer",
+      "year": 2020,
+      "url": "https://www.kalkriese-varusschlacht.de/die-varusschlacht/schienenpanzer-1.html",
+      "access": "official project page inspected; raw CT and object photography rights not acquired",
+      "scope": "Excavation and conservation reference; request licensed visual documentation for costume appearance."
+    },
+    {
+      "id": "luettmann-2025",
+      "institution": "Ruhr University Bochum / TH Georg Agricola / Deutsches Bergbau-Museum",
+      "title": "Kalkriese als Ort der Varusschlacht – eine anhaltende Kontroverse I. Metallanalytische Untersuchungen der Buntmetallfundstücke",
+      "year": 2025,
+      "url": "https://hn-nrw.org/roemische-legion-in-kalkriese/",
+      "access": "public research summary inspected; dissertation explicitly not publicly accessible",
+      "scope": "Material provenance and attribution debate, not a surface-color or object-design prescription."
+    },
+    {
+      "id": "research-summary-2026",
+      "institution": "Museum und Park Kalkriese / LMU / University of Osnabrück",
+      "title": "Forschungsprojekt abgeschlossen",
+      "year": 2026,
+      "url": "https://www.kalkriese-varusschlacht.de/presse/pressemappe-abschluss-forschungsprojekt.html",
+      "access": "official release 2026-01-29 inspected",
+      "scope": "Early Imperial conflict is supported; exact identification with AD 9 remains debated. Find density cannot establish equipment prevalence."
+    },
+    {
+      "id": "wilbers-rost-equine-2009",
+      "institution": "Klaipėda University / Archaeologia Baltica",
+      "title": "Bones and Equipment of Horses and Mules on the Ancient Battlefield of Kalkriese, Northern Germany",
+      "year": 2009,
+      "url": "https://e-journals.ku.lt/journal/AB/article/1153/info",
+      "access": "open access article record and abstract inspected",
+      "scope": "Historical equine and carriage material-culture context; not a claim of exact event positioning."
+    }
+  ],
+  "review_rules": [
+    "Object-level catalogue identifier or figure/page required before a new visual reference is considered verified.",
+    "Separate surviving archaeological surface from an inferred period appearance; record uncertainties and competing interpretations.",
+    "Distinguish direct site evidence, dated regional comparators and unsupported conjecture; do not use absence of finds to infer absence of historical equipment.",
+    "No invented unit-wide uniformity, ownership, proportions of equipment types or exact event placement.",
+    "Confirm lawful reference and redistribution rights separately; do not commit copyrighted original documents without permission.",
+    "Use only nonfunctional visual assets; no real-world fabrication or performance instructions.",
+    "Validate actual native close-up appearance, material response, garment attachment and motion clearance before production promotion; no automatic approval."
+  ],
+  "approved_assets": []
+}
