@@ -50,6 +50,13 @@ def run(a):
         prior=prior.resolve();survey.separate([prior,frozen,audio,inputs,forest,out,scratch])
     previous=survey.prior_plan(prior,clock,pins)
     c=stage_config(config,revision)
+    graphics_inbox=getattr(a,"graphics_inbox",None)
+    if graphics_inbox:
+        graphics_inbox=graphics_inbox.resolve()
+        survey.separate([graphics_inbox,frozen,config,audio,inputs,forest,out,scratch]+([prior] if prior else []))
+        import hosted_graphics_intake
+        hosted_graphics_intake.verify(graphics_inbox,clock,c["ffprobe"])
+        c["graphics_inbox"]=str(graphics_inbox)
     if bool(a.human)!=bool(a.eyes):raise ValueError("Provide both sealed character source directories")
     character=None
     if a.human:
@@ -114,7 +121,7 @@ def run(a):
                 out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,editorial_daytime_approved=daytime,reuse_editorial=prior))
             result=studio.read(target/"editorial-report.json")
             status_record=studio.read(target/"job-status.json")
-            if status_record.get("failed_shots") or status_record.get("audio_error"):
+            if status_record.get("failed_shots") or status_record.get("audio_error") or status_record.get("graphics_error"):
                 raise ValueError("Partial editorial review retained: "+str(target/"job-status.json"))
             return {"candidate_frames":result["candidate_frames"],"missing_frames":result["missing_frames"],
                     "report_sha256":studio.digest(target/"editorial-report.json")}
@@ -137,6 +144,7 @@ if __name__=="__main__":
     p.add_argument("--scratch",type=Path,required=True)
     p.add_argument("--human",type=Path);p.add_argument("--eyes",type=Path);p.add_argument("--blender",default="blender")
     p.add_argument("--wildlife-inbox",type=Path)
+    p.add_argument("--graphics-inbox",type=Path,help="Explicit extracted, hash-pinned hosted historical graphics artifact")
     p.add_argument("--reuse-editorial",type=Path,help="Explicit prior editorial directory; reuse only verified exact full-shot candidates")
     p.add_argument("--editorial-daytime-approved",action="store_true",help="Explicit operator authorization: editorial render only, including daytime; skip independent art lanes")
     p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")

@@ -1,0 +1,411 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "date": "2026-12-02",
+  "sources": [
+    {
+      "id": "wiki-index",
+      "title": "Battle of the Teutoburg Forest, bibliography",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_the_Teutoburg_Forest#Sources",
+      "tier": "discovery-only",
+      "scope": "Index; not evidence for appearance or participation."
+    },
+    {
+      "id": "huldremose",
+      "title": "National Museum of Denmark, The Huldremose woman's clothes",
+      "url": "https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-woman-from-huldremose/the-huldremose-womans-clothes/",
+      "tier": "museum-comparator",
+      "scope": "Earlier northern European wool and skin garments, red and blue dye evidence; not a Cheruscan costume."
+    },
+    {
+      "id": "huldremose-date",
+      "title": "National Museum of Denmark, What did they wear?",
+      "url": "https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/what-did-they-wear/",
+      "tier": "museum-comparator",
+      "scope": "Museum places Huldremose woman in last two centuries BCE."
+    },
+    {
+      "id": "huldremose-cape",
+      "title": "National Museum of Denmark, Fur cape made of sheepskin",
+      "url": "https://en.natmus.dk/historical-knowledge/historical-themes/the-fur-trail/fur-in-prehistory/fur-cape-made-of-sheepskin/",
+      "tier": "museum-comparator",
+      "scope": "Composite skins and repair; no inference of uniform fur costumes."
+    },
+    {
+      "id": "loenne-project",
+      "title": "University of Copenhagen Centre for Textile Research, Lønne Hede project",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/loennehede/",
+      "tier": "institutional-comparator",
+      "scope": "West Jutland burials AD 1–150; regional and funerary limitations."
+    },
+    {
+      "id": "loenne-paper",
+      "title": "Demant et al., Lønne Hede – an Early Roman Iron Age burial site with well-preserved textiles",
+      "url": "https://researchprofiles.ku.dk/en/publications/l%C3%B8nne-hede-an-early-roman-iron-age-burial-site-with-well-preserve/",
+      "tier": "scholarly-comparator",
+      "scope": "2021 publication, Bericht der Römisch-Germanischen Kommission 99 (2018). Bibliographic record verified; full measurements not extracted."
+    },
+    {
+      "id": "hammerum",
+      "title": "University of Copenhagen Centre for Textile Research, Hammerum",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/hammerum/",
+      "tier": "later-comparator",
+      "scope": "AD 200–400; technology reference only, no AD 9 costume transfer."
+    },
+    {
+      "id": "war-textiles",
+      "title": "University of Copenhagen Centre for Textile Research, Textiles for War",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/previous-programmes-and-projects/danish_textiles_costume/textiles_in_war/",
+      "tier": "later-comparator",
+      "scope": "Third–fourth century deposits; not event or outfit evidence."
+    },
+    {
+      "id": "tacitus-germania",
+      "title": "Tacitus, Germania 17, Latin and English",
+      "url": "https://adfonteslibrary.org/work-tacitus-germania",
+      "tier": "later-literary-comparator",
+      "scope": "Roman ethnography written decades after event; cloak descriptions are not a census or exact tribal dress."
+    },
+    {
+      "id": "haltern",
+      "title": "LWL-Römermuseum Haltern, permanent exhibition",
+      "url": "https://www.lwl-roemermuseum-haltern.de/en/exhibitions-projects-research/permanent-exhibition/",
+      "tier": "regional-roman-comparator",
+      "scope": "Roman everyday objects including terra sigillata; fort material not proof of specific objects at battle."
+    },
+    {
+      "id": "haltern-plate",
+      "title": "LWL EDU Westfalen, Keramikteller",
+      "url": "https://eduwestfalen.lwl.org/lernressource/keramikteller/",
+      "tier": "regional-roman-comparator",
+      "scope": "Pottery and tableware; object dimensions and specific provenance must be reviewed before replicating."
+    },
+    {
+      "id": "landscape",
+      "title": "Härtling et al., Germanic Rampart or Roman Encampment? New Geoarchaeological Evidence at Kalkriese",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "tier": "local-research",
+      "scope": "Settlement and agricultural context in the region; not exact ancient vegetation or field positions."
+    },
+    {
+      "id": "feddersen-settlement",
+      "title": "NIhK, Feddersen Wierde excavation and bibliography",
+      "url": "https://nihk.de/en/research/completed-projects/feddersen-wierde",
+      "tier": "regional-excavation-summary",
+      "scope": "Settlement began in first century BCE; organic preservation, wooden construction, wool/leather, bone/antler, ceramic and Roman-origin objects; coastal setting and multiple horizons constrain transfer."
+    },
+    {
+      "id": "feddersen-textiles",
+      "title": "NIhK, Archaeological Textiles from the Salt Marshes",
+      "url": "https://nihk.de/en/research/current-projects/feddersen-wierde-textiles-research",
+      "tier": "regional-archaeological-comparator",
+      "scope": "Photo caption explicitly identifies rare first-century CE basket weave; exact weave count, color, dimensions, accession and fibre details not verified. Wool and textile production described from beginning of first millennium CE."
+    },
+    {
+      "id": "ronbjerg-shoes",
+      "title": "National Museum of Denmark, Pair of shoes made of cowhide",
+      "url": "https://en.natmus.dk/historical-knowledge/historical-themes/the-fur-trail/fur-in-prehistory/pair-of-shoes-made-of-cowhide/",
+      "tier": "earlier-regional-comparator",
+      "scope": "Rønbjerg, East Jutland, 355–47 BCE; simple folded hide footwear, seams and skin straps documented. No claim of Cheruscan footwear, exact fit or universal use."
+    },
+    {
+      "id": "gross-meckelsen",
+      "title": "University of Göttingen, Siedlung Groß Meckelsen",
+      "url": "https://ifbg.wiwi.uni-goettingen.de/de/408334.html",
+      "tier": "regional-research-lead",
+      "scope": "Roman Iron Age and Migration Period settlement; interdisciplinary study in Elbe-Weser triangle; phase-specific plans not examined."
+    },
+    {
+      "id": "assel-2026",
+      "title": "Assel, Ldkr. Stade, als Kontaktzone am Verkehrsweg Elbe",
+      "url": "https://doi.org/10.1515/pz-2026-2007",
+      "tier": "scholarly-regional-lead",
+      "scope": "Site 55 surface material indicates occupation from first century BCE to fifth century CE; no object-level chronology extracted."
+    },
+    {
+      "id": "heek-nienborg",
+      "title": "University of Münster, Projekt Heek-Nienborg",
+      "url": "https://www.uni-muenster.de/UrFruehGeschichte/forschen/heeknienborg.shtml",
+      "tier": "regional-research-lead",
+      "scope": "Younger pre-Roman Iron Age settlement pottery chronology, Roman-period stray sherds; no phase-specific vessel drawing examined."
+    },
+    {
+      "id": "paris-fibula",
+      "title": "French Ministry of Culture, Paris antique: Discoveries, Jewelry",
+      "url": "https://archeologie.culture.gouv.fr/paris/en/discoveries",
+      "tier": "augustan-roman-comparator",
+      "scope": "Augustan Aucissa-type garment fasteners, cast copper alloy and ridged arch documented; Paris context, not confirmed Kalkriese or Germanic tribal form."
+    },
+    {
+      "id": "terp-crops-2023",
+      "title": "A meta-analysis of the presence of crop plants in the Dutch and German terp area between 700 BC and AD 1600, Vegetation History and Archaeobotany 32 (2023), 305–319",
+      "url": "https://link.springer.com/article/10.1007/s00334-022-00904-y",
+      "tier": "scholarly-regional-comparator",
+      "scope": "Barley, emmer, flax and Celtic bean supported in relevant coastal regional phases. Not site-specific AD 9 inland evidence. Avoid assigning exact fields, yields or diets."
+    },
+    {
+      "id": "feddersen-series",
+      "title": "German Archaeological Institute, Feddersen Wierde excavation series",
+      "url": "https://publications.dainst.org/books/dai/catalog/series/feddersenwierde",
+      "tier": "catalogue-discovery",
+      "scope": "RGK/NIhK volumes listed via ZENON; online series page currently contains no downloadable books."
+    },
+    {
+      "id": "feddersen-pottery",
+      "title": "Peter Schmid, Die Keramikfunde der Grabung Feddersen Wierde (2006), ISBN 978-3-89995-355-8",
+      "url": "https://www.isensee.de/product/probleme-der-kuestenforschung-im-suedlichen-nordseegebiet-band-29/",
+      "tier": "catalogue-discovery",
+      "scope": "Publisher lists 92 plates; full object-level catalogue not acquired. Broad first century BCE–fifth century CE scope requires phase filtering."
+    },
+    {
+      "id": "loenne-full-2021",
+      "title": "Demant et al., Lønne Hede – an Early Roman Iron Age burial site with well-preserved textiles, Bericht der RGK 99 (2018), published 2021, DOI 10.11588/berrgk.2018.1.85549",
+      "url": "https://doi.org/10.11588/berrgk.2018.1.85549",
+      "tier": "primary-excavation-analysis",
+      "scope": "Sections 6.2–6.3, printed pp. 378–379, 391. Full indexed text inspected; PDF screenshot unavailable. Grave 1969 radiocarbon 92 BCE–77 CE; regional funerary evidence, not a specific Cheruscan or male outfit."
+    },
+    {
+      "id": "feddersen-library-vol3",
+      "title": "SLUB Dresden catalogue, Einzeluntersuchungen zur Feddersen Wierde (1981)",
+      "url": "https://katalog.slub-dresden.de/en/id/0-1099873207",
+      "tier": "catalogue-discovery",
+      "scope": "Exact library entry for textiles and leather volume; no full text acquired."
+    }
+  ],
+  "policy": "No tribal costume, phenotype, hairstyle, colors or insignia inferred from geography or ethnicity alone. Evidence for presence and appearance separate. No event choreography. No copied imagery.",
+  "candidates": [
+    {
+      "id": "wool-plain",
+      "family": "northern-regional-textile",
+      "weave": "plain",
+      "warp_srgb": [
+        115,
+        101,
+        82
+      ],
+      "weft_srgb": [
+        127,
+        114,
+        96
+      ],
+      "source_ids": [
+        "huldremose",
+        "loenne-project",
+        "loenne-paper"
+      ],
+      "status": "material audition; not measured historic colors"
+    },
+    {
+      "id": "wool-twill-neutral",
+      "family": "northern-regional-textile",
+      "weave": "twill",
+      "warp_srgb": [
+        105,
+        99,
+        88
+      ],
+      "weft_srgb": [
+        119,
+        111,
+        99
+      ],
+      "source_ids": [
+        "loenne-project",
+        "loenne-paper"
+      ],
+      "status": "generic textile technology audition; no specific excavated weave reconstruction"
+    },
+    {
+      "id": "wool-red-blue-check",
+      "family": "northern-regional-textile",
+      "weave": "twill",
+      "warp_srgb": [
+        103,
+        68,
+        60
+      ],
+      "weft_srgb": [
+        67,
+        79,
+        95
+      ],
+      "source_ids": [
+        "huldremose",
+        "loenne-project",
+        "loenne-paper"
+      ],
+      "status": "illustrative dye and checked-weave audition, not actual dye RGB or tribe identity"
+    },
+    {
+      "id": "wool-basket-neutral",
+      "family": "northern-regional-textile",
+      "weave": "basket",
+      "warp_srgb": [
+        112,
+        102,
+        88
+      ],
+      "weft_srgb": [
+        122,
+        113,
+        100
+      ],
+      "source_ids": [
+        "feddersen-textiles",
+        "feddersen-settlement"
+      ],
+      "status": "rare first-century basket-weave technology comparator; 2x2 grouping and colors illustrative, not measured original or common garment claim"
+    },
+    {
+      "id": "wool-striped-shawl",
+      "family": "northern-regional-textile",
+      "weave": "twill",
+      "warp_srgb": [
+        100,
+        55,
+        47
+      ],
+      "weft_srgb": [
+        108,
+        65,
+        55
+      ],
+      "accent_srgb": [
+        169,
+        151,
+        121
+      ],
+      "pattern": "weft-stripes",
+      "source_ids": [
+        "loenne-full-2021"
+      ],
+      "status": "Group 1 red-brown 2/2 twill with added weft stripes, interpreted as shawls or head covers; colors and stripe repeat illustrative"
+    },
+    {
+      "id": "wool-checked-tabby",
+      "family": "northern-regional-textile",
+      "weave": "plain",
+      "warp_srgb": [
+        104,
+        64,
+        55
+      ],
+      "weft_srgb": [
+        68,
+        77,
+        102
+      ],
+      "pattern": "checked",
+      "source_ids": [
+        "loenne-full-2021"
+      ],
+      "status": "Lønne Hede checked scarf comparandum; tabby rather than twill, color values and check scale illustrative"
+    }
+  ],
+  "held": [
+    {
+      "id": "germanic-garments",
+      "reason": "Need independently reviewed pattern and source geometry; material swatches not costume approval."
+    },
+    {
+      "id": "sheepskin-garment",
+      "reason": "Need geometry and fur source review, no automatic assignment to men or tribes."
+    },
+    {
+      "id": "roman-pottery",
+      "reason": "Need catalogue-specific object metadata and appearance before geometry."
+    },
+    {
+      "id": "tribal-roster",
+      "reason": "Wikipedia names possible participants; no verified complete roster or distinct tribal appearance."
+    },
+    {
+      "id": "regional-footwear",
+      "reason": "Rønbjerg comparator verified; source geometry and exact rig fit needed before a candidate can be used."
+    },
+    {
+      "id": "northern-jewelry",
+      "reason": "Acquire phase-specific Schuster metal catalogue and object records; no inferred tribe-specific design."
+    },
+    {
+      "id": "regional-domestic-architecture",
+      "reason": "Haarnagel 1979 and regional inland plans required; no coastal house plan transplanted to inland AD 9 settlement."
+    },
+    {
+      "id": "regional-agriculture",
+      "reason": "Acquire dated botanical and faunal assemblages; no invented crops, herd ratios or seasonal practices."
+    },
+    {
+      "id": "roman-fibula",
+      "reason": "Augustan Paris comparanda documented; source-specific visual review and garment socket fit pending."
+    },
+    {
+      "id": "loenne-tubular-dress",
+      "reason": "Text supports garment class and construction, but exact pattern and independent female anatomy/rig review remain required."
+    }
+  ],
+  "publication_approved": false,
+  "acquisition_orders": [
+    {
+      "priority": 1,
+      "work": "Feddersen Wierde, Haarnagel 1979, vol. II; Hayen et al. 1981, vol. III",
+      "purpose": "phase-specific timber house plans and textile/leather data",
+      "source_ids": [
+        "feddersen-series",
+        "feddersen-textiles"
+      ],
+      "status": "bibliographic lead; obtain legally"
+    },
+    {
+      "priority": 2,
+      "work": "Schmid 2006, pottery; Schuster 2006, nonferrous metal finds",
+      "purpose": "phase-specific domestic vessels, jewelry and dress fasteners",
+      "source_ids": [
+        "feddersen-pottery",
+        "feddersen-settlement"
+      ],
+      "status": "catalogue not obtained"
+    },
+    {
+      "priority": 3,
+      "work": "Körber-Grohne 1967, botanical and geological investigations; 2023 crop meta-analysis",
+      "purpose": "regional food crops and textile fibre research",
+      "source_ids": [
+        "terp-crops-2023",
+        "feddersen-series"
+      ],
+      "status": "modern abstract/excerpts reviewed; original assemblage not inspected"
+    }
+  ],
+  "garment_candidates": [
+    {
+      "id": "northern-shawl-study",
+      "sources": [
+        "loenne-full-2021"
+      ],
+      "locator": "sections 6.2–6.3, printed pp. 378–379",
+      "presence": "regional period-supported women's upper-body wrap comparator; not Cheruscan-specific",
+      "appearance": "independent open draped textile panel, striped 2/2 twill; size, silhouette and fastening not recovered",
+      "material": "wool-striped-shawl",
+      "fit_control": "exact prior clothed 163-joint MakeHuman engineering character, not historical identity",
+      "required_checks": [
+        "source hashes",
+        "single continuous rectangular grid with open perimeter",
+        "zero evaluated body and existing cloth intersections",
+        "nonadjacent self-intersections",
+        "surface clearance",
+        "front/back renders"
+      ],
+      "unknown": [
+        "exact historical measurements",
+        "male use",
+        "tribal identity",
+        "fastening",
+        "original color coordinates"
+      ],
+      "visual_approved": false,
+      "historical_approved": false,
+      "publication_approved": false
+    }
+  ]
+}

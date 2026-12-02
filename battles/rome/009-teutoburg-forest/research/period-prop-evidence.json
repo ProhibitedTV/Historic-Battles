@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "status": "authored visual candidates; not approved",
+  "policy": "research/evidence-first.md",
+  "roster": "research/roman-legion-roster.json",
+  "sources": [
+    {
+      "id": "london-92.22-10",
+      "url": "https://www.londonmuseum.org.uk/collections/v/object-14451/coin-denarius/",
+      "institution": "London Museum",
+      "object_id": "92.22/10",
+      "date": "8–6 BCE",
+      "catalogue": "RIC I (1948), 348",
+      "observed": "Catalogue describes aquila and two additional standards on reverse; coin minted Lugdunum.",
+      "limits": "No scale, three-dimensional shape, finish or Teutoburg unit insignia; museum photograph copyright, no reproduction."
+    },
+    {
+      "id": "chicago-leg-vi",
+      "url": "https://penelope.uchicago.edu/encyclopaedia_romana/miscellanea/numismatics/antony.html",
+      "institution": "University of Chicago, Encyclopaedia Romana",
+      "object_id": "BMC 197; RSC 33; Sear 356",
+      "date": "late Republic, c. 32–31 BCE",
+      "observed": "Eagle between signa decorated with disks and crescents.",
+      "limits": "Legion VI comparator only; not the lost legions. No exact design transfer or image reproduction."
+    },
+    {
+      "id": "cleveland-1988-40",
+      "url": "https://www.clevelandart.org/art/1988.40",
+      "institution": "Cleveland Museum of Art",
+      "object_id": "1988.40",
+      "date": "100 BCE–100 CE",
+      "observed": "Bronze eagle with overlapping body feathers, fanned tail and missing wings; probably Syria.",
+      "limits": "Not identified as a legionary standard. No gem eyes or original burial patina copied; museum open-access record used as reference only."
+    },
+    {
+      "id": "met-1989-281-87",
+      "url": "https://www.metmuseum.org/art/collection/search/255965",
+      "institution": "Metropolitan Museum of Art",
+      "object_id": "1989.281.87",
+      "date": "early first century CE, probably Augustan",
+      "observed": "Bronze shallow handled vessel, catalogue dimension 37.5 cm (other).",
+      "limits": "Ornate dining/libation comparator; no claim it was a legionary issue or found at Kalkriese. Public domain image not embedded."
+    },
+    {
+      "id": "kalkriese-equina",
+      "url": "https://e-journals.ku.lt/journal/AB/article/1153/info",
+      "institution": "Archaeologia Baltica, Klaipėda University",
+      "object_id": "11 (2009), pp. 220–228",
+      "date": "2009 publication",
+      "observed": "Wilbers-Rost and Rost report horse harness fragments and carriage fittings at Kalkriese.",
+      "limits": "Abstract checked; full catalogue and precise form not yet verified. No inferred positions, quantities or event chronology."
+    }
+  ],
+  "assets": [
+    {
+      "id": "aquila-study",
+      "presence": "strong institutional inference; XIX also directly attested in later recovery account",
+      "appearance": "period-supported reconstruction",
+      "sources": [
+        "london-92.22-10",
+        "chicago-leg-vi",
+        "cleveland-1988-40"
+      ],
+      "unknown": [
+        "exact wings",
+        "size",
+        "alloy",
+        "finish",
+        "unit insignia"
+      ],
+      "design": "Original compact bird sculpture, overlapping feathers and plain display shaft. No legion number, inscriptions, heraldic symbols, sharp tip or unverified gems. Neutral metallic art audition, not a recovered alloy.",
+      "shot_candidate": [
+        "roman-presence",
+        "materials-life"
+      ],
+      "visual_approved": false,
+      "historical_approved": false
+    },
+    {
+      "id": "signum-study",
+      "presence": "strong institutional inference",
+      "appearance": "period-supported reconstruction",
+      "sources": [
+        "london-92.22-10",
+        "chicago-leg-vi"
+      ],
+      "unknown": [
+        "disc count",
+        "exact layout",
+        "metal finish",
+        "unit identity"
+      ],
+      "design": "Original unlettered disk standard with simplified rounded upper ornament; count and spacing illustrative, no sharp tip or unsupported legion attribution.",
+      "shot_candidate": [
+        "roman-presence"
+      ],
+      "visual_approved": false,
+      "historical_approved": false
+    },
+    {
+      "id": "bronze-vessel-study",
+      "presence": "period-supported ordinary-life comparator",
+      "appearance": "period-supported reconstruction",
+      "sources": [
+        "met-1989-281-87"
+      ],
+      "unknown": [
+        "event association",
+        "specific bowl profile",
+        "individual use"
+      ],
+      "design": "Simple shallow handled bronze vessel; no claim to replicate ornate museum original, no reconstructed original dimensions asserted.",
+      "shot_candidate": [
+        "roman-ordinary-life",
+        "materials-life"
+      ],
+      "visual_approved": false,
+      "historical_approved": false
+    }
+  ],
+  "held": [
+    {
+      "id": "transport-harness",
+      "sources": [
+        "kalkriese-equina"
+      ],
+      "reason": "Need full paper and object-level visual evidence before shape reconstruction."
+    }
+  ],
+  "publication_approved": false
+}

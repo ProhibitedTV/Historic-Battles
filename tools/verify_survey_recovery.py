@@ -3,7 +3,17 @@ import argparse,json
 from pathlib import Path
 import studio,production_quality as q,survey_cinematic as survey,material_pins,produce
 
+EXACT_RECORDS={
+    "scan-trees/forest.json":"f82d5bb685deb941bbbf42481d14aad42a419855c80828066dab731cdc8b561d",
+    "scans/forest-ground/material.json":"313a349042cbdc43fe768423319b07c47f39fbd51de162c0100319bec15fadcf",
+    "scans/tree-bark/material.json":"d7f5d9e14af03be1b8843184017ed4a5b2039694d73e8a040e1bec4562857047",
+    "pilot-shot/acceptance.json":"776ae8c06c9b1ea2f70a1b4e7248ca68e2fbab5f0e86a7121d86ba9ef8cbefe9"}
+
 def verify(root):
+    # These are records from the exact immutable original artifact, not
+    # self-declared replacement metadata for a regenerated forest/control.
+    for name,digest in EXACT_RECORDS.items():
+        if studio.digest(root/name)!=digest:raise ValueError("Changed original survey record: "+name)
     raw=root/"raw"
     soil=root/"scans/forest-ground"
     bark=root/"scans/tree-bark"

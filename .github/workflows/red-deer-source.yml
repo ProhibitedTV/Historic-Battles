@@ -1,0 +1,24 @@
+name: Native red deer source audition
+on:
+  pull_request:
+    paths:
+      - 'tools/red_deer_source.py'
+      - 'tools/blender_red_deer_review.py'
+      - '.github/workflows/red-deer-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/red_deer_source.py --out "$RUNNER_TEMP/deer"
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_red_deer_review.py -- "$RUNNER_TEMP/deer"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-red-deer-source-review
+          path: ${{ runner.temp }}/deer/
