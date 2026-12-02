@@ -1,0 +1,37 @@
+name: Native compatible cast texture and morph review
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_cast_correspondence.py'
+      - '.github/workflows/cast-correspondence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: modular-surface-sources-cast
+          run-id: 46917218419
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/cast
+      - name: Reuse sealed fitted clothed control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15566413632/zip" -o "$RUNNER_TEMP/fitted.zip"
+          unzip -q "$RUNNER_TEMP/fitted.zip" 'tailored/tunic.glb' -d "$RUNNER_TEMP/fitted"
+          echo '0e10ab23b8f83d62c5c89e8f78e3ef9736233ad3e2733567d4de5f837c78c972  '"$RUNNER_TEMP/fitted/tailored/tunic.glb" | sha256sum -c -
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - run: python tools/source_human.py --out "$RUNNER_TEMP/human" --download
+      - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cast_correspondence.py -- "$RUNNER_TEMP/human" "$RUNNER_TEMP/fitted/tailored/tunic.glb" "$RUNNER_TEMP/cast" "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cast-correspondence-review
+          path: ${{ runner.temp }}/review/
