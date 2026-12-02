@@ -1,0 +1,159 @@
+"""Gravity-settled wool wrap on exact existing clothed engineering control.
+
+Candidate only. No historical costume approval, new body, or production VAT changes.
+Preserve source bytes. Native Blender cloth simulation, sequential frame evaluation,
+strict intersection audit; export a deformation cache only on technical acceptance.
+"""
+import bpy,sys,json,math,hashlib
+from pathlib import Path
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+source,wrap_file,out=map(Path,sys.argv[sys.argv.index("--")+1:])
+out.mkdir(parents=True,exist_ok=False)
+PINS={"motion":"8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c",
+      "wrap":"2836b45f631a97ebc29e2d6de129496ad4b7753bbb0c9765906c28a7ab9846df"}
+def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def save(report):(out/"simulation.json").write_text(json.dumps(report,indent=2)+"\n")
+if digest(source)!=PINS["motion"] or digest(wrap_file)!=PINS["wrap"]:raise ValueError("Changed sealed source")
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(source.resolve()))
+scene=bpy.context.scene
+rigs=[o for o in scene.objects if o.type=="ARMATURE"]
+if len(rigs)!=1 or len(rigs[0].data.bones)!=163:raise ValueError("Changed rig")
+rig=rigs[0];body=bpy.data.objects["MakeHumanBody"];under=bpy.data.objects["IndependentTwoPanelTunic"]
+action=rig.animation_data.action if rig.animation_data else None
+if action is None:raise ValueError("Missing exact performance")
+scene.render.fps=30;scene.render.fps_base=1
+start,end=map(round,action.frame_range)
+if not 140<=end-start<=147:raise ValueError("Unexpected native action duration")
+def evaluated(obj):
+    ev=obj.evaluated_get(bpy.context.evaluated_depsgraph_get());m=ev.data;m.calc_loop_triangles()
+    return [ev.matrix_world@v.co for v in m.vertices],[tuple(p.vertices) for p in m.loop_triangles]
+def trees(obj):
+    v,t=evaluated(obj);return v,t,BVHTree.FromPolygons(v,t,all_triangles=True)
+def audit(obj):
+    v,t,tree=trees(obj);_,_,bt=trees(body);_,_,ut=trees(under)
+    self_hits={(min(i,j),max(i,j)) for i,j in tree.overlap(tree) if i!=j and not set(t[i]).intersection(t[j])}
+    distances=np.asarray([ut.find_nearest(p)[3] for p in v])
+    return {"body_intersections":len(bt.overlap(tree)),"underlayer_intersections":len(ut.overlap(tree)),
+            "self_intersections":len(self_hits),"minimum_unsigned_clearance_m":float(distances.min()),
+            "median_underlayer_distance_m":float(np.median(distances)),
+            "near_underlayer_fraction":float(np.mean(distances<=.012))},v,t
+scene.frame_set(start);bpy.context.view_layer.update()
+def bone_positions():
+    return {p.name:(rig.matrix_world@p.matrix).translation.copy() for p in rig.pose.bones}
+pose_first=bone_positions()
+scene.frame_set(end);bpy.context.view_layer.update();pose_last=bone_positions()
+mid=start+(end-start)//2;scene.frame_set(mid);bpy.context.view_layer.update();pose_mid=bone_positions()
+scene.frame_set(start);bpy.context.view_layer.update()
+# Retain the imported exact action in a shifted NLA strip with a held lead-in.
+# No source keyframes are rewritten; verify mapped poses against the original.
+settle=48;motion_start=1+settle;motion_end=motion_start+end-start
+ad=rig.animation_data;slot=ad.action_slot
+ad.action=None
+track=ad.nla_tracks.new();track.name="Sealed motion after gravity settle"
+strip=track.strips.new("Sealed quiet breathing",motion_start,action)
+if slot is not None:strip.action_slot=slot
+strip.action_frame_start=start;strip.action_frame_end=end
+strip.frame_start=motion_start;strip.frame_end=motion_end
+strip.extrapolation="HOLD";strip.blend_type="REPLACE";strip.blend_in=0;strip.blend_out=0
+for frame,expected in ((1,pose_first),(motion_start,pose_first),(motion_start+mid-start,pose_mid),(motion_end,pose_last)):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    actual=bone_positions()
+    if max((actual[k]-p).length for k,p in expected.items())>.0001:raise ValueError("Shifted motion does not match original pose")
+scene.frame_set(1);bpy.context.view_layer.update()
+before=set(scene.objects)
+bpy.ops.import_scene.gltf(filepath=str(wrap_file.resolve()))
+new=[o for o in scene.objects if o not in before and o.type=="MESH"]
+if len(new)!=1:raise ValueError("Unexpected independent wrap inventory")
+wrap=new[0];wrap.name="SimulatedNorthernWoolCandidate"
+if len(wrap.data.vertices)!=3321:raise ValueError("Changed wrap topology")
+# Apply object transforms only to the candidate, preserving geometry in world metres.
+bpy.ops.object.select_all(action="DESELECT");wrap.select_set(True);bpy.context.view_layer.objects.active=wrap
+bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+bpy.context.view_layer.update()
+base,rest,tri=audit(wrap)
+if len(tri)!=6400 or any(base[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) or base["minimum_unsigned_clearance_m"]<.009:
+    raise ValueError("Original static fit gate not reproduced")
+# Pin a narrow upper rear/shoulder band; these constraints represent a
+# hypothetical supported wrap, not an inferred historic clasp. No full-shell pin.
+zmax=max(v.z for v in rest)
+pins=wrap.vertex_groups.new(name="Hypothetical shoulder support")
+indices=[i for i,v in enumerate(rest) if v.z>=zmax-.032 and abs(v.x)<.23]
+if not 3<=len(indices)<len(rest)//10:raise ValueError("Unexpected shoulder support inventory")
+pins.add(indices,1.0,"REPLACE")
+for obj in (body,under):
+    obj.modifiers.new("Native fabric contact","COLLISION")
+    obj.collision.thickness_outer=.004
+    obj.collision.thickness_inner=.002
+    obj.collision.cloth_friction=5.0
+# Illustrative wool response, not measured archaeological textile properties.
+mod=wrap.modifiers.new("Gravity settled wool","CLOTH")
+s=mod.settings;s.quality=10;s.mass=.22;s.tension_stiffness=15;s.compression_stiffness=15
+s.shear_stiffness=8;s.bending_stiffness=.16;s.tension_damping=5;s.compression_damping=5
+s.shear_damping=5;s.bending_damping=.5;s.air_damping=2
+s.vertex_group_mass=pins.name
+c=mod.collision_settings;c.use_collision=True;c.distance_min=.004;c.collision_quality=4
+c.use_self_collision=True;c.self_distance_min=.003;c.self_friction=5
+scene.gravity=(0,0,-9.81);scene.frame_start=1;scene.frame_end=motion_end
+mod.point_cache.frame_start=1;mod.point_cache.frame_end=motion_end
+report={"sources":PINS,"blender":bpy.app.version_string,"baseline":base,"fps":30,
+        "settle_frames":settle,"motion_start":motion_start,"motion_end":motion_end,
+        "pin_vertices":len(indices),"samples":[],"visual_approved":False,
+        "historical_approved":False,"publication_approved":False,"technical_pass":False}
+save(report)
+# Sequential evaluation (never jump forward through an uncached cloth solve).
+# Audit every frame used for playback; settle frames are retained as diagnostics.
+cache=[];review={}
+review_frames={1,motion_start,motion_start+(motion_end-motion_start)//2,motion_end}
+for frame in range(1,motion_end+1):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    row,vertices,faces=audit(wrap)
+    if faces!=tri:raise ValueError("Changed simulation topology")
+    pos=np.asarray([tuple(p) for p in vertices],dtype=np.float32)
+    if not np.isfinite(pos).all():raise ValueError("Nonfinite simulated cloth")
+    row["frame"]=frame
+    row["maximum_displacement_m"]=float(np.linalg.norm(pos-np.asarray(rest,dtype=np.float32),axis=1).max())
+    report["samples"].append(row)
+    if frame>=motion_start:cache.append(pos)
+    if frame in review_frames:review[frame]=pos.copy()
+    if frame%10==0 or frame==motion_end:save(report)
+motion_rows=[r for r in report["samples"] if r["frame"]>=motion_start]
+report["technical_pass"]=all(not any(r[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) for r in motion_rows)
+report["maximum_motion_contacts"]={k:max(r[k] for r in motion_rows) for k in ("body_intersections","underlayer_intersections","self_intersections")}
+report["settled_median_underlayer_distance_m"]=motion_rows[0]["median_underlayer_distance_m"]
+report["settled_near_underlayer_fraction"]=motion_rows[0]["near_underlayer_fraction"]
+report["cache_exported"]=False
+if report["technical_pass"]:
+    # Portable, exact world-space vertex samples and topology. Import/playback
+    # adapter in Godot remains a separate validation gate.
+    cache_path=out/"cloth-deformation.npz"
+    np.savez_compressed(cache_path,positions=np.stack(cache),triangles=np.asarray(tri,dtype=np.uint32),
+                        frames=np.arange(motion_start,motion_end+1,dtype=np.int32),fps=np.asarray([30]))
+    report["cache_exported"]=True;report["cache_sha256"]=digest(cache_path)
+save(report)
+# Matched stills from the actual simulated vertex samples, including failed
+# candidates for diagnosis. Remove simulation only from this in-memory copy.
+wrap.modifiers.remove(mod)
+scene.world=bpy.data.worlds.new("Neutral cloth review");scene.world.use_nodes=True
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.22
+target=Vector((0,0,1.15))
+for offset,power in (((-2,-3,1.2),220),((2,1,2.0),130)):
+    bpy.ops.object.light_add(type="AREA",location=target+Vector(offset))
+    light=bpy.context.object;light.data.energy=power;light.data.size=1.7
+    light.rotation_euler=(target-light.location).to_track_quat("-Z","Y").to_euler()
+bpy.ops.object.camera_add(location=(.3,-3.5,1.36));camera=bpy.context.object
+camera.rotation_euler=(target-camera.location).to_track_quat("-Z","Y").to_euler();camera.data.type="ORTHO";camera.data.ortho_scale=1.48;scene.camera=camera
+scene.render.engine="CYCLES";scene.cycles.samples=24;scene.cycles.use_denoising=True
+scene.render.resolution_x=960;scene.render.resolution_y=960;scene.render.resolution_percentage=100
+for frame,pos in sorted(review.items()):
+    scene.frame_set(frame)
+    for v,p in zip(wrap.data.vertices,pos):v.co=Vector(p)
+    wrap.data.update();bpy.context.view_layer.update()
+    scene.render.filepath=str(out/f"frame-{frame:04d}.png");bpy.ops.render.render(write_still=True)
+report["views"]={p.name:digest(p) for p in out.glob("*.png")}
+save(report)
+print("CLOTH_SIMULATION_REVIEW",json.dumps({"technical_pass":report["technical_pass"],"cache_exported":report["cache_exported"],"maximum_motion_contacts":report["maximum_motion_contacts"]}),flush=True)
+# A rejected audition is valid diagnostic work; it exports no playable cache.
