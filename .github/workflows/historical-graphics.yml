@@ -1,8 +1,16 @@
 name: Native editorial historical graphics
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/historical-graphics.yml'
+      - 'tools/hosted_graphics_intake.py'
+      - 'tools/historical_graphics.py'
+      - 'tools/editorial_clock.py'
   pull_request:
     paths:
       - 'tools/historical_graphics.py'
+      - 'tools/hosted_graphics_intake.py'
       - 'tools/editorial_assembly.py'
       - 'tools/editorial_clock.py'
       - 'tools/frame_audit.py'
@@ -11,10 +19,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   graphics:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,8 +32,44 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: python -m pip install Pillow
       - run: python -m unittest discover -s tests -p test_historical_graphics.py -v
-      - name: Render full-length source-attributed graphic candidates
+      - name: Compute the current film dependency queue
+        run: |
+          python tools/finish_queue.py 009-teutoburg-forest --out "$RUNNER_TEMP/finish-queue.json"
+      - name: Download exact existing candidate package
+        id: prior
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: teutoburg-native-historical-graphics
+          run-id: 46927212146
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-graphics
+      - name: Verify current clock, renderer identity and all existing clip bytes
+        id: reuse
+        if: steps.prior.outcome == 'success'
+        run: |
+          set -euo pipefail
+          # Changed renderer or frame-audit code needs a new native render.
+          if [ "$(git hash-object tools/historical_graphics.py)" != "244f18ab1d2e276d76530a20569d2d2e34b3b689" ] || [ "$(git hash-object tools/frame_audit.py)" != "ee22646c2c752a630ee2c2ab2263678515471d85" ]; then
+            echo "Renderer changed; generate a new candidate."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if PYTHONPATH=tools python -c 'import json,sys; from pathlib import Path; import studio,editorial_clock,hosted_graphics_intake; folder=studio.episode_folder("009-teutoburg-forest"); print(json.dumps(hosted_graphics_intake.verify(Path(sys.argv[1]),editorial_clock.compile_plan(folder),"ffprobe"),indent=2))' "$RUNNER_TEMP/prior-graphics"; then
+            mv "$RUNNER_TEMP/prior-graphics" "$RUNNER_TEMP/historical-graphics"
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Existing package not compatible; generate a new candidate."
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Render full-length source-attributed graphic candidates when reuse is incompatible
+        if: steps.reuse.outputs.reused != 'true'
         run: python tools/historical_graphics.py --out "$RUNNER_TEMP/historical-graphics"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teutoburg-finish-queue
+          path: ${{ runner.temp }}/finish-queue.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
