@@ -24,6 +24,13 @@ class ProductionDispatchTests(unittest.TestCase):
             with self.assertRaises(ValueError):d.require_start(datetime.datetime(2026,12,1,hour,tzinfo=zone))
         for hour in (0,6,19,23):d.require_start(datetime.datetime(2026,12,1,hour,tzinfo=zone))
 
+    def test_explicit_editorial_daytime_authorization(self):
+        now=datetime.datetime(2026,12,2,12,tzinfo=ZoneInfo("America/Denver"))
+        d.require_start(now,editorial_daytime_approved=True)
+        for value in (False,None,1,"yes"):
+            with self.assertRaises(ValueError):d.require_start(now,editorial_daytime_approved=value)
+        with self.assertRaises(ValueError):d.require_start(now)
+
     def test_replaced_lock_not_deleted(self):
         with tempfile.TemporaryDirectory() as folder,patch.object(Path,"home",return_value=Path(folder)):
             path=Path(folder)/".historic-battles-anubis.lock"

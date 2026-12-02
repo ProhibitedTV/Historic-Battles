@@ -30,6 +30,9 @@ def stage_config(config,revision):
     return c
 
 def run(a):
+    daytime=getattr(a,"editorial_daytime_approved",False)
+    if daytime and (a.human or a.eyes or getattr(a,"wildlife_inbox",None)):
+        raise ValueError("Daytime authorization is editorial-only; no asset-generation lanes")
     revision=fp.tracked_revision();dispatch.check_revision(revision,a.revision)
     if revision==FROZEN:raise ValueError("Frozen checkout cannot run candidate campaign")
     prod=a.production.resolve();scratch=a.scratch.resolve()
@@ -58,9 +61,9 @@ def run(a):
           "editorial_sha256":ea.plan_key(clock),"publication_approved":False}
     print(json.dumps({**plan,"out":str(out),"scratch":str(scratch),
         "survey_scratch_required":max(survey.scratch_required(r["frames"]) for r in survey.orders(clock)),
-        "lanes":["full-duration-survey-and-assembly","archaeology-recovery"]+(["tailored-character-art"] if character else [])+(["wildlife-source-intake"] if wildlife and wildlife["assets"] else [])},indent=2),flush=True)
+        "lanes":(["full-duration-survey-and-assembly"] if daytime else ["full-duration-survey-and-assembly","archaeology-recovery"])+(["tailored-character-art"] if character else [])+(["wildlife-source-intake"] if wildlife and wildlife["assets"] else [])},indent=2),flush=True)
     if not a.launch:return
-    dispatch.require_start()
+    dispatch.require_start(editorial_daytime_approved=daytime)
     if not a.idle_confirmed:raise ValueError("Confirm all other GPU work exited")
     if not os.path.ismount("/mnt/z") or not prod.is_relative_to(Path("/mnt/z")):raise ValueError("NAS unavailable")
     if not scratch.is_dir() or scratch.is_relative_to(Path("/mnt/z")):raise ValueError("Existing local scratch required")
@@ -90,7 +93,7 @@ def run(a):
             status[name]={"state":state,**extra}
             produce.write_json(out/"campaign-status.json",{"stages":status,"publication_approved":False})
         def attempt(name,action):
-            dispatch.require_start();gpu_ownership.assert_owned()
+            dispatch.require_start(editorial_daytime_approved=daytime);gpu_ownership.assert_owned()
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
             mark(name,"running")
             try:mark(name,"complete-candidate",**action())
@@ -105,7 +108,7 @@ def run(a):
             local=scratch/("editorial-"+revision[:12]);local.mkdir(exist_ok=True)
             target=out/"editorial"
             survey.main(argparse.Namespace(config=derived,inputs=inputs,forest=forest,audio=audio,
-                out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True))
+                out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,editorial_daytime_approved=daytime))
             result=studio.read(target/"editorial-report.json")
             status_record=studio.read(target/"job-status.json")
             if status_record.get("failed_shots") or status_record.get("audio_error"):
@@ -113,7 +116,7 @@ def run(a):
             return {"candidate_frames":result["candidate_frames"],"missing_frames":result["missing_frames"],
                     "report_sha256":studio.digest(target/"editorial-report.json")}
         attempt("full-duration-survey-and-assembly",editorial)
-        attempt("archaeology-recovery",archaeology)
+        if not daytime:attempt("archaeology-recovery",archaeology)
         if character:
             local=scratch/("character-"+revision[:12]);local.mkdir(exist_ok=True)
             attempt("tailored-character-art",lambda:character_art_lane.run(c,a.human.resolve(),a.eyes.resolve(),a.blender,out/"character",local,revision,character))
@@ -131,5 +134,6 @@ if __name__=="__main__":
     p.add_argument("--scratch",type=Path,required=True)
     p.add_argument("--human",type=Path);p.add_argument("--eyes",type=Path);p.add_argument("--blender",default="blender")
     p.add_argument("--wildlife-inbox",type=Path)
+    p.add_argument("--editorial-daytime-approved",action="store_true",help="Explicit operator authorization: editorial render only, including daytime; skip independent art lanes")
     p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())

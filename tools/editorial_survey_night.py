@@ -100,7 +100,7 @@ def gpu_gate(c):
     if processes and processes.lower()!="no running processes found":raise ValueError("GPU already in use")
     preview.gpu_gate(c)
 
-def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
+def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False):
     key=produce.fingerprint({"revision":revision,"sources":pins,"order":row,"config":config_sha,
                             "clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
     cache=out/"survey";cache.mkdir(exist_ok=True);dest=cache/key
@@ -110,7 +110,7 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
             recover(dest,out/"recovery")
     local=scratch/key
     if local.exists():recover(local,scratch/"recovery")
-    dispatch.require_start();gpu_gate(c)
+    dispatch.require_start(editorial_daytime_approved=editorial_daytime_approved);gpu_gate(c)
     if shutil.disk_usage(scratch).free<scratch_required(row["frames"]):raise ValueError("Insufficient full-shot scratch")
     if shutil.disk_usage(out).free<15*GIB:raise ValueError("Insufficient archive headroom")
     # Preserve original measured source, mandatory finishing and native PNG capture.
@@ -145,6 +145,7 @@ def bind(out,dest,receipt,clipname):
             "receipt_sha256":studio.digest(rec)}
 
 def main(a):
+    daytime=getattr(a,"editorial_daytime_approved",False)
     folder=studio.episode_folder(EPISODE);clock=editorial_clock.compile_plan(folder);rows=orders(clock)
     revision=fp.tracked_revision();dispatch.check_revision(revision,a.revision)
     if revision==FROZEN:raise ValueError("Do not run in frozen checkout")
@@ -158,7 +159,7 @@ def main(a):
           "sources":pins,"voice_sha256":voice_sha,"orders":rows,"publication_approved":False}
     print(json.dumps({**plan,"scratch_bytes":{r["shot"]:scratch_required(r["frames"]) for r in rows}},indent=2),flush=True)
     if not a.launch:return
-    dispatch.require_start()
+    dispatch.require_start(editorial_daytime_approved=daytime)
     if not a.idle_confirmed:raise ValueError("Confirm all GPU jobs are idle")
     if not os.path.ismount("/mnt/z") or not out.is_relative_to(Path("/mnt/z")) or not out.parent.is_dir():
         raise ValueError("Mounted NAS archive required")
@@ -201,11 +202,11 @@ def main(a):
         # Modern terrain orders first; one failed independent shot does not
         # prevent other safe orders or the incomplete review from publishing.
         for row in sorted(rows,key=lambda r: (r["shot"] not in ("opening-relief","survey-return"),r["view"])):
-            dispatch.require_start();gpu_ownership.assert_owned()
+            dispatch.require_start(editorial_daytime_approved=daytime);gpu_ownership.assert_owned()
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
             produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"failures":failures,"publication_approved":False})
             try:
-                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha)
+                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,editorial_daytime_approved=daytime)
                 manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
                 publish()
             except Exception as exc:
