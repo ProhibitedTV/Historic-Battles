@@ -22,7 +22,11 @@ def validate_finishing(finish,expected_warmup=render_finish.WARMUP):
     render_finish.validate_runtime(finish.get("runtime") or {},expected_warmup)
     if finish.get("warmup_discarded")!=expected_warmup or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
 
-def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False,sky_review=False):
+def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False,sky_review=False,canopy_review=False):
+    if report.get("canopy_light") is not None:
+        if not canopy_review:raise ValueError("Experimental canopy illumination requires separate matched review")
+        import canopy_light_review
+        canopy_light_review.validate_native(report["canopy_light"])
     if report.get("population") is not None:raise ValueError("Populated woodland requires independent visual and performance review")
     if report.get("historical_sky") is not None and not sky_review:raise ValueError("Photographic sky requires separate matched review")
     if report.get('historical_bounce') is not None and not bounce_review:raise ValueError('Historical bounce requires separate matched review')

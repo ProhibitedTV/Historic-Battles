@@ -18,6 +18,7 @@ extends Node3D
 @export var cinematic47 := false
 @export var historical_weather: Dictionary = {}
 @export var historical_bounce := ""
+@export var canopy_light_review := false
 @export var historical_sky_review := false
 @export var historical_sky_path := ""
 @export var sourced_fern_scene: PackedScene
@@ -215,6 +216,13 @@ func _ready() -> void:
 				receipt["sky_mode"]="panorama"
 			print("NATIVE_HISTORICAL_SKY ",JSON.stringify(sky_receipt))
 		print("NATIVE_HISTORICAL_WEATHER ",JSON.stringify(receipt))
+	if canopy_light_review:
+		var canopy = preload("res://canopy_light_review.gd")
+		var canopy_receipt: Dictionary=canopy.configure($Environment.environment,$Sun)
+		if canopy_receipt.is_empty():
+			fail("Invalid isolated canopy lighting candidate")
+			return
+		print("NATIVE_CANOPY_LIGHT ",JSON.stringify(canopy_receipt))
 	if not historical_bounce.is_empty():
 		if historical_weather.is_empty() or historical_bounce not in ["off","on","no-occlusion"]:
 			fail("Invalid historical bounce study")
