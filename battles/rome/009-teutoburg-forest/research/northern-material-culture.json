@@ -86,6 +86,55 @@
       "url": "https://doi.org/10.1002/gea.22031",
       "tier": "local-research",
       "scope": "Settlement and agricultural context in the region; not exact ancient vegetation or field positions."
+    },
+    {
+      "id": "feddersen-settlement",
+      "title": "NIhK, Feddersen Wierde excavation and bibliography",
+      "url": "https://nihk.de/en/research/completed-projects/feddersen-wierde",
+      "tier": "regional-excavation-summary",
+      "scope": "Settlement began in first century BCE; organic preservation, wooden construction, wool/leather, bone/antler, ceramic and Roman-origin objects; coastal setting and multiple horizons constrain transfer."
+    },
+    {
+      "id": "feddersen-textiles",
+      "title": "NIhK, Archaeological Textiles from the Salt Marshes",
+      "url": "https://nihk.de/en/research/current-projects/feddersen-wierde-textiles-research",
+      "tier": "regional-archaeological-comparator",
+      "scope": "Photo caption explicitly identifies rare first-century CE basket weave; exact weave count, color, dimensions, accession and fibre details not verified. Wool and textile production described from beginning of first millennium CE."
+    },
+    {
+      "id": "ronbjerg-shoes",
+      "title": "National Museum of Denmark, Pair of shoes made of cowhide",
+      "url": "https://en.natmus.dk/historical-knowledge/historical-themes/the-fur-trail/fur-in-prehistory/pair-of-shoes-made-of-cowhide/",
+      "tier": "earlier-regional-comparator",
+      "scope": "Rønbjerg, East Jutland, 355–47 BCE; simple folded hide footwear, seams and skin straps documented. No claim of Cheruscan footwear, exact fit or universal use."
+    },
+    {
+      "id": "gross-meckelsen",
+      "title": "University of Göttingen, Siedlung Groß Meckelsen",
+      "url": "https://ifbg.wiwi.uni-goettingen.de/de/408334.html",
+      "tier": "regional-research-lead",
+      "scope": "Roman Iron Age and Migration Period settlement; interdisciplinary study in Elbe-Weser triangle; phase-specific plans not examined."
+    },
+    {
+      "id": "assel-2026",
+      "title": "Assel, Ldkr. Stade, als Kontaktzone am Verkehrsweg Elbe",
+      "url": "https://doi.org/10.1515/pz-2026-2007",
+      "tier": "scholarly-regional-lead",
+      "scope": "Site 55 surface material indicates occupation from first century BCE to fifth century CE; no object-level chronology extracted."
+    },
+    {
+      "id": "heek-nienborg",
+      "title": "University of Münster, Projekt Heek-Nienborg",
+      "url": "https://www.uni-muenster.de/UrFruehGeschichte/forschen/heeknienborg.shtml",
+      "tier": "regional-research-lead",
+      "scope": "Younger pre-Roman Iron Age settlement pottery chronology, Roman-period stray sherds; no phase-specific vessel drawing examined."
+    },
+    {
+      "id": "paris-fibula",
+      "title": "French Ministry of Culture, Paris antique: Discoveries, Jewelry",
+      "url": "https://archeologie.culture.gouv.fr/paris/en/discoveries",
+      "tier": "augustan-roman-comparator",
+      "scope": "Augustan Aucissa-type garment fasteners, cast copper alloy and ridged arch documented; Paris context, not confirmed Kalkriese or Germanic tribal form."
     }
   ],
   "policy": "No tribal costume, phenotype, hairstyle, colors or insignia inferred from geography or ethnicity alone. Evidence for presence and appearance separate. No event choreography. No copied imagery.",
@@ -151,6 +200,26 @@
         "loenne-paper"
       ],
       "status": "illustrative dye and checked-weave audition, not actual dye RGB or tribe identity"
+    },
+    {
+      "id": "wool-basket-neutral",
+      "family": "northern-regional-textile",
+      "weave": "basket",
+      "warp_srgb": [
+        112,
+        102,
+        88
+      ],
+      "weft_srgb": [
+        122,
+        113,
+        100
+      ],
+      "source_ids": [
+        "feddersen-textiles",
+        "feddersen-settlement"
+      ],
+      "status": "rare first-century basket-weave technology comparator; 2x2 grouping and colors illustrative, not measured original or common garment claim"
     }
   ],
   "held": [
@@ -169,6 +238,26 @@
     {
       "id": "tribal-roster",
       "reason": "Wikipedia names possible participants; no verified complete roster or distinct tribal appearance."
+    },
+    {
+      "id": "regional-footwear",
+      "reason": "Rønbjerg comparator verified; source geometry and exact rig fit needed before a candidate can be used."
+    },
+    {
+      "id": "northern-jewelry",
+      "reason": "Acquire phase-specific Schuster metal catalogue and object records; no inferred tribe-specific design."
+    },
+    {
+      "id": "regional-domestic-architecture",
+      "reason": "Haarnagel 1979 and regional inland plans required; no coastal house plan transplanted to inland AD 9 settlement."
+    },
+    {
+      "id": "regional-agriculture",
+      "reason": "Acquire dated botanical and faunal assemblages; no invented crops, herd ratios or seasonal practices."
+    },
+    {
+      "id": "roman-fibula",
+      "reason": "Augustan Paris comparanda documented; source-specific visual review and garment socket fit pending."
     }
   ],
   "publication_approved": false
