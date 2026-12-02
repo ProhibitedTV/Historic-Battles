@@ -35,7 +35,7 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 				var arrays:=mesh.surface_get_arrays(k)
 				var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 				var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
-				triangles+=(indices.size() if not indices.is_empty() else vertices.size())/3
+				triangles+=int((indices.size() if not indices.is_empty() else vertices.size())/3)
 				var material:=mesh.surface_get_material(k) as StandardMaterial3D
 				if material!=null and material.albedo_texture!=null and material.normal_enabled and material.normal_texture!=null:material_count+=1
 				for v in vertices:
@@ -55,7 +55,16 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 					if p.distance_to(at)<radius+0.75:occupied=true
 				if occupied:continue
 				var yaw:=rng.randf_range(0.0,TAU)
-				var basis:=Basis(Vector3.UP,yaw)
+				# Fit the authored support to the local terrain tangent instead of
+				# floating the long scan level across a slope. Keep the same gap gate.
+				var hx0:float=surface.elevation_at(at.x-0.5,at.y)
+				var hx1:float=surface.elevation_at(at.x+0.5,at.y)
+				var hz0:float=surface.elevation_at(at.x,at.y-0.5)
+				var hz1:float=surface.elevation_at(at.x,at.y+0.5)
+				if not is_finite(hx0+hx1+hz0+hz1):continue
+				var normal:=Vector3(hx0-hx1,1.0,hz0-hz1).normalized()
+				if normal.dot(Vector3.UP)<cos(deg_to_rad(12.0)):continue
+				var basis:=Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.UP,yaw)
 				var low:=INF
 				var high:=-INF
 				for v in support:
@@ -64,7 +73,7 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 					if not is_finite(height):
 						low=INF
 						break
-					var floor_y:=height-v.y
+					var floor_y:=height-offset.y
 					low=minf(low,floor_y)
 					high=maxf(high,floor_y)
 				if not is_finite(low) or high-low>0.09:continue
