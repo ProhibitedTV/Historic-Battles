@@ -5,6 +5,8 @@ on:
       - 'tools/blender_neutral_performance.py'
       - 'tools/performance_glb.py'
       - 'tests/native_performance_library.gd'
+      - 'tests/performance_review.gd'
+      - 'tests/performance_review.tscn'
       - '.github/workflows/neutral-performance.yml'
   workflow_dispatch:
 permissions:
@@ -41,6 +43,22 @@ jobs:
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/native" --script res://native_performance_library.gd 2>&1 | tee "$RUNNER_TEMP/performance/native-playback.log"
           test "$(grep -c NATIVE_PERFORMANCE_PASS "$RUNNER_TEMP/performance/native-playback.log")" = 3
           if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/native-playback.log"; then exit 1; fi
+      - name: Native moving-picture visual review (not production approval)
+        run: |
+          set -o pipefail
+          sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+          cp tests/performance_review.gd tests/performance_review.tscn "$RUNNER_TEMP/native/"
+          printf '\n[editor]\nmovie_writer/fps=10\n' >> "$RUNNER_TEMP/native/project.godot"
+          for order in QuietBreathing:48 AttentiveGlance:56 QuietListening:64; do
+            clip="${order%:*}"; frames="${order#*:}"
+            dir="$RUNNER_TEMP/native-frames/$clip"; mkdir -p "$dir"
+            xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --audio-driver Dummy --rendering-method forward_plus --path "$RUNNER_TEMP/native" --resolution 640x360 --write-movie "$dir/frame.png" --fixed-fps 10 --quit-after "$frames" res://performance_review.tscn -- "$clip" 2>&1 | tee "$RUNNER_TEMP/performance/$clip-render.log"
+            grep "PERFORMANCE_REVIEW_READY $clip" "$RUNNER_TEMP/performance/$clip-render.log"
+            if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/$clip-render.log"; then exit 1; fi
+            test "$(find "$dir" -maxdepth 1 -name '*.png' | wc -l)" = "$frames"
+            ffmpeg -nostdin -v error -framerate 10 -pattern_type glob -i "$dir/*.png" -c:v libx264 -pix_fmt yuv420p "$RUNNER_TEMP/performance/$clip-review.mp4"
+            ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=width,height,avg_frame_rate,nb_read_frames -of json "$RUNNER_TEMP/performance/$clip-review.mp4" > "$RUNNER_TEMP/performance/$clip-video.json"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
