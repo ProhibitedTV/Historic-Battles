@@ -8,6 +8,8 @@ on:
       - 'tools/cloth_cache_export.py'
       - 'tools/blender_cloth_actor_samples.py'
       - 'engine/cloth_cache*.gd'
+      - 'engine/cloth_actor*.gd'
+      - 'tests/test_cloth_cache_export.py'
       - 'engine/character_fidelity*.gd'
       - '.github/workflows/cast-correspondence.yml'
   workflow_dispatch:

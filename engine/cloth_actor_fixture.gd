@@ -35,6 +35,14 @@ func run() -> void:
 			push_error("Missing deformed tangent basis")
 			quit(1)
 			return
+		var tangents:PackedFloat32Array=arrays[Mesh.ARRAY_TANGENT]
+		var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		for j in range(actor.cache.vertex_count):
+			var tangent:=Vector3(tangents[j*4],tangents[j*4+1],tangents[j*4+2])
+			if not tangent.is_finite() or absf(tangent.length()-1)>.01 or absf(tangent.dot(normals[j]))>.01 or absf(absf(tangents[j*4+3])-1)>.001:
+				push_error("Invalid deformed tangent basis")
+				quit(1)
+				return
 		for j in range(witness["bone_names"].size()):
 			var id:=rig.find_bone(witness["bone_names"][j])
 			if id<0:
