@@ -24,7 +24,19 @@ inventory={"source_joints":sorted(joints),"allowed_source_helpers":sorted(helper
            "meshes":[{"name":m.name,"vertices":len(m.data.vertices)} for m in meshes]}
 (root/"native-import-inventory.json").write_text(json.dumps(inventory,indent=2)+"\n")
 print("NATIVE_SOURCE_INVENTORY",json.dumps(inventory),flush=True)
-if len(rigs)!=1 or len(meshes)!=2 or len(joints)!=163:raise ValueError("Wrong native anatomy inventory")
+if len(rigs)!=1 or len(joints)!=163:raise ValueError("Wrong native anatomy inventory")
+# Blender 5.0 creates a bone display Icosphere on GLB import. It is not source
+# character geometry. Exclude only a verified custom-shape object, never a skin.
+source_mesh_names={n["name"] for n in gltf["nodes"] if "mesh" in n}
+source_meshes=[m for m in meshes if m.name in source_mesh_names]
+custom_shapes={pb.custom_shape for pb in rigs[0].pose.bones if pb.custom_shape is not None}
+extras=[m for m in meshes if m not in source_meshes]
+if len(source_meshes)!=2 or any(m not in custom_shapes or any(mod.type=="ARMATURE" for mod in m.modifiers) for m in extras):
+    raise ValueError("Unexpected imported non-source mesh")
+inventory["excluded_display_helpers"]=[m.name for m in extras]
+(root/"native-import-inventory.json").write_text(json.dumps(inventory,indent=2)+"\n")
+meshes=source_meshes
+for m in extras:m.hide_render=True
 actual={b.name for b in rigs[0].data.bones}
 if not joints<=actual or not actual-joints<=helpers:raise ValueError("Source joint identity changed")
 points=[o.matrix_world@v.co for o in meshes for v in o.data.vertices]
@@ -110,7 +122,10 @@ bpy.context.scene.render.fps=30;bpy.context.scene.frame_start=1;bpy.context.scen
 if rig.animation_data and rig.animation_data.action:rig.animation_data.action.name="SourcedNeutralRestCandidate"
 bpy.context.scene.frame_set(1)
 output=root/"neutral-rest-candidate.glb"
-bpy.ops.export_scene.gltf(filepath=str(output),export_format="GLB",export_animations=True)
+bpy.ops.object.select_all(action="DESELECT")
+for obj in meshes+[rig]:obj.select_set(True)
+bpy.context.view_layer.objects.active=rig
+bpy.ops.export_scene.gltf(filepath=str(output),export_format="GLB",export_animations=True,use_selection=True)
 report={"compatibility":compatibility,"rig_hierarchy_sha256":rig_hash,"rest_candidate":{"samples":samples,"output_sha256":hashlib.sha256(output.read_bytes()).hexdigest(),"approved":False},"source_sha256":digest,"blender":bpy.app.version_string,"height_m":height,"ground_m":lo[2],"bounds_m":[lo,hi],"triangles":triangles,"bones":len(actual),"source_joints":163,"importer_helpers":sorted(actual-joints),"meshes":weights,"source_actions":0,"candidate_actions":len(bpy.data.actions),"image_count":len(bpy.data.images),"rig_native_imported":True,"animation_approved":False,"material_approved":False,"historical_approved":False,"publication_approved":False}
 (root/"native-import.json").write_text(json.dumps(report,indent=2)+"\n")
 print("NATIVE_SOURCED_MALE",json.dumps(report))

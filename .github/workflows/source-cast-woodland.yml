@@ -36,6 +36,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y blender python3-numpy
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_source_human_probe.py -- "$RUNNER_TEMP/cast/rigged-male-base"
       - name: Inventory authored Blender asset library
+        if: always()
         run: |
           python tools/source_archive_verify.py --cast "$RUNNER_TEMP/cast" --extract-blend "$RUNNER_TEMP/human-base-library.blend"
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_source_library_probe.py -- "$RUNNER_TEMP/human-base-library.blend" "$RUNNER_TEMP/cast/blender-human-bases/native-library.json"
