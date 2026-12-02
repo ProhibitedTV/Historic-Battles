@@ -23,7 +23,19 @@ func apply_reviewed_skin(actor:Node3D, reference:String, diffuse:String, normal:
 			for i in range(mesh.get_surface_count()):
 				var a:=mesh.surface_get_arrays(i)
 				var b:=ref_mesh.surface_get_arrays(i)
-				if a[Mesh.ARRAY_INDEX]!=b[Mesh.ARRAY_INDEX] or a[Mesh.ARRAY_VERTEX]!=b[Mesh.ARRAY_VERTEX] or a[Mesh.ARRAY_TEX_UV]!=b[Mesh.ARRAY_TEX_UV]:
+				var av:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+				var bv:PackedVector3Array=b[Mesh.ARRAY_VERTEX]
+				if a[Mesh.ARRAY_INDEX]!=b[Mesh.ARRAY_INDEX] or a[Mesh.ARRAY_TEX_UV]!=b[Mesh.ARRAY_TEX_UV] or av.size()!=bv.size():
+					print("SKIN_CORRESPONDENCE topology or UV mismatch surface ",i)
+					valid=false
+					break
+				var maximum:=0.0
+				for j in range(av.size()):
+					maximum=maxf(maximum,av[j].distance_to(bv[j]))
+				print("SKIN_CORRESPONDENCE vertices ",av.size()," max position error m ",maximum)
+				# Actual sealed GLBs have identical index/UV bytes and differ
+				# by 2.271 micrometres in POSITION after round-trip export.
+				if not is_finite(maximum) or maximum>.000005:
 					valid=false
 					break
 	control.free()
@@ -34,6 +46,7 @@ func apply_reviewed_skin(actor:Node3D, reference:String, diffuse:String, normal:
 	var skin:=StandardMaterial3D.new()
 	skin.albedo_texture=ImageTexture.create_from_image(albedo)
 	skin.roughness=.55
+	skin.vertex_color_use_as_albedo=false
 	skin.normal_enabled=true
 	skin.normal_texture=ImageTexture.create_from_image(detail)
 	skin.normal_scale=.45
