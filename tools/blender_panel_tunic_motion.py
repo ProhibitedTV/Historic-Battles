@@ -4,7 +4,7 @@ Independent candidate, never overwrites sealed actor/wrap or VAT. Source tunic
 topology/UVs are retained (coincident seam vertices welded); cloth is free
 except a narrow shoulder support. No historical or cinematic approval.
 """
-import bpy,bmesh,sys,json,hashlib,math
+import bpy,bmesh,sys,json,hashlib,math,struct
 from pathlib import Path
 import numpy as np
 from mathutils import Vector,Matrix,Quaternion
@@ -17,15 +17,21 @@ PIN="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 if sha(source)!=PIN:raise ValueError("Changed source")
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(source.resolve()))
 scene=bpy.context.scene;scene.render.fps=30;scene.render.fps_base=1
+bpy.ops.import_scene.gltf(filepath=str(source.resolve()))
 rigs=[o for o in scene.objects if o.type=="ARMATURE"]
 if len(rigs)!=1 or len(rigs[0].data.bones)!=163:raise ValueError("Changed rig")
 rig=rigs[0];body=bpy.data.objects["MakeHumanBody"];old=bpy.data.objects["IndependentTwoPanelTunic"]
 bones=rig.pose.bones
 action=rig.animation_data.action
-start,end=map(round,action.frame_range)
-if end-start!=144:raise ValueError("Wrong source motion")
+raw=source.read_bytes();length=struct.unpack_from("<I",raw,12)[0]
+doc=json.loads(raw[20:20+length])
+if len(doc["animations"])!=1:raise ValueError("Unexpected clip inventory")
+inputs=[doc["accessors"][s["input"]] for s in doc["animations"][0]["samplers"]]
+start,end=round(min(a["min"][0] for a in inputs)*30),round(max(a["max"][0] for a in inputs)*30)
+(out/"source-clock.json").write_text(json.dumps({"fps":scene.render.fps,"imported_action_range":list(action.frame_range),"source_frames":[start,end]},indent=2)+"\n")
+if (start,end)!=(1,145) or max(abs(action.frame_range[0]-start),abs(action.frame_range[1]-end))>.1:
+    raise ValueError("Imported action does not match exact sealed source clock")
 settle=120;first=settle+1;last=first+end-start
 def point(name):return rig.matrix_world@bones[name].head
 def surface(obj):
@@ -56,23 +62,28 @@ for frame in range(start,end+1):
     pose_rows.append({"source_frame":frame,"before_deg":before,"after_deg":after,"foot_drift_m":drift})
 rig.animation_data_clear()
 for p in bones:p.rotation_mode="QUATERNION"
-for frame,pose in [(1,poses[0])]+[(first+i,p) for i,p in enumerate(poses)]:
+for frame,pose in [(1,poses[0]),(first-1,poses[0])]+[(first+i,p) for i,p in enumerate(poses)]:
     for p in bones:
         p.matrix_basis=pose[p.name]
         for channel in ("location","rotation_quaternion","scale"):p.keyframe_insert(data_path=channel,frame=frame,group=p.name)
 rig.animation_data.action.name="Relaxed shoulder tunic audition"
 scene.frame_start=1;scene.frame_end=last
 scene.frame_set(1);bpy.context.view_layer.update()
-# Reuse the authored rectangular-panel garment as an initial cut, not the
-# rigid skin-deformed output. Weld coincident export seams, retain UV loops.
-ev=old.evaluated_get(bpy.context.evaluated_depsgraph_get())
-mesh=bpy.data.meshes.new_from_object(ev,preserve_all_data_layers=True,depsgraph=bpy.context.evaluated_depsgraph_get())
-mesh.transform(ev.matrix_world)
-bm=bmesh.new();bm.from_mesh(mesh)
-bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.000005)
-bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-bm.to_mesh(mesh);bm.free();mesh.update()
+# New cut: two broad, open rectangular-derived panels with an unsewn
+# neckline, shoulder seams and side seams only below the arm openings.
+# The metric rest shape is a fitted starting condition for native gravity,
+# not an asserted ancient pattern or a skinned procedural fold.
+from blender_panel_pattern import build_panel_pattern
+bv,bt,bodytree=tree(body)
+vertices,faces,uvs,support,pattern=build_panel_pattern(np.asarray([tuple(v) for v in bv]))
+mesh=bpy.data.meshes.new("Open neck two panel candidate")
+mesh.from_pydata(vertices,[],faces);mesh.update()
+for material in old.data.materials:mesh.materials.append(material)
+for poly in mesh.polygons:poly.use_smooth=True
+uv=mesh.uv_layers.new(name="Panel textile")
+for loop in mesh.loops:uv.data[loop.index].uv=uvs[loop.vertex_index]
 cloth=bpy.data.objects.new("GravityDrapedPanelTunic",mesh);scene.collection.objects.link(cloth)
+(out/"pattern.json").write_text(json.dumps(pattern,indent=2)+"\n")
 old.hide_render=True;old.hide_set(True)
 # No collision against the retired rigid garment.
 bv,bt,bodytree=tree(body)
@@ -89,7 +100,7 @@ def audit():
             "minimum_unsigned_clearance_m":float(near.min())},v,t
 def write(report):(out/"tunic-simulation.json").write_text(json.dumps(report,indent=2)+"\n")
 report={"source_sha256":PIN,"fps":30,"source_frames":[start,end],"motion_start":first,"motion_end":last,
-        "posture_samples":pose_rows,"fit_samples":[],"samples":[],"technical_pass":False,
+        "posture_samples":pose_rows,"pattern":pattern,"fit_samples":[],"samples":[],"technical_pass":False,
         "visual_approved":False,"historical_approved":False,"publication_approved":False}
 write(report)
 # Fit only the newly independent cloth to the more relaxed posed body.
@@ -114,7 +125,7 @@ row,rest,tri=audit()
 # body vertices and inverse-bind so the first fit does not jump.
 pins=cloth.vertex_groups.new(name="Shoulder seam support")
 top=max(v.z for v in rest)
-indices=[i for i,v in enumerate(rest) if top-.075<=v.z and .065<=abs(v.x)<=.20]
+indices=support
 if not 3<=len(indices)<len(rest)//8:raise ValueError("Unexpected shoulder support inventory")
 kd=KDTree(len(bv))
 for i,p in enumerate(bv):kd.insert(p,i)
