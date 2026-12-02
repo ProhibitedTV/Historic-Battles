@@ -131,7 +131,16 @@ if report["technical_pass"]:
     # Portable, exact world-space vertex samples and topology. Import/playback
     # adapter in Godot remains a separate validation gate.
     cache_path=out/"cloth-deformation.npz"
-    np.savez_compressed(cache_path,positions=np.stack(cache),triangles=np.asarray(tri,dtype=np.uint32),
+    # GLB import splits UV seams into distinct vertices; refuse ambiguous UVs.
+    uv_layer=wrap.data.uv_layers.active
+    if uv_layer is None:raise ValueError("Missing cloth UVs")
+    uv=np.full((len(rest),2),np.nan,dtype=np.float32)
+    for loop in wrap.data.loops:
+        i=loop.vertex_index;value=np.asarray(uv_layer.data[loop.index].uv,dtype=np.float32)
+        if np.isfinite(uv[i]).all() and not np.allclose(uv[i],value,atol=1e-6,rtol=0):raise ValueError("Ambiguous cloth UV seam")
+        uv[i]=value
+    if not np.isfinite(uv).all():raise ValueError("Missing cloth UV vertex")
+    np.savez_compressed(cache_path,positions=np.stack(cache),triangles=np.asarray(tri,dtype=np.uint32),uv=uv,
                         frames=np.arange(motion_start,motion_end+1,dtype=np.int32),fps=np.asarray([30]))
     report["cache_exported"]=True;report["cache_sha256"]=digest(cache_path)
 save(report)
