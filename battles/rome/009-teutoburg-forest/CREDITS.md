@@ -127,3 +127,7 @@ Before publication, reconcile against final picture/audio manifests and provenan
 - Confirm individual Poly Haven, MakeHuman pack and other asset creators from original provider metadata, and resolve conflicting licenses.
 - Reconcile additional archaeology references (including user-supplied publications), object-level evidence and permitted reproductions as accepted.
 - Assemble and validate the actual credit sequence after picture lock; this ledger does not alter the running renderer or declare the film ready.
+
+## Animation performance candidates (2026-12-02)
+
+- QuietBreathing, AttentiveGlance, QuietListening — project-authored procedural skeletal performance candidates, no external mocap or performer claim. Exact existing fitted MakeHuman-derived control artifact 15566413632, SHA-256 `0e10ab23b8f83d62c5c89e8f78e3ef9736233ad3e2733567d4de5f837c78c972`. Inherited geometry credits apply. See [neutral performance library](../../../docs/neutral-performance-library.md); native and visual review pending. Final usage unconfirmed.
