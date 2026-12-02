@@ -7,8 +7,8 @@ class EditorialSurveyTests(unittest.TestCase):
     def test_exact_distinct_orders(self):
         clock=editorial_clock.compile_plan(studio.episode_folder(n.EPISODE))
         rows=n.orders(clock)
-        self.assertEqual([(r["shot"],r["frames"],r["view"]) for r in rows],[("opening-relief",900,0),("survey-return",1200,4)])
-        self.assertEqual(sum(r["frames"] for r in rows),2100)
+        self.assertEqual([(r["shot"],r["frames"],r["view"]) for r in rows],[("opening-relief",900,0),("regional-landscape",1050,1),("survey-return",1200,4),("quiet-landscape",1200,3)])
+        self.assertEqual(sum(r["frames"] for r in rows),4350)
         self.assertGreater(n.scratch_required(1200),n.scratch_required(900))
         self.assertGreater(n.scratch_required(1200),12*n.GIB)
     def test_reject_overlaps(self):
