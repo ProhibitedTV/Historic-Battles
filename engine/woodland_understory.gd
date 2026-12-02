@@ -48,7 +48,7 @@ func prototype(kind: int,variant: int) -> ArrayMesh:
 			var bend: float = rng.randf_range(-0.035,0.035)
 			var p1 := root+along*reach*0.21+Vector3.UP*h*0.55
 			var p2 := root+along*reach*0.62+Vector3.UP*h*0.91+side*bend
-			var end := root+along*reach+Vector3.UP*h*[0.64,0.48,1.05][variant]+side*bend*1.8
+			var end: Vector3 = root+along*reach+Vector3.UP*h*float([0.64,0.48,1.05][variant])+side*bend*1.8
 			var w: Vector3 = side*rng.randf_range(0.0035,0.0095)*[1.18,0.68,0.88][variant]
 			var tone := Color(rng.randf_range(0.10,0.22),rng.randf_range(0.15,0.29),rng.randf_range(0.035,0.085))
 			# Occasional senescent blades inside otherwise living bunches.
