@@ -5,6 +5,9 @@ on:
       - 'tools/blender_cast_correspondence.py'
       - 'tools/blender_relaxed_posture.py'
       - 'tools/blender_cloth_settle.py'
+      - 'tools/cloth_cache_export.py'
+      - 'engine/cloth_cache*.gd'
+      - 'engine/character_fidelity*.gd'
       - '.github/workflows/cast-correspondence.yml'
   workflow_dispatch:
 permissions:
@@ -76,8 +79,48 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Gravity settle and replay exact motion with native cloth physics
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_settle.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics"
+      - name: Convert collision-accepted cloth samples only
+        run: |
+          if [ -f "$RUNNER_TEMP/cloth-physics/cloth-deformation.npz" ]; then
+            /usr/bin/python3 tools/cloth_cache_export.py "$RUNNER_TEMP/cloth-physics" "$RUNNER_TEMP/cloth-physics/godot-cache"
+          else
+            echo "No accepted simulation cache; retain diagnostics only."
+          fi
+      - name: Install pinned Godot and verify exact cache frames if accepted
+        run: |
+          if [ ! -d "$RUNNER_TEMP/cloth-physics/godot-cache" ]; then exit 0; fi
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          set -o pipefail
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_cache_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-cache.log"
+          grep NATIVE_CLOTH_CACHE "$RUNNER_TEMP/cloth-physics/native-cache.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-cache.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-cloth-settle-review
           path: ${{ runner.temp }}/cloth-physics/
+  camera-fidelity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned native Godot
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Validate native camera-relative fidelity and parse cache reader
+        run: |
+          set -o pipefail
+          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          "$GODOT" --headless --path engine --script res://cloth_cache.gd --check-only
+          "$GODOT" --headless --path engine --script res://character_fidelity_fixture.gd 2>&1 | tee "$RUNNER_TEMP/fidelity.log"
+          grep NATIVE_CHARACTER_FIDELITY "$RUNNER_TEMP/fidelity.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/fidelity.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-camera-fidelity
+          path: ${{ runner.temp }}/fidelity.log
