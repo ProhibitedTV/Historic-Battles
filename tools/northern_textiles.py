@@ -18,7 +18,10 @@ def maps(order):
     count=32;pitch=SIZE/count
     variation=[rng.uniform(.94,1.06) for _ in range(count)]
     height=[];albedo=[]
-    checked=order["id"]=="wool-red-blue-check"
+    checked=order["id"]=="wool-red-blue-check" or order.get("pattern")=="checked"
+    striped=order.get("pattern")=="weft-stripes"
+    accent=order.get("accent_srgb",weft)
+    if len(accent)!=3 or any(type(x)!=int or not 0<=x<=255 for x in accent):raise ValueError("Invalid accent color")
     def color(i,primary,secondary):
         return secondary if checked and (i//8)%2 else primary
     for y in range(SIZE):
@@ -36,6 +39,7 @@ def maps(order):
             h=.72*upper+.28*lower
             hr.append(h)
             ca=color(i,warp,weft);cb=color(j,weft,warp)
+            if striped and j%32 in (3,4,18,19):cb=accent
             mix=.73 if warp_top else .27
             mod=.96+.045*h+.012*math.sin(math.tau*(x*7+y*3)/SIZE)
             ar.extend(max(0,min(255,round((mix*c+(1-mix)*d)*mod))) for c,d in zip(ca,cb))
