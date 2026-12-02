@@ -5,8 +5,11 @@ func _ready() -> void:
 		push_error("Forward+ required")
 		get_tree().quit(1)
 		return
-	var house := preload("res://art/domestic/post_built_house/post_built_house.tscn").instantiate()
-	add_child(house)
+	var args := OS.get_cmdline_user_args()
+	var view := args[0] if args.size()==1 else ""
+	if view != "wool":
+		var house := preload("res://art/domestic/post_built_house/post_built_house.tscn").instantiate()
+		add_child(house)
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -27,8 +30,6 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true
-	var args := OS.get_cmdline_user_args()
-	var view := args[0] if args.size()==1 else ""
 	match view:
 		"exterior":
 			cam.position = Vector3(8.9,3.0,-11.5)
@@ -52,6 +53,38 @@ func _ready() -> void:
 			cam.position = Vector3(-.65,.78,.1)
 			cam.look_at(Vector3(-2.23,.31,.55))
 			cam.fov = 34
+		"wool":
+			# Both actual generated maps are sampled at their recorded physical scale.
+			for i in range(2):
+				var id := "textile-2-3" if i==0 else "textile-12-2"
+				var folder := "res://materials/"+id+"/"
+				var record: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder+"material.json"))
+				var span: Array = record["physical_span_mm"]
+				var mat := StandardMaterial3D.new()
+				mat.albedo_texture = load(folder+"basecolor.png") as Texture2D
+				mat.normal_enabled = true
+				mat.normal_texture = load(folder+"normal.png") as Texture2D
+				mat.normal_scale = 0.65
+				mat.roughness_texture = load(folder+"roughness.png") as Texture2D
+				mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				mat.roughness = 1.0
+				mat.metallic_specular = 0.18
+				if mat.albedo_texture==null or mat.normal_texture==null or mat.roughness_texture==null:
+					push_error("Missing measured wool maps")
+					get_tree().quit(1)
+					return
+				var swatch := MeshInstance3D.new()
+				var mesh := PlaneMesh.new()
+				mesh.size = Vector2(float(span[0])/1000.0,float(span[1])/1000.0)
+				swatch.mesh = mesh
+				swatch.material_override = mat
+				add_child(swatch)
+				swatch.position = Vector3(-.078 if i==0 else .078,0,0)
+				print("NATIVE_WOOL_MAPS ",id," ",mesh.size)
+			sun.rotation_degrees=Vector3(-32,-30,0)
+			cam.position = Vector3(0,.36,.25)
+			cam.look_at(Vector3.ZERO)
+			cam.fov = 32
 		_:
 			push_error("Unknown review view")
 			get_tree().quit(1)

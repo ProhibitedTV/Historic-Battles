@@ -80,7 +80,7 @@ def main():
     inputs=[r for r in data["records"] if r["id"].startswith("textile-")]
     if len(inputs)!=2:raise ValueError("Expected two measured textiles")
     out=a.out.resolve()/("teutoburg-archaeology-"+a.revision[:12])
-    plan={"revision":a.revision,"research_sha256":digest(RESEARCH/"measured-art-inputs.json"),"config_sha256":digest(a.config),"output":str(out),"stages":["measured-wool","domestic-native-review"],"publication_approved":False}
+    plan={"revision":a.revision,"research_sha256":digest(RESEARCH/"measured-art-inputs.json"),"config_sha256":digest(a.config),"output":str(out),"stages":["measured-wool","domestic-native-review","native-wool-review"],"publication_approved":False}
     print(json.dumps(plan,indent=2),flush=True)
     if not a.launch:return
     if not a.idle_confirmed:raise ValueError("Confirm all other GPU jobs are idle")
@@ -122,14 +122,18 @@ def main():
             with tempfile.TemporaryDirectory(prefix="archaeology-",dir=ROOT) as td:
                 project=Path(td);shutil.copytree(ROOT/"engine/art/domestic",project/"art/domestic")
                 shutil.copyfile(ROOT/"engine/archaeology_review.gd",project/"review.gd")
+                shutil.copytree(work/"materials",project/"materials")
                 (project/"project.godot").write_text('[application]\nconfig/name="Teutoburg archaeology candidate"\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n[rendering]\nrenderer/rendering_method="forward_plus"\nanti_aliasing/quality/use_taa=true\nanti_aliasing/quality/use_debanding=true\n',encoding="utf-8")
                 (project/"review.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://review.gd" id="1"]\n[node name="Review" type="Node3D"]\nscript = ExtResource("1")\n',encoding="utf-8")
                 run_cmd([*godot,"--path",project,"--editor","--import","--audio-driver","Dummy"],work/"import.log",600)
-                for view in ("exterior","interior","detail"):
+                for view in ("exterior","interior","detail","wool"):
                     frames=work/view;frames.mkdir()
                     run_cmd([*godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution","1920x1080","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","32","res://review.tscn","--",view],work/(view+".log"),900)
                     images=sorted(frames.glob("frame*.png"))
                     if len(images)!=32:raise ValueError("Incomplete native capture: "+view)
+                    if view=="wool":
+                        native=(work/(view+".log")).read_text(encoding="utf-8",errors="replace")
+                        if any("NATIVE_WOOL_MAPS "+r["id"] not in native for r in inputs):raise ValueError("Missing native measured wool bindings")
                     from PIL import Image
                     import numpy as np
                     with Image.open(images[-1]) as im:
@@ -138,7 +142,7 @@ def main():
                     if not 8<float(gray.mean())<245 or float(gray.std())<9:raise ValueError("Low-variation native review: "+view)
                     write(frames/"review.json",{"last_frame":images[-1].name,"sha256":digest(images[-1]),"png_luma_stddev":float(gray.std()),"visual_approved":False,"production_approved":False})
             verify_checkout(a.revision)
-            write(work/"status.json",{"state":"complete-candidate","publication_approved":False,"native_reviews":3,"materials":maps})
+            write(work/"status.json",{"state":"complete-candidate","publication_approved":False,"native_reviews":4,"materials":maps})
             print("Candidate batch complete: "+str(work),flush=True)
         except BaseException as exc:
             write(work/"status.json",{"state":"failed","error":str(exc),"publication_approved":False});raise
