@@ -149,3 +149,12 @@ See [Roman legion roster](research/roman-legion-roster.json). Additional bibliog
 - [Journal of Roman Studies 59 (1969), The Organization of the Legion: The First Cohort and The Equites Legionis](https://www.cambridge.org/core/journals/journal-of-roman-studies/article/abs/organization-of-the-legion-the-first-cohort-and-the-equites-legionis/3CF2110A87F39C3DFED609B6A6568233)
 - [Lawrence Keppie, The Making of the Roman Army: From Republic to Empire, early legion history](https://www.academia.edu/123650107/The_Making_of_the_Roman_Army_From_Republic_to_Empire)
 - [American Journal of Archaeology 127.4, Roman Clavus Decoration on Gallic Dress (2023)](https://ajaonline.org/article/4706/)
+
+## Period prop reconstruction candidates (2026-12-02)
+
+- Original project digital aquila, signum and bronze vessel study geometry; no museum scan, historical insignia or image embedded. Candidate only, visual and historical review pending.
+- London Museum, Augustus denarius 92.22/10 (8–6 BCE), RIC I (1948) 348: https://www.londonmuseum.org.uk/collections/v/object-14451/coin-denarius/ — reference only, images copyrighted.
+- University of Chicago, Encyclopaedia Romana, Mark Antony legion VI denarius: https://penelope.uchicago.edu/encyclopaedia_romana/miscellanea/numismatics/antony.html — earlier iconographic comparator only.
+- Cleveland Museum of Art, *Imperial Eagle*, 1988.40, John L. Severance Fund, 100 BCE–100 CE: https://www.clevelandart.org/art/1988.40 — comparative sculpture, open-access record, not an identified legion standard.
+- Metropolitan Museum of Art, *Bronze patera*, 1989.281.87, Gift of Norbert Schimmel Trust, 1989: https://www.metmuseum.org/art/collection/search/255965 — early first-century CE comparator, public-domain image not embedded.
+- Susanne Wilbers-Rost and Achim Rost, *Bones and Equipment of Horses and Mules on the Ancient Battlefield of Kalkriese, Northern Germany*, Archaeologia Baltica 11 (2009), 220–228: https://e-journals.ku.lt/journal/AB/article/1153/info — abstract verified, full object catalogue review pending.
