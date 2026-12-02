@@ -47,24 +47,30 @@ def render(label,loc,center,span):
     path=out/(label+".png");scene.render.filepath=str(path);bpy.ops.render.render(write_still=True);views.append({"path":path.name,"sha256":sha(path)})
 for tag,loc,tgt,span in (("overall",(.38,-.55,.48),(.07,0,.035),.44),("detail",(.03,-.38,.25),(.015,0,.045),.245)):
     render("baseline-"+tag,loc,tgt,span)
-# Preserve the existing bowl profile and parts. The formerly UV-less bowl
-# receives planar coordinates in its own metre frame. Interior and exterior
-# share the illustrative concentric marks intentionally; no geometry copied.
+# Reparameterize the existing authored bowl profile in arc length rather
+# than projecting straight through near-vertical rim surfaces. Each side
+# occupies an overlapping circular UV disc (intentional shared wear map).
+# The authored digital profile is not a recovered ancient measurement.
 bowl=next(o for o in parts if "Shallow bronze bowl" in o.name)
 if bowl.data.uv_layers:raise ValueError("Unexpected original bowl UVs")
-uv=bowl.data.uv_layers.new(name="Vessel planar")
+profile=[(0,.008),(.053,.008),(.061,.012),(.068,.021),(.100,.032),(.118,.050),(.120,.060),(.117,.064),(.112,.060),(.112,.052),(.094,.036),(.064,.024),(0,.021)]
+split=7
+dist=[0.]
+for a,b in zip(profile,profile[1:]):dist.append(dist[-1]+math.dist(a,b))
+radial=[.48*(dist[i]/dist[split] if i<=split else (dist[-1]-dist[i])/(dist[-1]-dist[split])) for i in range(len(profile))]
+uv=bowl.data.uv_layers.new(name="Vessel profile arc length")
 for loop in bowl.data.loops:
-    p=bowl.data.vertices[loop.vertex_index].co
-    uv.data[loop.index].uv=(.5+p.x/.25,.5+p.y/.25)
-# Imported GLB is Y-up externally, but the Blender mesh local coordinate
-# frame may rotate. Audit UV spread, fail rather than publish collapsed UVs.
-coords=[x.uv.copy() for x in uv.data]
-if min(max(p[k] for p in coords)-min(p[k] for p in coords) for k in range(2))<.5:
-    for loop in bowl.data.loops:
-        p=bowl.matrix_world@bowl.data.vertices[loop.vertex_index].co
-        uv.data[loop.index].uv=(.5+p.x/.25,.5+p.y/.25)
-coords=[x.uv.copy() for x in uv.data]
-if min(max(p[k] for p in coords)-min(p[k] for p in coords) for k in range(2))<.5:raise ValueError("Collapsed vessel UVs")
+    p=bowl.matrix_world@bowl.data.vertices[loop.vertex_index].co
+    r=math.hypot(p.x,p.y)
+    i=min(range(len(profile)),key=lambda j:math.dist((r,p.z),profile[j]))
+    if math.dist((r,p.z),profile[i])>.0001:raise ValueError("Changed authored profile ring")
+    angle=math.atan2(p.y,p.x)
+    uv.data[loop.index].uv=(.5+radial[i]*math.cos(angle),.5+radial[i]*math.sin(angle))
+# Every triangle must support finite tangents, including both poles.
+bowl.data.calc_loop_triangles()
+for t in bowl.data.loop_triangles:
+    a,b,c=[uv.data[i].uv for i in t.loops]
+    if abs((b-a).cross(c-a))<1e-10:raise ValueError("Degenerate bowl UV triangle")
 bronze=bpy.data.materials.new("Original in-use bronze PBR");bronze.use_nodes=True
 nodes=bronze.node_tree.nodes;links=bronze.node_tree.links;bsdf=nodes.get("Principled BSDF")
 def image(name,linear):
