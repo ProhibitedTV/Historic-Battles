@@ -84,6 +84,66 @@ bpy.context.view_layer.update()
 base,rest,tri=audit(wrap)
 if len(tri)!=6400 or any(base[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) or base["minimum_unsigned_clearance_m"]<.009:
     raise ValueError("Original static fit gate not reproduced")
+# Contact-fit audition: reshape the independent wrap before gravity, not
+# the sealed wearer. A collision-free envelope is not proof of drape.
+# Preserve the shoulder support, topology, UVs and original cloth metric
+# within a bounded engineering strain budget. Reject each unsafe trial.
+original_rest=[p.copy() for p in rest]
+zmax=max(v.z for v in rest)
+protected={i for i,v in enumerate(rest) if v.z>=zmax-.032 and abs(v.x)<.23}
+edges=[tuple(e.vertices) for e in wrap.data.edges]
+adj=[set() for _ in rest]
+for a,b in edges:adj[a].add(b);adj[b].add(a)
+lengths=np.asarray([(rest[a]-rest[b]).length for a,b in edges])
+if np.any(lengths<1e-7):raise ValueError("Degenerate source cloth edge")
+_,_,under_tree=trees(under)
+def apply_fit(points):
+    for v,p in zip(wrap.data.vertices,points):v.co=p
+    wrap.data.update();wrap.update_tag();bpy.context.view_layer.update()
+def fit_score(row):
+    return row["median_underlayer_distance_m"]
+fit_history=[]
+current=[p.copy() for p in rest];current_row=base
+for iteration in range(12):
+    raw=[]
+    for i,p in enumerate(current):
+        q,normal,_,distance=under_tree.find_nearest(p)
+        move=Vector()
+        if i not in protected and q is not None and distance>.018:
+            # Move toward the actual evaluated underlayer, leaving solver
+            # margin. The fit is an initial condition, never animated pins.
+            move=(q-p).normalized()*min(.006,(distance-.018)*.45)
+        raw.append(move)
+    moves=[Vector() if i in protected else raw[i]*.65+sum((raw[j] for j in adj[i]),Vector())*(.35/max(1,len(adj[i]))) for i in range(len(current))]
+    accepted=False
+    for scale in (1.,.5,.25,.125):
+        trial=[]
+        for i,p in enumerate(current):
+            delta=p+moves[i]*scale-original_rest[i]
+            trial.append(original_rest[i]+(delta.normalized()*.055 if delta.length>.055 else delta))
+        new_lengths=np.asarray([(trial[a]-trial[b]).length for a,b in edges])
+        strain=float(np.max(np.abs(new_lengths/lengths-1)))
+        if strain>.18:continue
+        apply_fit(trial)
+        row,points,faces=audit(wrap)
+        if faces!=tri:raise ValueError("Contact fit changed topology")
+        if any(row[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) or row["minimum_unsigned_clearance_m"]<.009 or fit_score(row)>=fit_score(current_row)-1e-5:
+            continue
+        current=[p.copy() for p in points];current_row=row
+        fit_history.append({"iteration":iteration,"scale":scale,"maximum_edge_strain":strain,**row})
+        accepted=True
+        break
+    if not accepted:
+        apply_fit(current)
+        break
+apply_fit(current)
+fit_baseline,rest,fit_faces=audit(wrap)
+if fit_faces!=tri or any(fit_baseline[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) or fit_baseline["minimum_unsigned_clearance_m"]<.009:
+    raise ValueError("Contact-fit initial condition failed unchanged clearance")
+fit_report={"source_artifact":15653635455,"initial":base,"fitted":fit_baseline,"accepted_steps":fit_history,
+            "maximum_rest_displacement_m":max((p-q).length for p,q in zip(rest,original_rest)),
+            "candidate_only":True}
+(out/"contact-fit.json").write_text(json.dumps(fit_report,indent=2)+"\n")
 # Pin a narrow upper rear/shoulder band; these constraints represent a
 # hypothetical supported wrap, not an inferred historic clasp. No full-shell pin.
 zmax=max(v.z for v in rest)
@@ -140,7 +200,7 @@ c=mod.collision_settings;c.use_collision=True;c.distance_min=.003;c.collision_qu
 c.use_self_collision=True;c.self_distance_min=.004;c.self_friction=5
 scene.gravity=(0,0,-9.81);scene.frame_start=1;scene.frame_end=motion_end
 mod.point_cache.frame_start=1;mod.point_cache.frame_end=motion_end
-report={"sources":PINS,"blender":bpy.app.version_string,"baseline":base,"fps":30,
+report={"sources":PINS,"blender":bpy.app.version_string,"baseline":base,"contact_fit":fit_report,"fps":30,
         "settle_frames":settle,"motion_start":motion_start,"motion_end":motion_end,
         "pin_vertices":len(indices),"support_follows_sealed_rig":True,"binding_max_error_m":binding_error,
         "solver_quality":s.quality,"collision_quality":c.collision_quality,"samples":[],"visual_approved":False,
