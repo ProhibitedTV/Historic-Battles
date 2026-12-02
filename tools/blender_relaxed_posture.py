@@ -5,7 +5,7 @@ identity or visual approval. This is a pose-fit audition, not a walking clip.
 """
 import bpy,math,sys,json,hashlib
 from pathlib import Path
-from mathutils import Vector,Matrix
+from mathutils import Vector,Matrix,Quaternion
 from mathutils.bvhtree import BVHTree
 source,out=map(Path,sys.argv[sys.argv.index("--")+1:])
 out.mkdir(parents=True,exist_ok=False)
@@ -46,8 +46,7 @@ def evaluate(frame,reduction):
         upper=bones["upperarm01."+side]
         v=(point("lowerarm01."+side)-point("upperarm01."+side)).normalized()
         full=v.rotation_difference(down)
-        fraction=min(1.,math.radians(reduction)/max(full.angle,1e-9))
-        delta=full.copy();delta.angle=full.angle*fraction
+        delta=Quaternion(full.axis,min(full.angle,math.radians(reduction))) if full.angle>1e-8 else Quaternion()
         # Pivot about the actual shoulder joint in world space, converted
         # back to armature space; no arbitrary local axis assumptions.
         world=rig.matrix_world@upper.matrix
