@@ -1,0 +1,24 @@
+name: Native period prop visual candidates
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_period_props.py'
+      - 'battles/rome/009-teutoburg-forest/research/period-prop-evidence.json'
+      - '.github/workflows/period-props.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  props:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Author and render evidence-constrained prop candidates
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_period_props.py -- "$RUNNER_TEMP/period-props"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-period-prop-review
+          path: ${{ runner.temp }}/period-props/
