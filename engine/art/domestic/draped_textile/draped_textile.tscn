@@ -1,0 +1,21 @@
+[gd_scene load_steps=6 format=3]
+[ext_resource type="ArrayMesh" path="res://art/domestic/draped_textile/textile_lod0.obj" id="1"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/draped_textile/textile_lod1.obj" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/draped_textile/textile_lod2.obj" id="3"]
+[ext_resource type="Shader" path="res://art/domestic/draped_textile/woven_textile.gdshader" id="4"]
+[sub_resource type="ShaderMaterial" id="Woven"]
+shader = ExtResource("4")
+[node name="DrapedTextileCandidate" type="Node3D"]
+[node name="Close" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1")
+material_override = SubResource("Woven")
+visibility_range_end = 4.0
+[node name="Middle" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2")
+material_override = SubResource("Woven")
+visibility_range_begin = 4.0
+visibility_range_end = 12.0
+[node name="Distant" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3")
+material_override = SubResource("Woven")
+visibility_range_begin = 12.0
