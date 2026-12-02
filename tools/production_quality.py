@@ -22,7 +22,7 @@ def validate_finishing(finish,expected_warmup=render_finish.WARMUP):
     render_finish.validate_runtime(finish.get("runtime") or {},expected_warmup)
     if finish.get("warmup_discarded")!=expected_warmup or finish.get("crf")!=render_finish.CRF:raise ValueError("Missing mandatory high-quality render finishing")
 
-def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False,sky_review=False,canopy_review=False):
+def validate(report,clip,frames,width,height,*,photographic_review=False,diversity_review=False,grove_review=False,weather_review=False,bounce_review=False,sky_review=False,canopy_review=False,tree_review=False):
     if report.get("canopy_light") is not None:
         if not canopy_review:raise ValueError("Experimental canopy illumination requires separate matched review")
         import canopy_light_review
@@ -41,7 +41,7 @@ def validate(report,clip,frames,width,height,*,photographic_review=False,diversi
     require_scan(report.get("material_candidate"),"Ground053")
     forest=report.get("forest_candidate") or {}
     require_scan(forest.get("spec",{}).get("bark"),"Bark001")
-    if forest.get("spec",{}).get("geometry_policy")!="dense-twig-crown-v3":raise ValueError("Obsolete botanical geometry")
+    if forest.get("spec",{}).get("geometry_policy")!=("irregular-architecture-v4" if tree_review else "dense-twig-crown-v3"):raise ValueError("Uncommissioned botanical geometry")
     variants=forest.get("trees",[])
     if len(variants)<6 or any(row.get("leaf_count",0)<7200 for row in variants) or report.get("explicit_bark_bound")!=len(variants):raise ValueError("All tree variants need photographic bark bindings")
     foliage=report.get("foliage_bindings") or []

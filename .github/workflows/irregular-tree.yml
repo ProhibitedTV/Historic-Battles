@@ -1,0 +1,47 @@
+name: Native irregular tree architecture
+on:
+  pull_request:
+    paths:
+      - 'tools/forest_candidates.py'
+      - 'tools/irregular_tree_review.py'
+      - '.github/workflows/irregular-tree.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Acquire exact source bytes and generate matched tree meshes
+        run: |
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          for policy in dense-twig-crown-v3 irregular-architecture-v4; do
+            python tools/forest_candidates.py --out "$RUNNER_TEMP/$policy" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark" --geometry-policy "$policy"
+          done
+      - name: Exact engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Matched camera and material native review
+        run: |
+          mkdir -p "$RUNNER_TEMP/review"
+          for policy in dense-twig-crown-v3 irregular-architecture-v4; do
+            xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/$policy" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --out "$RUNNER_TEMP/review/$policy"
+          done
+          python tools/irregular_tree_review.py "$RUNNER_TEMP/review/dense-twig-crown-v3" "$RUNNER_TEMP/review/irregular-architecture-v4" "$RUNNER_TEMP/review/compare.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: irregular-tree-native-comparison
+          path: ${{ runner.temp }}/review/
