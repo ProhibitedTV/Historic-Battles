@@ -142,3 +142,7 @@ Merged research intake [PR #85](https://github.com/ProhibitedTV/Historic-Battles
 - [Kalkriese 4. Katalog der römischen Funde vom Oberesch. Die Schnitte 1 bis 22](https://www.academia.edu/35041345/RGF_66_2008_Joachim_Harnecker_Kalkriese_4_Katalog_der_r%C3%B6mischen_Funde_vom_Oberesch_Die_Schnitte_1_bis_22) — reference only; approval and reproduction rights not implied.
 - [Kalkriese 5. Die römischen Funde vom Oberesch: Die Schnitte 23 bis 39](https://www.academia.edu/34888379/RGF_69_2011_Joachim_Harnecker_Dorothea_Mylo_Kalkriese_5_Die_r%C3%B6mischen_Funde_vom_Oberesch_Die_Schnitte_23_bis_39) — reference only; approval and reproduction rights not implied.
 - [Roman lorica segmentata](https://www.iis.fraunhofer.de/en/ff/zfp/research-areas/Digitization_of_cultural_assets/Roemischer_Schienenpanzer.html) — reference only; approval and reproduction rights not implied.
+
+## Concurrent production credit supplements
+
+The [credits/ directory](credits/) contains additional living ledger entries from independently merged production lanes. Review every supplement alongside this base ledger before final credit generation. Candidate research and unused art remain distinguished from actual final-cut contributors.
