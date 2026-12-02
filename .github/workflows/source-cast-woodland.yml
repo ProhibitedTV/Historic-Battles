@@ -16,6 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python tools/cast_source_acquisition.py --out "$RUNNER_TEMP/cast"
+        id: acquire
+        continue-on-error: true
+      - name: Native Blender imported scale and skin inventory
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/cast/rigged-male-base/male-base.glb"
+          sudo apt-get update && sudo apt-get install -y blender
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --threads 4 --python-exit-code 1 --python tools/blender_source_human_probe.py -- "$RUNNER_TEMP/cast/rigged-male-base"
+      - name: Require all source orders
+        if: always()
+        run: test "${{ steps.acquire.outcome }}" = success
       - uses: actions/upload-artifact@v4
         if: always()
         with:

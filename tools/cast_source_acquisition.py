@@ -14,6 +14,7 @@ def run(out):
             with tempfile.TemporaryDirectory(dir=out) as td:
                 stage=Path(td)/"source";stage.mkdir()
                 path=stage/row["file"];ext.fetch(row["url"],path,96*1024**2)
+                if row.get("sha256") and studio.digest(path)!=row["sha256"]:raise ValueError("Changed authored source bytes")
                 if path.suffix==".zip":
                     with zipfile.ZipFile(path) as z:
                         inventory=[{"name":i.filename,"bytes":i.file_size} for i in z.infolist()]

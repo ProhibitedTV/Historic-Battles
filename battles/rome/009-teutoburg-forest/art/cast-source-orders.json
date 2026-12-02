@@ -4,7 +4,7 @@
   "orders": [
     {
       "id": "blender-human-bases",
-      "url": "https://mirror.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+      "url": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
       "source": "https://www.blender.org/download/demo-files/",
       "creator": "Blender Studio and community contributors",
       "license": "CC0-1.0",
@@ -16,7 +16,16 @@
       "source": "https://www.innerscene.com/tools/library/3d-parts/male-base-mesh-3d-person-rigged-a-pose-380e6d89",
       "creator": "Innerscene, adapted from MakeHuman CC0 assets",
       "license": "CC0-1.0",
-      "file": "male-base.glb"
+      "file": "male-base.glb",
+      "sha256": "86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86",
+      "acquired_artifact": 15574253170,
+      "observed": {
+        "triangles": 109064,
+        "joints": 163,
+        "meshes": 2,
+        "images": 0,
+        "animations": 0
+      }
     }
   ],
   "component_leads": [
