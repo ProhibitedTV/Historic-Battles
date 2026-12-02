@@ -6,6 +6,7 @@ import argparse, json, os, re, shutil, subprocess, tempfile, wave
 from pathlib import Path
 import editorial_clock, editorial_assembly as ea, historical_graphics, film_pipeline as fp
 import gpu_ownership, production_dispatch as dispatch, production_quality as quality
+import editorial_stereo
 import narrated_preview as preview, survey_cinematic as survey, render_finish, studio, produce
 
 EPISODE="009-teutoburg-forest"
@@ -180,6 +181,7 @@ def main(a):
             tmp=out/"narration.tmp";copy_verified(voice,tmp);tmp.replace(voice_copy)
         if studio.digest(voice_copy)!=voice_sha:raise ValueError("Changed staged narration")
         manifest["narration"]={"path":"narration.wav","sha256":voice_sha}
+        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
         def publish():
             report=ea.schedule(clock,manifest,out)
             produce.write_json(out/"media.json",manifest)
@@ -199,7 +201,7 @@ def main(a):
             ea.assemble(report,manifest,out,review,c["ffmpeg"],c["ffprobe"],out/"segment-cache")
         else:
             existing=studio.read(review/"editorial-report.json")
-            if existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
+            if existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or existing.get("mix_sha256")!=manifest["mix"]["sha256"] or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
                 raise ValueError("Changed assembled review")
         produce.write_json(out/"job-status.json",{"state":"complete-partial-editorial-candidate",
                            "candidate_frames":report["candidate_frames"],"missing_frames":report["missing_frames"],

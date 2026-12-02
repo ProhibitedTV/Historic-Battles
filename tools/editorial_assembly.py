@@ -131,7 +131,7 @@ def cached_segment(cache,row,fps,encoder,ffprobe,encode):
     clip,digest=verify()
     return clip,{"key":key,"sha256":digest,"reused":False}
 
-def check_audio(path, ffmpeg, ffprobe, frames, expected):
+def check_audio(path, ffmpeg, ffprobe, frames, expected, channels=1):
     info=json.loads(subprocess.check_output([ffprobe,"-v","error","-select_streams","a",
         "-show_entries","stream=codec_name,sample_rate,channels,duration","-of","json",str(path)],text=True))
     streams=info["streams"]
@@ -140,7 +140,7 @@ def check_audio(path, ffmpeg, ffprobe, frames, expected):
         return
     if len(streams)!=1:raise ValueError("Expected one narration stream")
     a=streams[0]
-    if (a["codec_name"],int(a["sample_rate"]),a["channels"])!=("aac",48000,1):
+    if (a["codec_name"],int(a["sample_rate"]),a["channels"])!=("aac",48000,channels):
         raise ValueError("Unexpected narration format")
     if abs(float(a["duration"])-frames/30)>1024/48000+0.001:
         raise ValueError("Narration duration differs from picture clock")
@@ -170,6 +170,25 @@ def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None):
         with wave.open(str(narration),"rb") as f:
             if (f.getframerate(),f.getnchannels(),f.getsampwidth(),f.getnframes())!=(48000,1,2,report["frames"]*1600):
                 raise ValueError("Narration must use exact full editorial PCM clock")
+    audio=narration
+    channels=1
+    mix=manifest.get("mix")
+    if mix is not None:
+        if narration is None:raise ValueError("Mix requires sealed narration")
+        audio=resolve(root,mix["path"])
+        if sha(audio)!=require_sha(mix["sha256"]):raise ValueError("Stereo mix hash mismatch")
+        rec=resolve(root,mix["receipt_path"])
+        if sha(rec)!=require_sha(mix["receipt_sha256"]):raise ValueError("Mix receipt hash mismatch")
+        witness=studio.read(rec)
+        expected={"editorial_sha256":report["editorial_sha256"],"narration_sha256":manifest["narration"]["sha256"],
+                  "mix_sha256":mix["sha256"],"samples":report["frames"]*1600,"channels":2,
+                  "publication_approved":False}
+        if any(witness.get(k)!=v for k,v in expected.items()):raise ValueError("Stereo mix receipt mismatch")
+        require_sha(witness["score_sha256"])
+        with wave.open(str(audio),"rb") as f:
+            if (f.getframerate(),f.getnchannels(),f.getsampwidth(),f.getnframes())!=(48000,2,2,report["frames"]*1600):
+                raise ValueError("Stereo mix must use exact editorial PCM clock")
+        channels=2
     # Preflight every candidate before encoding any shot.
     for row in report["shots"]:
         if row["status"]=="unapproved-candidate":
@@ -201,15 +220,17 @@ def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None):
         cmd=[ffmpeg,"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",work/"concat.txt"]
         if narration:
             if sha(narration)!=manifest["narration"]["sha256"]:raise ValueError("Narration changed")
-            cmd+=["-i",narration,"-map","0:v:0","-map","1:a:0","-c:a","aac","-b:a","192k"]
+            if mix and sha(audio)!=mix["sha256"]:raise ValueError("Mix changed")
+            cmd+=["-i",audio,"-map","0:v:0","-map","1:a:0","-c:a","aac","-b:a","192k"]
         else:cmd+=["-map","0:v:0","-an"]
         run(cmd+["-c:v","copy","-movflags","+faststart",final])
         check_clip(final,{"frames":report["frames"],"shot":"whole editorial"},fps,ffprobe,output=True)
-        check_audio(final,ffmpeg,ffprobe,report["frames"],narration is not None)
+        check_audio(final,ffmpeg,ffprobe,report["frames"],narration is not None,channels)
         run([ffmpeg,"-nostdin","-v","error","-xerror","-i",final,"-map","0:v:0","-f","null","-"])
         report={**report,"segments":segment_receipts,"ffmpeg_identity":encoder,
                 "narration_sha256":manifest["narration"]["sha256"] if narration else None,
-                "status":"editorial-review-not-final","audio":"draft-narration-only" if narration else "no-audio",
+                "mix_sha256":mix["sha256"] if mix else None,
+                "status":"editorial-review-not-final","audio":"draft-stereo-narration-and-score" if mix else ("draft-narration-only" if narration else "no-audio"),
                 "resolution":[1920,1080],"video_sha256":sha(final)}
         # Publish complete directory atomically, not a partially assembled review.
         published=work/"published";published.mkdir()
