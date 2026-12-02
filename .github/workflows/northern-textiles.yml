@@ -1,0 +1,25 @@
+name: Northern Iron Age textile review
+on:
+  pull_request:
+    paths:
+      - 'tools/northern_textiles.py'
+      - 'tools/blender_northern_textiles.py'
+      - 'battles/rome/009-teutoburg-forest/research/northern-material-culture.json'
+      - '.github/workflows/northern-textiles.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/northern_textiles.py --evidence battles/rome/009-teutoburg-forest/research/northern-material-culture.json --out "$RUNNER_TEMP/textiles"
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_northern_textiles.py -- "$RUNNER_TEMP/textiles" "$PWD/engine/art/domestic/draped_textile/textile_lod0.obj" "$RUNNER_TEMP/textiles/review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: northern-textile-review
+          path: ${{ runner.temp }}/textiles/
