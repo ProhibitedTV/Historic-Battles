@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "publication_approved": false,
+  "orders": [
+    {
+      "id": "male-skins",
+      "provider": "MakeHuman Community",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+      "url": "https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+      "license": "CC0-1.0",
+      "role": "natural male skin material candidates; no modern tattoos or makeup",
+      "authors": [
+        "jartur69",
+        "ken1138",
+        "Mindfront",
+        "OnlyTheGhosts",
+        "RehmanPolanski",
+        "MargaretToigo"
+      ]
+    },
+    {
+      "id": "beards",
+      "provider": "MakeHuman Community",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+      "url": "https://files.makehumancommunity.org/asset_packs/bodyparts05/bodyparts05_cc0.zip",
+      "license": "CC0-1.0",
+      "role": "beard and moustache candidate geometry; require fit and historical review",
+      "authors": [
+        "culturalibre",
+        "grinsegold",
+        "RehmanPolanski",
+        "WDG"
+      ]
+    },
+    {
+      "id": "nose-morphs",
+      "provider": "MakeHuman Community",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/nose01.html",
+      "url": "https://files.makehumancommunity.org/asset_packs/nose01/nose01_cc0.zip",
+      "license": "CC0-1.0",
+      "role": "authored nose variation; require exact compatible vertex correspondence",
+      "authors": [
+        "individual author attribution retained from provider inventory"
+      ]
+    },
+    {
+      "id": "thatch",
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=ThatchedRoof001A",
+      "url": "https://ambientcg.com/get?file=ThatchedRoof001A_1K-PNG.zip",
+      "license": "CC0-1.0",
+      "role": "modern photographed thatch surface candidate, not historical roof evidence"
+    },
+    {
+      "id": "timber",
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Wood051",
+      "url": "https://ambientcg.com/get?file=Wood051_1K-PNG.zip",
+      "license": "CC0-1.0",
+      "role": "modern wood reference; require review for sawn or modern surface marks"
+    },
+    {
+      "id": "daub",
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Clay005",
+      "url": "https://ambientcg.com/get?file=Clay005_1K-PNG.zip",
+      "license": "CC0-1.0",
+      "role": "modern clay reference; require review for earthen wall suitability"
+    }
+  ],
+  "held": [
+    {
+      "id": "hair02",
+      "page": "https://static.makehumancommunity.org/assets/assetpacks/hair02.html",
+      "reason": "CC BY pack, requires individual authorship and historical hairstyle review"
+    }
+  ]
+}

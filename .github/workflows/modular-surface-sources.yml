@@ -1,0 +1,29 @@
+name: Modular cast and domestic surface sourcing
+on:
+  pull_request:
+    paths:
+      - 'tools/modular_surface_sources.py'
+      - 'battles/rome/009-teutoburg-forest/art/modular-surface-orders.json'
+      - '.github/workflows/modular-surface-sources.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [cast, architecture]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/modular_surface_sources.py --group ${{ matrix.group }} --out "$RUNNER_TEMP/sources"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modular-surface-sources-${{ matrix.group }}
+          path: ${{ runner.temp }}/sources/
