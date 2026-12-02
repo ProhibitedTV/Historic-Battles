@@ -6,6 +6,9 @@ on:
       - 'tools/blender_relaxed_posture.py'
       - 'tools/blender_cloth_settle.py'
       - 'tools/blender_panel_tunic_motion.py'
+      - 'tools/blender_panel_pattern.py'
+      - 'tools/blender_grounded_walk.py'
+      - 'tests/test_panel_pattern.py'
       - 'tools/cloth_cache_export.py'
       - 'tools/blender_cloth_actor_samples.py'
       - 'engine/cloth_cache*.gd'
@@ -206,14 +209,45 @@ jobs:
           run-id: 46935640220
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/motion
+      - name: Reuse verified skin maps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15656450357/zip" -o "$RUNNER_TEMP/panel-skin.zip"
+          unzip -q "$RUNNER_TEMP/panel-skin.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/panel-skin"
       - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
+      - run: /usr/bin/python3 -m unittest discover -s tests -p test_panel_pattern.py
       - name: Simulate free tunic on all-frame relaxed candidate and render diagnostic motion
         run: |
           set -euo pipefail
-          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_panel_tunic_motion.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/panel-tunic"
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_panel_tunic_motion.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/panel-tunic" "$RUNNER_TEMP/panel-skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/panel-skin/cast-01-normalmapTexture.png"
           ffmpeg -v error -framerate 10 -i "$RUNNER_TEMP/panel-tunic/frames/frame-%04d.png" -frames:v 49 -c:v libx264 -crf 17 -pix_fmt yuv420p "$RUNNER_TEMP/panel-tunic/diagnostic-motion.mp4"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-physical-panel-tunic
           path: ${{ runner.temp }}/panel-tunic/
+
+  grounded-walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
+      - name: Measure foot contact on source rig and render candidate motion
+        run: |
+          set -euo pipefail
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_grounded_walk.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/walking"
+          ffmpeg -v error -framerate 10 -i "$RUNNER_TEMP/walking/frames/frame-%04d.png" -frames:v 49 -c:v libx264 -crf 17 -pix_fmt yuv420p "$RUNNER_TEMP/walking/diagnostic-motion.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-grounded-walk
+          path: ${{ runner.temp }}/walking/
