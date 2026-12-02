@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://historical_gust.gdshaderinc"
 uniform float wind_seconds = 0.0;
+uniform bool historical_gust_enabled = false;
 uniform float historical_wetness : hint_range(0.0,1.0) = 0.0;
 uniform float seasonal_transition : hint_range(0.0,1.0) = 0.0;
 uniform float wind_strength : hint_range(0.0,0.3) = 0.045;
@@ -15,6 +17,13 @@ void vertex() {
     float gust=1.0+historical_wetness*(0.42*sin(wind_seconds*0.84+world.x*0.08+world.z*0.06)+0.19*sin(wind_seconds*2.7+world.z*0.13));
     VERTEX.x += wind_strength * gust * height_weight * sin(phase);
     VERTEX.z += wind_strength * gust * 0.45 * height_weight * cos(phase * 0.83);
+    if (historical_gust_enabled) {
+        // Trees have rotated instance bases; transform the shared world wind
+        // into local space, adding directional bend to the local flutter.
+        vec2 wind=historical_wind_velocity(wind_seconds);
+        vec3 bend=vec3(wind.x,0.0,wind.y)*wind_strength*height_weight*.8;
+        VERTEX+=inverse(mat3(MODEL_MATRIX))*bend;
+    }
     variation = 0.91 + 0.09 * sin(world.x * 0.7 + world.z * 0.4);
 }
 void fragment() {
