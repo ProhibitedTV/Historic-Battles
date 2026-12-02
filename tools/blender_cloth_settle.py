@@ -195,7 +195,10 @@ if report["technical_pass"]:
 save(report)
 # Matched stills from the actual simulated vertex samples, including failed
 # candidates for diagnosis. Remove simulation only from this in-memory copy.
-wrap.modifiers.remove(mod)
+# Cached positions already include both support skinning and cloth physics.
+# Remove both modifiers before replay, otherwise pinned vertices are skinned twice.
+for modifier in list(wrap.modifiers):wrap.modifiers.remove(modifier)
+render_errors={}
 scene.world=bpy.data.worlds.new("Neutral cloth review");scene.world.use_nodes=True
 scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.22
 target=Vector((0,0,1.15))
@@ -211,7 +214,12 @@ for frame,pos in sorted(review.items()):
     scene.frame_set(frame)
     for v,p in zip(wrap.data.vertices,pos):v.co=Vector(p)
     wrap.data.update();bpy.context.view_layer.update()
+    actual,actual_faces=evaluated(wrap)
+    error=max((point-Vector(expected)).length for point,expected in zip(actual,pos))
+    if actual_faces!=tri or error>1e-6:raise ValueError("Still replay changed sampled cloth")
+    render_errors[str(frame)]=error
     scene.render.filepath=str(out/f"frame-{frame:04d}.png");bpy.ops.render.render(write_still=True)
+report["render_replay_max_error_m"]=render_errors
 report["views"]={p.name:digest(p) for p in out.glob("*.png")}
 save(report)
 print("CLOTH_SIMULATION_REVIEW",json.dumps({"technical_pass":report["technical_pass"],"cache_exported":report["cache_exported"],"maximum_motion_contacts":report["maximum_motion_contacts"]}),flush=True)
