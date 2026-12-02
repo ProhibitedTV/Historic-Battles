@@ -1,4 +1,5 @@
-import sys, tempfile, unittest
+import sys, tempfile, unittest, json, shutil, wave
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import editorial_assembly as e
@@ -17,6 +18,10 @@ class EditorialAssemblyTests(unittest.TestCase):
             root=Path(d);clip=root/"clip.mp4";clip.write_bytes(b"fixture only")
             ident=self.plan["shots"][0]["shot"]
             entry={"shot":ident,"status":"unapproved-candidate","path":"clip.mp4","sha256":e.sha(clip)}
+            receipt=root/"receipt.json";revision="a"*40
+            receipt.write_text(json.dumps({"shot":ident,"source_revision":revision,"video_sha256":entry["sha256"],
+                "frames":self.plan["shots"][0]["end_frame_exclusive"],"fps":30,"editorial_sha256":self.manifest["editorial_sha256"]}))
+            entry.update(source_revision=revision,receipt_path=receipt.name,receipt_sha256=e.sha(receipt))
             self.manifest["clips"][ident]=entry
             r=e.schedule(self.plan,self.manifest,root)
             self.assertEqual(r["candidate_shots"],1)

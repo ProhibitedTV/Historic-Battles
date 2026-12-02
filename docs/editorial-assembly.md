@@ -11,3 +11,7 @@ This prints the exact editorial SHA and ordered missing slots without media enco
 Only run assembly once Anubis is idle. CPU encoding is limited to four encoder threads, no GPU rendering or inference. Existing output is never overwritten. Missing slots are visible labeled slates; candidates are permanently labeled unapproved. The optional draft narration does not replace spatial Foley, music or final mix. Final 4K acceptance remains independent. No visual approval is implied by hashes or frame counts.
 
 CI: validate.yml retains all existing jobs and gates on PRs and main pushes, but stops the redundant branch push copy of the same PR validation. No native checks are removed. Other expensive specialized workflows need separate dependency audits before changing their triggers.
+
+## Segment cache and provenance
+
+Each candidate now requires source_revision (40 lowercase hex), receipt_path and receipt_sha256. The JSON receipt binds shot, source_revision, video_sha256, frames, fps and editorial_sha256. This is a provenance declaration, not historical approval. The cache keys include source bytes, encoder version, script hash, frame count and shot label. Corruption is quarantined; valid neighbors are reused. The default cache is adjacent to the output; override with --cache. Do not run concurrent assemblers against one cache. The six chapter counters report candidate coverage only. A native synthetic CI fixture checks actual mux, exact frame duration and one-segment corruption recovery; it is not a cinematic quality test.
