@@ -61,6 +61,7 @@ def validate(report,clip,frames,width,height,*,photographic_review=False,diversi
     counts=[4200,720,160,4200]
     if organic.get("families")!=["grass","shrub","sapling","leaf_litter"] or organic.get("counts")!=counts or organic.get("grounded_roots")!=5080 or organic.get("aligned_leaf_litter")!=4200 or not 0<=organic.get("max_root_offset_m",1)<=.013 or not 0<organic.get("max_leaf_gap_m",1)<=.091 or organic.get("cell_m")!=16 or not 0<organic.get("batches",0)<sum(counts):raise ValueError("Missing V4 grounded understory")
     tris=organic.get("triangles",[])
+    if organic.get("distribution_policy")=="organic-floor-v6" and (organic.get("litter_geometry")!="curled-eight-triangle-v1" or len(tris)!=4 or tris[3]!=4200*28*8):raise ValueError("Incomplete curled leaf geometry witness")
     if len(tris)!=4 or any(type(n) is not int or n<c*20 for n,c in zip(tris,counts)):raise ValueError("Incomplete native understory geometry")
     bark=report.get("bark_variation") or {}
     colors=bark.get("colors",[])
