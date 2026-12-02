@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "status": "illustrative-domestic-architecture-candidate",
+  "historical_approved": false,
+  "visual_approved": false,
+  "publication_approved": false,
+  "dimensions_m": {
+    "wall_width": 6,
+    "wall_length": 9,
+    "eave": 2.25,
+    "ridge": 4.65,
+    "entrance_width": 1.05,
+    "entrance_height": 1.925
+  },
+  "materials": [
+    {
+      "material": "timber",
+      "vertices": 2224,
+      "triangles": 4164,
+      "closed_components": 71
+    },
+    {
+      "material": "daub",
+      "vertices": 188,
+      "triangles": 280,
+      "closed_components": 24
+    },
+    {
+      "material": "thatch",
+      "vertices": 5392,
+      "triangles": 8088,
+      "closed_components": 674
+    },
+    {
+      "material": "earth",
+      "vertices": 8,
+      "triangles": 12,
+      "closed_components": 1
+    }
+  ],
+  "source_context": [
+    {
+      "url": "https://journals.ub.uni-heidelberg.de/index.php/germania/article/download/99108/94016",
+      "scope": "Habermehl et al. Early Roman frontier regional post-built house and paired wall-post/wattle-daub traditions; not the exact proposed structure."
+    },
+    {
+      "url": "https://archaeo-centrum.de/en/open-air-museum/exhibitions/",
+      "scope": "Hitzacker experimental wattle-and-daub and thatch construction comparator; Bronze Age, not a direct AD 9 model."
+    }
+  ],
+  "design_assumptions": "Generic compact domestic building, authored size, three-aisle-inspired post layout, gable, roof covering, interior activity and storage arrangement. Not an exact archaeological house plan or settlement reconstruction. No claim of historical structural engineering certification.",
+  "native_review": "pending",
+  "production_placement": false
+}
