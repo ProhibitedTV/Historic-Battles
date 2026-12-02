@@ -1,0 +1,62 @@
+name: Hosted survey UHD recovery and canopy review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/survey-recovery.yml'
+      - 'tools/verify_survey_recovery.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        review: [uhd, canopy]
+    env:
+      # CPU/software-hosted budget only; never alter Anubis timeouts.
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reuse existing official survey evidence, including accepted HD control
+        uses: actions/download-artifact@v4
+        with:
+          name: official-survey-evidence
+          run-id: 46925118339
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/survey
+      - run: python -m pip install numpy rasterio pillow
+      - run: |
+          mkdir -p "$RUNNER_TEMP/review"
+          python tools/verify_survey_recovery.py "$RUNNER_TEMP/survey" "$RUNNER_TEMP/review/source-receipt.json"
+      - name: Install exact native engine and software Vulkan dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth ffmpeg mesa-vulkan-drivers libvulkan1
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+      - name: Recover native UHD study with unchanged capture and acceptance
+        if: matrix.review == 'uhd'
+        run: |
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --out "$RUNNER_TEMP/review/uhd" --godot "$PWD/godot" --soil "$RUNNER_TEMP/survey/scans/forest-ground" --forest "$RUNNER_TEMP/survey/scan-trees" --frames 12 --width 3840 --height 2160 --view 1 --enhanced
+          PYTHONPATH=tools python -c 'import sys;from pathlib import Path;import production_quality as q;print(q.verify(Path(sys.argv[1]),12,3840,2160))' "$RUNNER_TEMP/review/uhd/survey-study.mp4"
+      - name: Matched photographic canopy lighting comparison
+        if: matrix.review == 'canopy'
+        run: |
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --out "$RUNNER_TEMP/review/canopy" --godot "$PWD/godot" --soil "$RUNNER_TEMP/survey/scans/forest-ground" --forest "$RUNNER_TEMP/survey/scan-trees" --frames 24 --width 1920 --height 1080 --view 2 --enhanced --canopy-light
+          python tools/canopy_light_review.py "$RUNNER_TEMP/survey/pilot-shot" "$RUNNER_TEMP/review/canopy"
+          mkdir -p "$RUNNER_TEMP/review/control"
+          cp "$RUNNER_TEMP/survey/pilot-shot/"{first.png,last.png,acceptance.json,review-sheet.png,survey-study.mp4} "$RUNNER_TEMP/review/control/"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: survey-recovery-${{ matrix.review }}
+          path: ${{ runner.temp }}/review/
