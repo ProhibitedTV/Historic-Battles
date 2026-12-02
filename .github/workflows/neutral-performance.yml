@@ -1,0 +1,48 @@
+name: Native neutral performance library
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_neutral_performance.py'
+      - 'tests/native_performance_library.gd'
+      - '.github/workflows/neutral-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse exact fitted full-quality control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15566413632/zip" -o "$RUNNER_TEMP/fitted.zip"
+          unzip -q "$RUNNER_TEMP/fitted.zip" 'tailored/tunic.glb' -d "$RUNNER_TEMP/fitted"
+          echo '0e10ab23b8f83d62c5c89e8f78e3ef9736233ad3e2733567d4de5f837c78c972  '"$RUNNER_TEMP/fitted/tailored/tunic.glb" | sha256sum -c -
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Author and measure native deformation
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_neutral_performance.py -- "$RUNNER_TEMP/fitted/tailored/tunic.glb" "$RUNNER_TEMP/performance"
+      - name: Pin native Godot engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Verify real imported playback and loop closure
+        run: |
+          set -o pipefail
+          mkdir "$RUNNER_TEMP/native"
+          cp "$RUNNER_TEMP/performance/"*.glb tests/native_performance_library.gd "$RUNNER_TEMP/native/"
+          printf 'config_version=5\n[rendering]\nrenderer/rendering_method="forward_plus"\n' > "$RUNNER_TEMP/native/project.godot"
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --editor --import --path "$RUNNER_TEMP/native" 2>&1 | tee "$RUNNER_TEMP/performance/native-import.log"
+          if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/native-import.log"; then exit 1; fi
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/native" --script res://native_performance_library.gd 2>&1 | tee "$RUNNER_TEMP/performance/native-playback.log"
+          test "$(grep -c NATIVE_PERFORMANCE_PASS "$RUNNER_TEMP/performance/native-playback.log")" = 3
+          if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/native-playback.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-neutral-performance-review
+          path: ${{ runner.temp }}/performance/
