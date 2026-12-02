@@ -11,11 +11,14 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import blender_human_core as core
 
-def build(body,arm,material,height,ease,draped=False,tailored=False):
+def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fraction=None,upper_reduction=0.,panel_cap=.312,shoulder_rise=0.,neck_halfwidth=.105,neck_depth_extra=0.):
+    if armhole_fraction is not None and not .45<=armhole_fraction<=.70:raise ValueError('Invalid armhole pattern')
+    if not 0<=upper_reduction<=.065 or not .27<=panel_cap<=.312:raise ValueError('Invalid independent pattern dimensions')
+    if not 0<=shoulder_rise<=.12 or not .105<=neck_halfwidth<=.15 or not 0<=neck_depth_extra<=.06:raise ValueError('Invalid shoulder/neck dimensions')
     # Physical proportions commissioned from the measured 1.666m source body.
     # Panel coordinates are a reconstruction hypothesis, not an excavated pattern.
     nx,nz=(64,72) if draped else (32,36)
-    arm_start=round(nz*25/36)
+    arm_start=round(nz*(25/36 if armhole_fraction is None else armhole_fraction))
     def panel_width(t):
         base=.255+.025*(1-t)+ease
         if draped:
@@ -33,7 +36,8 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
             # Decouple lower-panel fullness from upper fit allowance.
             # Smooth cap avoids a crease where the hem meets the waist;
             # never clip the evaluated mesh or bypass the final fit gates.
-            cap=.312
+            base-=upper_reduction*upper*upper*(3-2*upper)
+            cap=panel_cap
             base=.5*(base+cap-math.sqrt((base-cap)**2+.003**2))
         return base*scale
     scale=height/1.66589
@@ -51,6 +55,9 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
                 if draped:
                     # Sloped shoulder seam, rounded upper panel and asymmetrical hanging hem.
                     top-=.032*au**2*scale
+                # Raise the independently authored shoulder seam without changing the hem.
+                # The default reproduces the previous control exactly.
+                top+=shoulder_rise*scale*(.65+.35*au)
                 z=(.51*scale)*(1-t)+top*t
                 if draped:z+=.010*scale*(1-t)**4*math.sin(u*math.pi*3.5+.4)
                 if tailored:
@@ -79,13 +86,13 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
                     fold+=.009*scale*math.sin(14*u+3*t+side)*math.sin(math.pi*t)**2*(1-au**4)
                 depth+=fold
                 # Leave an open central neck slit; seam other top vertices.
-                neckline=j==nz and abs(x)<.105*scale
+                neckline=j==nz and abs(x)<neck_halfwidth*scale
                 shoulder=j==nz and not neckline
                 if shoulder:depth=0.
                 elif j>=nz-round(nz*5/36):
                     blend=(j-(nz-round(nz*5/36)))/round(nz*5/36)
                     if draped:blend=blend*blend*(3-2*blend)
-                    target=(.105+ease*.25)*scale if abs(x)<.105*scale else 0.
+                    target=(.105+ease*.25+neck_depth_extra)*scale if abs(x)<neck_halfwidth*scale else 0.
                     depth=depth*(1-blend)+target*blend
                 sewn_side=i in (0,nx) and not armhole
                 key=(0 if sewn_side or shoulder else side,j,i)
@@ -97,7 +104,7 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
                 if shoulder:seams["shoulder"]+=1
     def index(side,j,i):
         u=2*i/nx-1;x=u*panel_width(j/nz)
-        stitched=(i in (0,nx) and j<arm_start) or (j==nz and abs(x)>=.105*scale)
+        stitched=(i in (0,nx) and j<arm_start) or (j==nz and abs(x)>=neck_halfwidth*scale)
         return lookup[(0 if stitched else side,j,i)]
     for side in (1,-1):
         for j in range(nz):
@@ -152,7 +159,7 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
                 if v not in seen:seen.add(v);unseen.discard(v);todo.append(v)
         loops.append(len(seen))
     if len(loops)!=4:raise ValueError("Expected hem, two armholes and neckline, got "+str(loops))
-    return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True,"drape_policy":"authored-gravity-inspired-v1" if draped else "rectangular-control","tailored_candidate":tailored,"weave_uv_tiles":[20,32] if draped else [4,6]}
+    return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True,"drape_policy":"authored-gravity-inspired-v1" if draped else "rectangular-control","tailored_candidate":tailored,"shoulder_rise_m":shoulder_rise*scale,"neck_halfwidth_m":neck_halfwidth*scale,"neck_depth_extra_m":neck_depth_extra*scale,"weave_uv_tiles":[20,32] if draped else [4,6]}
 
 def evaluated_surfaces(body,obj):
     deps=bpy.context.evaluated_depsgraph_get()
@@ -176,9 +183,9 @@ def measure(body,obj,height):
     collar=blender_garment_fit.inspect(bm,cm,height)
     return {"body_intersections":pairs,"self_intersections":len(self_pairs),"neckline":collar,"contact_regions":regions}
 
-def pose_rows(body,obj,height):
+def pose_rows(body,obj,height,frames=(1,16,31,46,61)):
     rows={}
-    for frame in (1,16,31,46,61):
+    for frame in frames:
         bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
         rows[str(frame)]=measure(body,obj,height)
     return rows
@@ -186,7 +193,7 @@ def pose_rows(body,obj,height):
 def valid_fit(rows):
     return all(r["body_intersections"]==0 and r["self_intersections"]==0 and r["neckline"]["intersection_pairs"]==0 and r["neckline"]["inward_samples"]==0 and r["neckline"]["minimum_signed_offset_m"]>=.009 for r in rows.values())
 
-def fit_panel(body,obj,arm,height,original):
+def fit_panel(body,obj,arm,height,original,frames=(1,16,31,46,61)):
     """Localized clearance correction of authored panel vertices, not copied body topology.
     Accumulate evaluated pose contact vectors back in panel rest space. Keep sewn
     topology, UVs and weights fixed. Recheck exact BVHs after each bounded trial.
@@ -196,11 +203,11 @@ def fit_panel(body,obj,arm,height,original):
         a,b=edge.vertices;adj[a].add(b);adj[b].add(a)
     history=[]
     for iteration in range(12):
-        rows=pose_rows(body,obj,height)
+        rows=pose_rows(body,obj,height,frames)
         history.append({"iteration":iteration,"poses":rows,"maximum_displacement_m":max((v.co-p).length for v,p in zip(obj.data.vertices,original))})
         if valid_fit(rows):return rows,history
         corrections={}
-        for frame in (1,16,31,46,61):
+        for frame in frames:
             bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
             _,_,cv,ct,bt,st=evaluated_surfaces(body,obj)
             hits=bt.overlap(st)
@@ -235,7 +242,7 @@ def fit_panel(body,obj,arm,height,original):
             if diff.length>.045:proposed=original[i]+diff.normalized()*.045
             obj.data.vertices[i].co=proposed
         obj.data.update();obj.update_tag();bpy.context.view_layer.update()
-    return pose_rows(body,obj,height),history
+    return pose_rows(body,obj,height,frames),history
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--source",type=Path,required=True);p.add_argument("--eyes",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--draped",action="store_true");p.add_argument("--tailored",action="store_true");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
