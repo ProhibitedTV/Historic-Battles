@@ -21,8 +21,20 @@
       "year": 2010,
       "doi": "10.3989/gladius.2010.0006",
       "url": "https://gladius.revistas.csic.es/index.php/gladius/article/view/226/",
-      "access": "bibliographic record identified; full article not independently reviewed",
-      "scope": "Primary excavation publication; fragmentary assemblage and post-depositional biases; historical interpretations require comparison with newer research."
+      "access": "Operator supplied original journal PDF, inspected 2026-12-02; exact source SHA-256 recorded; original illustrations not redistributed",
+      "scope": "Primary excavation publication; fragmentary assemblage and post-depositional biases; historical interpretations require comparison with newer research.",
+      "receipt": {
+        "sha256": "fb46098d76906abda25c5778516346ef57a5426eae813773b694ff5c4bf33f20",
+        "bytes": 1506315,
+        "pdf_pages": 19,
+        "journal": "Gladius XXX (2010), pp. 117–136",
+        "authors": [
+          "Achim Rost",
+          "Susanne Wilbers-Rost"
+        ],
+        "doi": "10.3989/gladius.2010.0006",
+        "rights": "Original image and plate reuse rights require independent verification"
+      }
     },
     {
       "id": "schroeder-petri-zerbe-2022",
@@ -80,5 +92,60 @@
     "Use only nonfunctional visual assets; no real-world fabrication or performance instructions.",
     "Validate actual native close-up appearance, material response, garment attachment and motion clearance before production promotion; no automatic approval."
   ],
-  "approved_assets": []
+  "approved_assets": [],
+  "reviewed_visual_references": [
+    {
+      "id": "rost-2010-armour-fittings",
+      "source": "rost-wilbers-2010",
+      "locator": "p. 127, fig. 10",
+      "observation": "Excavated helmet crest holders and laminated armour fittings; iron fragments.",
+      "interpretation_limit": "Does not establish the complete armour outline or uniform prevalence.",
+      "state": "reference-reviewed",
+      "production_approved": false
+    },
+    {
+      "id": "rost-2010-mail-and-dress",
+      "source": "rost-wilbers-2010",
+      "locator": "p. 128, fig. 11",
+      "observation": "Mail remains, belt fittings and decorative dress hardware in iron and bronze, with some silver plating.",
+      "interpretation_limit": "Original textile appearance, full garment configuration and ownership require separate evidence.",
+      "state": "reference-reviewed",
+      "production_approved": false
+    },
+    {
+      "id": "rost-2010-face-mask",
+      "source": "rost-wilbers-2010",
+      "locator": "pp. 130, 132; fig. 16",
+      "observation": "Excavated iron helmet face mask with bronze edging and remnants of silver; authors discuss loss of original surface finish.",
+      "interpretation_limit": "Not a universal infantry helmet, exact complete helmet and individual wearer unverified.",
+      "state": "reference-reviewed",
+      "production_approved": false
+    },
+    {
+      "id": "rost-2010-baggage",
+      "source": "rost-wilbers-2010",
+      "locator": "p. 123, Roman military equipment",
+      "observation": "Wagon and animal harness fragments, glass and silver vessels, possible furniture decoration, medical and writing implements.",
+      "interpretation_limit": "Do not reconstruct complete objects or assign them to a particular person without additional comparators.",
+      "state": "reference-reviewed",
+      "production_approved": false
+    }
+  ],
+  "interpretation_constraints": [
+    {
+      "source": "rost-wilbers-2010",
+      "locator": "pp. 132–134",
+      "note": "The authors emphasize recovery, looting and preservation bias; archaeological frequency must not be treated as equipment prevalence or a direct measure of fighting intensity."
+    },
+    {
+      "source": "rost-wilbers-2010",
+      "locator": "p. 134",
+      "note": "Scarcity of Germanic material does not establish absence of equipment; seek independent dated regional comparators."
+    },
+    {
+      "source": "rost-wilbers-2010",
+      "locator": "pp. 119–121",
+      "note": "The original rampart interpretation is an earlier hypothesis, not a current event-placement approval; preserve the later structure evidence hold."
+    }
+  ]
 }
