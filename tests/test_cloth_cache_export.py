@@ -18,9 +18,9 @@ class ClothCacheTests(unittest.TestCase):
    for i in range(80):
     a=j*81+i;tri.extend([(a,a+1,a+82),(a,a+82,a+81)])
   np.savez_compressed(self.root/'cloth-deformation.npz',positions=p,triangles=np.asarray(tri,dtype=np.uint32),uv=v[:,:2],frames=np.arange(49,194),fps=np.asarray([30]))
-  self.r={'sources':c.PINS,'technical_pass':True,'cache_exported':True,'publication_approved':False,
+  self.r={'sources':c.PINS,'technical_pass':True,'cache_exported':True,'settling_pass':True,'settling_gate':{'window_frames':12,'maximum_rms_velocity_m_s':.03,'maximum_vertex_velocity_m_s':.12},'publication_approved':False,
           'motion_start':49,'motion_end':193,'cache_sha256':c.sha(self.root/'cloth-deformation.npz'),
-          'samples':[{'frame':i,'body_intersections':0,'underlayer_intersections':0,'self_intersections':0} for i in range(1,194)]}
+          'samples':[{'frame':i,'rms_velocity_m_s':0,'maximum_velocity_m_s':0,'body_intersections':0,'underlayer_intersections':0,'self_intersections':0} for i in range(1,194)]}
   self.a={'schema':1,'source_sha256':c.PINS['motion'],'fps':30,'publication_approved':False,
           'source_frame_start':1,'source_frame_end':145,'source_start_seconds':1/30,'source_end_seconds':145/30,
           'bone_names':['fixture-'+str(i) for i in range(163)],'joints_godot_m':np.zeros((145,163,3)).tolist()}
@@ -49,4 +49,12 @@ class ClothCacheTests(unittest.TestCase):
   with self.assertRaises(ValueError):c.convert(self.root,self.out)
  def test_wrong_source_cannot_export(self):
   self.a['source_sha256']='0'*64;self.save()
+  with self.assertRaises(ValueError):c.convert(self.root,self.out)
+
+ def test_unsettled_cloth_cannot_export(self):
+  self.r['settling_pass']=False;self.save()
+  with self.assertRaises(ValueError):c.convert(self.root,self.out)
+
+ def test_false_settle_claim_cannot_export(self):
+  self.r['samples'][47]['rms_velocity_m_s']=.42;self.save()
   with self.assertRaises(ValueError):c.convert(self.root,self.out)

@@ -14,7 +14,7 @@ func load_cache(folder: String) -> bool:
 	ready_ok=false
 	var meta=JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("cloth.json")))
 	var path:=folder.path_join("cloth.bin")
-	if not meta is Dictionary or meta.get("schema")!=1 or meta.get("technical_pass")!=true or meta.get("publication_approved")!=false:return false
+	if not meta is Dictionary or meta.get("schema")!=1 or meta.get("technical_pass")!=true or meta.get("settling_pass")!=true or meta.get("publication_approved")!=false:return false
 	if not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=meta.get("binary_sha256"):return false
 	data=FileAccess.get_file_as_bytes(path)
 	if data.size()<20 or data.slice(0,4).get_string_from_ascii()!="HBC1":return false

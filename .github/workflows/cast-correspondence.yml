@@ -102,6 +102,11 @@ jobs:
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-actor.log"
           grep NATIVE_CLOTH_ACTOR "$RUNNER_TEMP/cloth-physics/native-actor.log"
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-actor.log"; then exit 1; fi
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+          LP_NUM_THREADS=4 xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path engine --rendering-method forward_plus --resolution 1920x1080 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics/native-images" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-render.log"
+          grep NATIVE_CLOTH_RENDER "$RUNNER_TEMP/cloth-physics/native-render.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-render.log"; then exit 1; fi
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-cache.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()

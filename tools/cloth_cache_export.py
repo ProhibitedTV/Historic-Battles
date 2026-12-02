@@ -9,11 +9,19 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def convert(root,out):
     receipt_path=root/"simulation.json"
     r=json.loads(receipt_path.read_text())
-    if r.get("sources")!=PINS or r.get("technical_pass") is not True or r.get("cache_exported") is not True or r.get("publication_approved") is not False:
+    if r.get("sources")!=PINS or r.get("technical_pass") is not True or r.get("cache_exported") is not True or r.get("settling_pass") is not True or r.get("publication_approved") is not False:
         raise ValueError("Simulation not technically accepted or wrong sources")
     source=root/"cloth-deformation.npz"
     if sha(source)!=r["cache_sha256"]:raise ValueError("Changed cache")
     start,end=r["motion_start"],r["motion_end"]
+    gate={"window_frames":12,"maximum_rms_velocity_m_s":.03,"maximum_vertex_velocity_m_s":.12}
+    settled=[x for x in r["samples"] if start-12<=x["frame"]<start]
+    if r.get("settling_gate")!=gate or [x["frame"] for x in settled]!=list(range(start-12,start)):
+        raise ValueError("Incomplete settling stability witness")
+    for row in settled:
+        for key,limit in (("rms_velocity_m_s",.03),("maximum_velocity_m_s",.12)):
+            value=row.get(key,float("nan"))
+            if not math.isfinite(value) or not 0<=value<=limit:raise ValueError("Cloth has not gravity-settled")
     rows=[x for x in r["samples"] if x["frame"]>=start]
     if [x["frame"] for x in rows]!=list(range(start,end+1)) or any(x[k]!=0 for x in rows for k in ("body_intersections","underlayer_intersections","self_intersections")):
         raise ValueError("Incomplete or penetrating playback samples")
@@ -55,7 +63,7 @@ def convert(root,out):
         for v,norm in zip(pos,normals):
             f.write(np.asarray(v,dtype="<f4").tobytes());f.write(np.asarray(norm,dtype="<f4").tobytes())
     (out/"actor-samples.json").write_bytes(actor_path.read_bytes())
-    meta={"actor_start_seconds":actor["source_start_seconds"],"actor_end_seconds":actor["source_end_seconds"],"actor_samples_sha256":sha(actor_path),"actor_sha256":PINS["motion"],"schema":1,"source_receipt_sha256":sha(receipt_path),"source_cache_sha256":sha(source),"binary_sha256":sha(dest),"sources":PINS,"frames":n,"fps":30,"technical_pass":True,"visual_approved":False,"publication_approved":False}
+    meta={"actor_start_seconds":actor["source_start_seconds"],"actor_end_seconds":actor["source_end_seconds"],"actor_samples_sha256":sha(actor_path),"actor_sha256":PINS["motion"],"schema":1,"source_receipt_sha256":sha(receipt_path),"source_cache_sha256":sha(source),"binary_sha256":sha(dest),"sources":PINS,"frames":n,"fps":30,"technical_pass":True,"settling_pass":True,"settling_gate":r["settling_gate"],"visual_approved":False,"publication_approved":False}
     (out/"cloth.json").write_text(json.dumps(meta,indent=2)+"\n")
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("source",type=Path);a.add_argument("out",type=Path);o=a.parse_args();convert(o.source,o.out)

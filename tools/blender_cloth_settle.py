@@ -57,7 +57,7 @@ mid=start+(end-start)//2;scene.frame_set(mid);bpy.context.view_layer.update();po
 scene.frame_set(start);bpy.context.view_layer.update()
 # Retain the imported exact action in a shifted NLA strip with a held lead-in.
 # No source keyframes are rewritten; verify mapped poses against the original.
-settle=48;motion_start=1+settle;motion_end=motion_start+end-start
+settle=120;motion_start=1+settle;motion_end=motion_start+end-start
 ad=rig.animation_data;slot=ad.action_slot
 ad.action=None
 track=ad.nla_tracks.new();track.name="Sealed motion after gravity settle"
@@ -148,7 +148,7 @@ report={"sources":PINS,"blender":bpy.app.version_string,"baseline":base,"fps":30
 save(report)
 # Sequential evaluation (never jump forward through an uncached cloth solve).
 # Audit every frame used for playback; settle frames are retained as diagnostics.
-cache=[];review={};rest_array=np.asarray([tuple(p) for p in rest],dtype=np.float32)
+cache=[];review={};previous_pos=None;rest_array=np.asarray([tuple(p) for p in rest],dtype=np.float32)
 review_frames={1,motion_start,motion_start+(motion_end-motion_start)//2,motion_end}
 for frame in range(1,motion_end+1):
     scene.frame_set(frame);bpy.context.view_layer.update()
@@ -156,6 +156,10 @@ for frame in range(1,motion_end+1):
     if faces!=tri:raise ValueError("Changed simulation topology")
     pos=np.asarray([tuple(p) for p in vertices],dtype=np.float32)
     if not np.isfinite(pos).all():raise ValueError("Nonfinite simulated cloth")
+    speeds=np.linalg.norm((pos-previous_pos)*30,axis=1) if previous_pos is not None else np.zeros(len(pos))
+    row["rms_velocity_m_s"]=float(np.sqrt(np.mean(speeds**2)))
+    row["maximum_velocity_m_s"]=float(speeds.max())
+    previous_pos=pos.copy()
     row["frame"]=frame
     row["maximum_displacement_m"]=float(np.linalg.norm(pos-rest_array,axis=1).max())
     report["samples"].append(row)
@@ -163,7 +167,11 @@ for frame in range(1,motion_end+1):
     if frame in review_frames:review[frame]=pos.copy()
     if frame%10==0 or frame==motion_end:save(report)
 motion_rows=[r for r in report["samples"] if r["frame"]>=motion_start]
-report["technical_pass"]=all(not any(r[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) for r in motion_rows)
+settled_rows=[r for r in report["samples"] if motion_start-12<=r["frame"]<motion_start]
+# Quiet-breathing commissioning limits, not ancient textile measurements.
+report["settling_gate"]={"window_frames":12,"maximum_rms_velocity_m_s":.03,"maximum_vertex_velocity_m_s":.12}
+report["settling_pass"]=len(settled_rows)==12 and all(r["rms_velocity_m_s"]<=.03 and r["maximum_velocity_m_s"]<=.12 for r in settled_rows)
+report["technical_pass"]=report["settling_pass"] and all(not any(r[k] for k in ("body_intersections","underlayer_intersections","self_intersections")) for r in motion_rows)
 report["maximum_motion_contacts"]={k:max(r[k] for r in motion_rows) for k in ("body_intersections","underlayer_intersections","self_intersections")}
 report["settled_median_underlayer_distance_m"]=motion_rows[0]["median_underlayer_distance_m"]
 report["settled_near_underlayer_fraction"]=motion_rows[0]["near_underlayer_fraction"]
