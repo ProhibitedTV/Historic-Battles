@@ -7,7 +7,7 @@ URL="https://www.innerscene.com/api/library/red-deer-stag-9f27e209/download"
 LIMIT=32*1024**2
 def check(url):
     p=urllib.parse.urlparse(url)
-    if p.scheme!="https" or p.hostname not in ("www.innerscene.com","innerscene.com") or p.username or p.password:raise ValueError("Unapproved download host: "+str(p.hostname))
+    if p.scheme!="https" or p.hostname not in ("www.innerscene.com","innerscene.com","files.innerscene.com") or p.username or p.password:raise ValueError("Unapproved download host: "+str(p.hostname))
 class Redirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
         check(newurl)
@@ -20,7 +20,7 @@ def acquire(out):
         path=stage/"red-deer-stag.glb"
         req=urllib.request.Request(URL,headers={"User-Agent":"HistoricBattles/1.0 (source review)"})
         with urllib.request.build_opener(Redirect()).open(req,timeout=90) as f,path.open("xb") as dst:
-            check(f.geturl());size=0
+            check(f.geturl());resolved_url=f.geturl();size=0
             while True:
                 data=f.read(1024**2)
                 if not data:break
@@ -42,7 +42,7 @@ def acquire(out):
                 if count%3:raise ValueError("Incomplete triangle")
                 triangles+=count//3
         if not 0<triangles<=1000000:raise ValueError("Anatomy review budget")
-        produce.write_json(stage/"receipt.json",{"provider":"Innerscene - original model","source":PAGE,"url":URL,"license":"CC0-1.0","species_candidate":"Cervus elaphus","sha256":studio.digest(path),"bytes":len(raw),"triangles":triangles,"meshes":len(g["meshes"]),"images":len(g.get("images",[])),"skins":len(g.get("skins",[])),"animations":[a.get("name","") for a in g.get("animations",[])],"native_approved":False,"visual_approved":False,"anatomy_approved":False,"historical_approved":False,"publication_approved":False})
+        produce.write_json(stage/"receipt.json",{"provider":"Innerscene - original model","source":PAGE,"url":URL,"resolved_url":resolved_url,"license":"CC0-1.0","species_candidate":"Cervus elaphus","sha256":studio.digest(path),"bytes":len(raw),"triangles":triangles,"meshes":len(g["meshes"]),"images":len(g.get("images",[])),"skins":len(g.get("skins",[])),"animations":[a.get("name","") for a in g.get("animations",[])],"native_approved":False,"visual_approved":False,"anatomy_approved":False,"historical_approved":False,"publication_approved":False})
         stage.rename(out)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);a=p.parse_args();acquire(a.out)
