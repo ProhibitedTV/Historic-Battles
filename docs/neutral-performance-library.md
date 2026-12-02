@@ -1,0 +1,13 @@
+# Neutral performance library
+
+First authored candidate clips on the exact existing fitted MakeHuman-derived tunic control (artifact 15566413632, SHA-256 0e10ab23b8f83d62c5c89e8f78e3ef9736233ad3e2733567d4de5f837c78c972). This lane uses no new motion download or body generation, no local GPU, and makes no claim of historical performance.
+
+- QuietBreathing: 4.8 s, subtle staggered upper torso and head motion.
+- AttentiveGlance: 5.6 s, staggered neck/head turn and modest torso follow-through.
+- QuietListening: 6.4 s, restrained head tilt and pitch, asymmetrical torso response.
+
+Native Blender checks actual evaluated skin displacement, both foot bone positions, full garment-to-body and nonadjacent garment self-intersections at nine poses per clip, and end-to-start mesh closure. Failing clips retain the receipt and cannot be accepted. Godot checks native skeletal animation import, actual multi-bone motion and loop closure. These are technical checks, not visual performance approval. No approved walking, hand contact, facial performance, cloth simulation or motion-capture claim. The control's facial materials remain under independent review.
+
+Before scene promotion: inspect an actual full-quality moving render, confirm natural acceleration and anatomical arcs, inspect clothing in motion and extend checks between sampled poses. Then commission grounded walking with independently tested stance and swing, contact timing, foot sliding, terrain adaptation and safe ordinary-life prop interactions. Reuse exact skeletons; validate clothing on each target; derive distant motion from approved clips and preserve existing VAT pins. Assign deterministic actor phase variation and do not claim repeated animations are distinct people. All animation is illustrative, not recovered historical movement.
+
+See episode CREDITS.md for attribution. Authored procedural motion, no mocap contributor claimed; inherited source geometry remains credited.
