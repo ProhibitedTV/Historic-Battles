@@ -4,6 +4,7 @@ No new source geometry, no downloaded motion, no changes to existing VAT or film
 Run in Blender; retain diagnostics even if a candidate fails.
 """
 import bpy,sys,json,hashlib,math
+from performance_glb import name_animation
 from pathlib import Path
 from mathutils import Quaternion,Vector
 from mathutils.bvhtree import BVHTree
@@ -110,6 +111,7 @@ for name,(duration,motion) in CLIPS.items():
     bpy.context.view_layer.objects.active=rig
     dest=out/(name+".glb")
     bpy.ops.export_scene.gltf(filepath=str(dest),export_format="GLB",use_selection=True,export_animations=True,export_animation_mode="ACTIVE_ACTIONS")
+    name_animation(dest,name)
     row["output_sha256"]=digest(dest)
     write("performance-review.json",{"clips":results,"publication_approved":False})
 if not all(row["technical_pass"] for row in results):raise ValueError("One or more motion candidates failed; review retained")
