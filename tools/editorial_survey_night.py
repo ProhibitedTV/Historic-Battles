@@ -40,7 +40,8 @@ def scratch_required(frames):
 
 def sealed_narration(audio,clock):
     _,files,_=preview.sealed_audio(audio)
-    if studio.read(audio/"editorial/film-clock.json")!=clock:raise ValueError("Audio belongs to another editorial clock")
+    compatibility=editorial_clock.verify_sealed_audio_clock(studio.read(audio/"editorial/film-clock.json"),clock)
+    print("SEALED AUDIO COMPATIBILITY",json.dumps(compatibility),flush=True)
     path=audio/"editorial/narration.wav"
     if files["editorial/narration.wav"]!=studio.digest(path):raise ValueError("Changed narration")
     with wave.open(str(path),"rb") as f:
@@ -100,7 +101,7 @@ def gpu_gate(c):
     if processes and processes.lower()!="no running processes found":raise ValueError("GPU already in use")
     preview.gpu_gate(c)
 
-def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
+def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False):
     key=produce.fingerprint({"revision":revision,"sources":pins,"order":row,"config":config_sha,
                             "clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
     cache=out/"survey";cache.mkdir(exist_ok=True);dest=cache/key
@@ -110,11 +111,12 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
             recover(dest,out/"recovery")
     local=scratch/key
     if local.exists():recover(local,scratch/"recovery")
-    dispatch.require_start();gpu_gate(c)
+    dispatch.require_start(editorial_daytime_approved=editorial_daytime_approved);gpu_gate(c)
     if shutil.disk_usage(scratch).free<scratch_required(row["frames"]):raise ValueError("Insufficient full-shot scratch")
     if shutil.disk_usage(out).free<15*GIB:raise ValueError("Insufficient archive headroom")
     # Preserve original measured source, mandatory finishing and native PNG capture.
     # Camera duration is the editorial shot itself, never looped or padded.
+    print("RENDER",row["shot"],row["frames"],"frames",flush=True)
     survey.main(inputs/"survey/raw",local,c["godot"],inputs/"sourced/forest-ground",forest,
                 row["frames"],1920,1080,row["view"],True,paced=True,historical_weather=row["weather"])
     clip=local/"survey-study.mp4"
@@ -145,6 +147,7 @@ def bind(out,dest,receipt,clipname):
             "receipt_sha256":studio.digest(rec)}
 
 def main(a):
+    daytime=getattr(a,"editorial_daytime_approved",False)
     folder=studio.episode_folder(EPISODE);clock=editorial_clock.compile_plan(folder);rows=orders(clock)
     revision=fp.tracked_revision();dispatch.check_revision(revision,a.revision)
     if revision==FROZEN:raise ValueError("Do not run in frozen checkout")
@@ -158,7 +161,7 @@ def main(a):
           "sources":pins,"voice_sha256":voice_sha,"orders":rows,"publication_approved":False}
     print(json.dumps({**plan,"scratch_bytes":{r["shot"]:scratch_required(r["frames"]) for r in rows}},indent=2),flush=True)
     if not a.launch:return
-    dispatch.require_start()
+    dispatch.require_start(editorial_daytime_approved=daytime)
     if not a.idle_confirmed:raise ValueError("Confirm all GPU jobs are idle")
     if not os.path.ismount("/mnt/z") or not out.is_relative_to(Path("/mnt/z")) or not out.parent.is_dir():
         raise ValueError("Mounted NAS archive required")
@@ -177,20 +180,12 @@ def main(a):
             if any(out.iterdir()):raise ValueError("Unsealed campaign output")
             produce.write_json(planpath,plan)
         manifest={"schema":1,"editorial_sha256":ea.plan_key(clock),"clips":{}}
-        graphics=out/"graphics"
-        if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
-        gm=studio.read(graphics/"media.json")
-        ea.schedule(clock,gm,graphics)
-        for ident,entry in gm["clips"].items():
-            if ident not in historical_graphics.PAGES:raise ValueError("Unexpected graphics")
-            manifest["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
         # Retain a complete 26-slot manifest even if a subsequent native shot fails.
         voice_copy=out/"narration.wav"
         if not voice_copy.exists():
             tmp=out/"narration.tmp";copy_verified(voice,tmp);tmp.replace(voice_copy)
         if studio.digest(voice_copy)!=voice_sha:raise ValueError("Changed staged narration")
         manifest["narration"]={"path":"narration.wav","sha256":voice_sha}
-        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
         def publish():
             report=ea.schedule(clock,manifest,out)
             produce.write_json(out/"media.json",manifest)
@@ -201,17 +196,36 @@ def main(a):
         # Modern terrain orders first; one failed independent shot does not
         # prevent other safe orders or the incomplete review from publishing.
         for row in sorted(rows,key=lambda r: (r["shot"] not in ("opening-relief","survey-return"),r["view"])):
-            dispatch.require_start();gpu_ownership.assert_owned()
+            dispatch.require_start(editorial_daytime_approved=daytime);gpu_ownership.assert_owned()
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
             produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"failures":failures,"publication_approved":False})
             try:
-                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha)
+                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,editorial_daytime_approved=daytime)
                 manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
                 publish()
             except Exception as exc:
                 failures[row["shot"]]=str(exc)
                 print("Independent shot failed",row["shot"],str(exc),flush=True)
+        # Render picture first: expensive audio/graphics work cannot block the GPU queue.
+        graphics=out/"graphics"
+        if not graphics.exists():
+            previous=out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"
+            if previous.is_dir() and previous.resolve()!=graphics.resolve():
+                ea.schedule(clock,studio.read(previous/"media.json"),previous)
+                with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
+                    staged=Path(td)/"graphics"
+                    survey.copy_tree_bytes(previous,staged)
+                    ea.schedule(clock,studio.read(staged/"media.json"),staged)
+                    staged.rename(graphics)
+                print("REUSED VERIFIED EDITORIAL GRAPHICS",flush=True)
+            else:historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
+        gm=studio.read(graphics/"media.json")
+        ea.schedule(clock,gm,graphics)
+        for ident,entry in gm["clips"].items():
+            if ident not in historical_graphics.PAGES:raise ValueError("Unexpected graphics")
+            manifest["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
         report=publish()
+        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
         audio_error=None
         try:manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
         except Exception as exc:

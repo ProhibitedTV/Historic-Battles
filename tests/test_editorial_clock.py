@@ -29,6 +29,20 @@ class EditorialClockTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"overflows"):clock.place(p,counts)
         counts.pop(next(iter(counts)))
         with self.assertRaises(ValueError):clock.place(p,counts)
+    def test_sealed_score_only_revision(self):
+        import copy
+        old=copy.deepcopy(self.plan)
+        old["source_hashes"]["audio/score.json"]="a"*64
+        receipt=clock.verify_sealed_audio_clock(old,self.plan)
+        self.assertTrue(receipt["score_brief_changed"])
+        self.assertEqual(receipt["sealed_score_brief_sha256"],"a"*64)
+        self.assertFalse(receipt["publication_approved"])
+        for mutate in (lambda x:x["shots"][0].update(end_frame_exclusive=1),
+                       lambda x:x["source_hashes"].update({"research/screenplay.json":"b"*64}),
+                       lambda x:x["score_orders"][0].update(requested_seconds=1)):
+            wrong=copy.deepcopy(old);mutate(wrong)
+            with self.assertRaisesRegex(ValueError,"another editorial clock"):
+                clock.verify_sealed_audio_clock(wrong,self.plan)
     def test_score_mapping(self):
         p=self.plan
         takes=[{"id":c["id"],"seconds":c["requested_seconds"],"sha256":"fixture"} for c in p["score_orders"]]

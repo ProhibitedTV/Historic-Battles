@@ -5,12 +5,12 @@ from zoneinfo import ZoneInfo
 import gpu_ownership,preview_campaign,supplemental_campaign,studio,film_pipeline as fp
 import narrated_preview as preview,render_finish
 
-def require_start(now=None):
+def require_start(now=None, *, editorial_daytime_approved=False):
     now=now or datetime.datetime.now(ZoneInfo("America/Denver"))
     if now.tzinfo is None:raise ValueError("Timezone-aware clock required")
     local=now.astimezone(ZoneInfo("America/Denver"))
     # Overnight continuation is allowed until 07:00; no new daytime execution.
-    if 7<=local.hour<19:raise ValueError("Anubis production is withheld until 19:00 Mountain")
+    if 7<=local.hour<19 and editorial_daytime_approved is not True:raise ValueError("Anubis production is withheld until 19:00 Mountain")
 
 def check_revision(actual,expected):
     if not re.fullmatch(r"[0-9a-f]{40}",expected or "") or actual!=expected:
