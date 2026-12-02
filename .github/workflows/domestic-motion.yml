@@ -1,0 +1,39 @@
+name: Moving domestic native candidate
+on:
+  pull_request:
+    paths:
+      - 'tools/domestic_motion.py'
+      - 'tools/domestic_motion.gd'
+      - '.github/workflows/domestic-motion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [exterior, interior]
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - run: |
+          mkdir -p "$RUNNER_TEMP/scratch"
+          xvfb-run -a python tools/domestic_motion.py --out "$RUNNER_TEMP/review" --scratch "$RUNNER_TEMP/scratch" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --view ${{ matrix.view }} --frames 48
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moving-domestic-${{ matrix.view }}
+          path: ${{ runner.temp }}/review/
