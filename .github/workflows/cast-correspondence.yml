@@ -12,6 +12,7 @@ on:
       - 'tools/blender_face_motion_review.py'
       - 'tools/panel_gait_input.py'
       - 'tools/panel_cache_export.py'
+      - 'tools/panel_render_charts.py'
       - 'tools/panel_motion_review.py'
       - 'engine/panel_actor_render.gd'
       - 'tests/test_panel_pattern.py'
@@ -273,22 +274,63 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
+      - name: Reuse physically accepted standing cloth and measured actor
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object tools/blender_panel_tunic_motion.py)" != "61250a8161ab41dcbac72c385f94597a4e9a69ff" ] || [ "$(git hash-object tools/blender_panel_pattern.py)" != "a08fccfa8920f199a464b6a1dd9451652d33b23d" ]; then
+            echo "Standing physics changed; regenerate"
+            exit 0
+          fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15660211865/zip" -o "$RUNNER_TEMP/standing-reuse.zip"; then
+            echo "Prior archive unavailable; regenerate"
+            exit 0
+          fi
+          echo 'cd697955dc5ac4fe8e7eb11dae0a97024278e729d464ff6bd715390b87704748  '"$RUNNER_TEMP/standing-reuse.zip" | sha256sum -c -
+          python3 - "$RUNNER_TEMP/standing-reuse.zip" "$RUNNER_TEMP/panel-tunic" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          archive,dest=map(pathlib.Path,sys.argv[1:])
+          with zipfile.ZipFile(archive) as z:
+              r=json.loads(z.read("tunic-simulation.json"))
+              assert r["technical_pass"] is True and r["settling_pass"] is True and r["gait_mode"] is False and r["publication_approved"] is False
+              assert r["source_sha256"]=="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+              assert hashlib.sha256(z.read("panel-deformation.npz")).hexdigest()==r["cache_sha256"]
+              assert hashlib.sha256(z.read("measured-actor.glb")).hexdigest()==r["actor_sha256"]
+              members=["tunic-simulation.json","panel-deformation.npz","measured-actor.glb","source-clock.json","pattern.json","diagnostic-motion.mp4"]
+              for name,digest in r["native_diagnostic_frames"].items():
+                  member="frames/"+name
+                  assert hashlib.sha256(z.read(member)).hexdigest()==digest
+                  members.append(member)
+              assert len(r["native_diagnostic_frames"])==49
+              dest.mkdir(exist_ok=False)
+              for name in members:
+                  p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(name))
+          PY
+          echo "hit=true" >> "$GITHUB_OUTPUT"
+          echo "Reused accepted physical samples; native Godot must still pass."
       - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
         with:
           name: native-neutral-performance-review
           run-id: 46935640220
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/motion
       - name: Reuse verified skin maps
+        if: steps.reuse.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15656450357/zip" -o "$RUNNER_TEMP/panel-skin.zip"
           unzip -q "$RUNNER_TEMP/panel-skin.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/panel-skin"
-      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y python3-numpy
+      - if: steps.reuse.outputs.hit != 'true'
+        run: sudo apt-get install -y blender ffmpeg
       - run: /usr/bin/python3 tests/test_panel_pattern.py
       - name: Simulate free tunic on all-frame relaxed candidate and render diagnostic motion
+        if: steps.reuse.outputs.hit != 'true'
         run: |
           set -euo pipefail
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_panel_tunic_motion.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/panel-tunic" "$RUNNER_TEMP/panel-skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/panel-skin/cast-01-normalmapTexture.png"
