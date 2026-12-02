@@ -1,0 +1,32 @@
+name: Native editorial historical graphics
+on:
+  pull_request:
+    paths:
+      - 'tools/historical_graphics.py'
+      - 'tools/editorial_assembly.py'
+      - 'tools/editorial_clock.py'
+      - 'tools/frame_audit.py'
+      - 'battles/rome/009-teutoburg-forest/research/**'
+      - '.github/workflows/historical-graphics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  graphics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install Pillow
+      - run: python -m unittest discover -s tests -p test_historical_graphics.py -v
+      - name: Render full-length source-attributed graphic candidates
+        run: python tools/historical_graphics.py --out "$RUNNER_TEMP/historical-graphics"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: teutoburg-native-historical-graphics
+          path: ${{ runner.temp }}/historical-graphics/
