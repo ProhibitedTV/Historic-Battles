@@ -1,4 +1,4 @@
-"""Render two exact-duration, source-attributed historical graphic candidates.
+"""Render exact-duration, source-attributed historical graphic candidates.
 Original typography and abstract diagrams only. No new historical claims, maps,
 reconstructed event chronology, simulated footage or final approval.
 """
@@ -23,7 +23,14 @@ PAGES={
           ("Archaeological evidence","Modern investigations can test parts of the written tradition.")]),
         ("Evidence is not reconstruction","What remains unknown",
          [("Documented","Surviving texts and material evidence provide partial historical context."),
-          ("Unresolved","Individual experiences, exact event chronology and the interpretation of some evidence remain uncertain.")])]
+          ("Unresolved","Individual experiences, exact event chronology and the interpretation of some evidence remain uncertain.")])],
+    "interpretation":[
+        ("Archaeology and interpretation","Material evidence is not a finished narrative",
+         [("Kalkriese","The site is central to the historical debate. Material evidence needs context before attribution."),
+          ("Geoarchaeology","Recent research questions how some features should be understood.")]),
+        ("An open historical question","What can change our understanding?",
+         [("Evidence","Compare archaeological findings with written accounts, without forcing agreement."),
+          ("Interpretation","A reconstruction remains provisional when the evidence is incomplete.")])]
 }
 NAMES={"dio":"Cassius Dio, Roman History, Book 56","paterculus":"Velleius Paterculus, Roman History",
        "geoarchaeology":"Geoarchaeology  |  DOI 10.1002/gea.22031","research":"Research notice  |  idw-online.de / 865236"}

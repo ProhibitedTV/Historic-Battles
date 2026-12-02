@@ -1,0 +1,51 @@
+name: Matched native curled leaf litter
+on:
+  pull_request:
+    paths:
+      - 'engine/woodland_understory.gd'
+      - 'tools/curled_litter_review.py'
+      - '.github/workflows/curled-litter.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Exact control checkout and shared materials
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/control" e1888dec5b6969950e053e064d72a2429b738cfe
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+          for asset in forest_leaves_02 tree_bark_03; do
+            python tools/source_photo_scans.py --asset "$asset" --out "$RUNNER_TEMP/photos/$asset" --download
+          done
+      - name: Exact engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Matched photographed ground, camera and exact tree meshes
+        run: |
+          mkdir -p "$RUNNER_TEMP/review"
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --photographic "$RUNNER_TEMP/photos" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2)
+          xvfb-run -a python "$RUNNER_TEMP/control/tools/survey_cinematic.py" "${args[@]}" --out "$RUNNER_TEMP/review/control"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/review/candidate"
+          python tools/curled_litter_review.py "$RUNNER_TEMP/review/control" "$RUNNER_TEMP/review/candidate" "$RUNNER_TEMP/review/comparison.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-curled-litter-comparison
+          path: ${{ runner.temp }}/review/

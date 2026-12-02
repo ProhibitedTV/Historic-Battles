@@ -17,6 +17,27 @@ func leaf(st: SurfaceTool,base: Vector3,tip: Vector3,wide: Vector3,tone: Color) 
 	tri(st,tip,mid+wide,ridge,tone.darkened(0.08))
 	tri(st,mid+wide,base,ridge,tone.darkened(0.08))
 
+# Dried, curled blades with asymmetrical lobes, folded edges and a raised vein.
+# Eight triangles per leaf; keep the physical ground-contact test on every vertex.
+func fallen_leaf(st: SurfaceTool,base: Vector3,tip: Vector3,wide: Vector3,tone: Color,roll: float) -> void:
+	var axis := tip-base
+	var a := base+axis*0.28
+	var b := base+axis*0.67
+	var ridge_a := a+Vector3.UP*wide.length()*0.15
+	var ridge_b := b+Vector3.UP*wide.length()*0.12
+	var l1 := a-wide*0.68+Vector3.UP*roll
+	var r1 := a+wide*0.81+Vector3.UP*roll*0.36
+	var l2 := b-wide*0.90+Vector3.UP*roll*0.54
+	var r2 := b+wide*0.73+Vector3.UP*roll*0.88
+	tri(st,base,l1,ridge_a,tone.darkened(0.16))
+	tri(st,base,ridge_a,r1,tone)
+	tri(st,l1,l2,ridge_a,tone.darkened(0.10))
+	tri(st,l2,ridge_b,ridge_a,tone)
+	tri(st,ridge_a,ridge_b,r2,tone.lightened(0.025))
+	tri(st,ridge_a,r2,r1,tone.darkened(0.06))
+	tri(st,l2,tip,ridge_b,tone.darkened(0.18))
+	tri(st,ridge_b,tip,r2,tone)
+
 func stem(st: SurfaceTool,a: Vector3,b: Vector3,radius: float,tone: Color) -> void:
 	var axis := (b-a).normalized()
 	var u := axis.cross(Vector3.FORWARD).normalized()
@@ -90,7 +111,9 @@ func prototype(kind: int,variant: int) -> ArrayMesh:
 			var root := Vector3(rng.randf_range(-0.24,0.24),rng.randf_range(0.004,0.018),rng.randf_range(-0.24,0.24))
 			var tip := root+along*rng.randf_range(0.06,0.15)+Vector3.UP*rng.randf_range(0.004,0.018)
 			var tone := Color(rng.randf_range(0.13,0.37),rng.randf_range(0.06,0.20),rng.randf_range(0.025,0.065))
-			leaf(st,root,tip,side*rng.randf_range(0.018,0.045),tone)
+			var curl := rng.randf_range(0.002,0.018)
+			if i%5==0:tone=tone.lerp(Color(0.075,0.052,0.031),0.62)
+			fallen_leaf(st,root,tip,side*rng.randf_range(0.018,0.045),tone,curl)
 	st.generate_normals()
 	var mesh := st.commit()
 	var mat := StandardMaterial3D.new()
@@ -210,4 +233,4 @@ func populate(surface: Node,seed_value: int) -> Dictionary:
 		triangles.append(rendered_triangles)
 		corridor_counts.append(near_corridor)
 		patch_counts.append(patch_cells.size())
-	return {"distribution_policy":"organic-floor-v5","corridor_counts":corridor_counts,"occupied_4m_cells":patch_counts,"families":FAMILY_NAMES,"counts":counts,"triangles":triangles,"batches":batch_count,"cell_m":CELL,"grounded_roots":roots,"max_root_offset_m":max_root_gap,"aligned_leaf_litter":litter_checked,"max_leaf_gap_m":max_litter_gap}
+	return {"distribution_policy":"organic-floor-v6","litter_geometry":"curled-eight-triangle-v1","corridor_counts":corridor_counts,"occupied_4m_cells":patch_counts,"families":FAMILY_NAMES,"counts":counts,"triangles":triangles,"batches":batch_count,"cell_m":CELL,"grounded_roots":roots,"max_root_offset_m":max_root_gap,"aligned_leaf_litter":litter_checked,"max_leaf_gap_m":max_litter_gap}

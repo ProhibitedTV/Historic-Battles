@@ -19,7 +19,7 @@ func exercise() -> void:
 		push_error("Understory native fixture failed")
 		quit(1)
 		return
-	if report.get("distribution_policy")!="organic-floor-v5" or report.get("corridor_counts",[]).size()!=4 or report.get("occupied_4m_cells",[]).size()!=4:
+	if report.get("distribution_policy")!="organic-floor-v6" or report.get("litter_geometry")!="curled-eight-triangle-v1" or report.get("corridor_counts",[]).size()!=4 or report.get("occupied_4m_cells",[]).size()!=4:
 		push_error("Missing organic distribution receipt")
 		quit(1)
 		return
@@ -30,6 +30,10 @@ func exercise() -> void:
 			return
 	if report["triangles"][0]>4200*80:
 		push_error("Grass geometry budget exceeded")
+		quit(1)
+		return
+	if report["triangles"][3]!=4200*28*8:
+		push_error("Curled leaf geometry budget mismatch")
 		quit(1)
 		return
 	print("NATIVE_UNDERSTORY_FIXTURE ",JSON.stringify(report))
