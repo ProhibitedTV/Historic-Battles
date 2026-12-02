@@ -28,6 +28,35 @@ for j,face in enumerate(faces):
         src_uv[i].add(uvs[u]);src_faces[i].add(j)
 bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=str(glb))
 body=bpy.data.objects["MakeHumanBody"];rigs=[x for x in bpy.context.scene.objects if x.type=="ARMATURE"]
+# Native review 15629189705 exposes the same opaque corneal-shell bug
+# previously corrected in Godot character_study.gd. Preserve the embedded
+# atlas and eye geometry; make the source alpha-zero shell transparent.
+eyes=[m for m in bpy.data.materials if "Sourced brown eye candidate" in m.name]
+if len(eyes)!=1:raise ValueError("Missing exact sourced eye material")
+eye=eyes[0];nodes=eye.node_tree.nodes;links=eye.node_tree.links
+eye_bsdf=[n for n in nodes if n.type=="BSDF_PRINCIPLED"]
+eye_images=[n for n in nodes if n.type=="TEX_IMAGE" and n.image]
+if len(eye_bsdf)!=1 or len(eye_images)!=1:raise ValueError("Unexpected eye material inventory")
+eye_bsdf=eye_bsdf[0];eye_tex=eye_images[0];image=eye_tex.image
+if not image.packed_file or image.channels!=4:raise ValueError("Missing embedded RGBA eye atlas")
+eye_hash=hashlib.sha256(bytes(image.packed_file.data)).hexdigest()
+pixels=list(image.pixels[3::4]);transparent=sum(a<.5 for a in pixels);opaque=len(pixels)-transparent
+if not transparent or not opaque:raise ValueError("No source alpha separation")
+# Match native Godot alpha scissor at 0.5. A shader mix works in Cycles
+# independently of Blender's viewport blend-method settings.
+threshold=nodes.new("ShaderNodeMath");threshold.operation="GREATER_THAN";threshold.inputs[1].default_value=.499999
+links.new(eye_tex.outputs["Alpha"],threshold.inputs[0])
+mix=nodes.new("ShaderNodeMixShader");clear=nodes.new("ShaderNodeBsdfTransparent")
+output=[n for n in nodes if n.type=="OUTPUT_MATERIAL" and n.is_active_output]
+if len(output)!=1:raise ValueError("Missing eye output")
+for link in list(output[0].inputs["Surface"].links):links.remove(link)
+links.new(threshold.outputs[0],mix.inputs[0]);links.new(clear.outputs[0],mix.inputs[1]);links.new(eye_bsdf.outputs[0],mix.inputs[2]);links.new(mix.outputs[0],output[0].inputs["Surface"])
+eye_bsdf.inputs["Roughness"].default_value=.28
+eye_bsdf.inputs["Coat Weight"].default_value=.25
+eye_bsdf.inputs["Coat Roughness"].default_value=.12
+eye_witness={"embedded_atlas_sha256":eye_hash,"transparent_pixels":transparent,"opaque_pixels":opaque,"alpha_threshold":.5,"geometry_changed":False,"visual_approved":False}
+write("eye-alpha-review.json",eye_witness)
+
 if len(rigs)!=1 or len(rigs[0].data.bones)!=163:raise ValueError("Changed fitted source rig")
 rig=rigs[0];scene=bpy.context.scene
 bpy.context.view_layer.update()
@@ -123,4 +152,4 @@ for id,skin_id,morph_id in (("cast-01","mindfront_aksel_skin",None),("cast-02","
         if o.type=="MESH" and o in {p.custom_shape for p in rig.pose.bones}:o.hide_render=True
     scene.render.filepath=str(out/(id+".png"));bpy.ops.render.render(write_still=True)
     variants.append({"id":id,"skin_source":skin_meta[skin_id],"maps":image_info,"morph":morph_info,"portrait_sha256":digest(out/(id+".png")),"visual_approved":False,"historical_approved":False})
-    write("receipt.json",{"control_sha256":PIN,"correspondence_sha256":digest(out/"correspondence.json"),"variants":variants,"publication_approved":False,"new_rig_exported":False})
+    write("receipt.json",{"control_sha256":PIN,"correspondence_sha256":digest(out/"correspondence.json"),"variants":variants,"publication_approved":False,"new_rig_exported":False,"eye_alpha_witness":eye_witness})
