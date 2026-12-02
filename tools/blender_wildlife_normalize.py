@@ -21,7 +21,8 @@ def point(name):
     return o.matrix_world@o.data.vertices[w["vertex"]].co
 pts={name:point(name) for name in row["landmarks"]}
 direction={"+X":Vector((1,0,0)),"-X":Vector((-1,0,0)),"+Y":Vector((0,1,0)),"-Y":Vector((0,-1,0))}[row["forward"]]
-length=(pts["nose"]-pts["rump"]).dot(direction)
+front,back=("bill_tip","tail_tip") if spec["metric"]=="bill_tail_length" else ("nose","rump")
+length=(pts[front]-pts[back]).dot(direction)
 if length<=0:raise ValueError("Forward witness inconsistent")
 metric=spec["metric"];dimension=pts["shoulder"].z-pts["ground"].z if metric=="shoulder_height" else length
 if not math.isfinite(dimension) or dimension<=0:raise ValueError("Invalid reference dimension")
@@ -30,7 +31,7 @@ if not spec["length_range_m"][0]<=length_m<=spec["length_range_m"][1]:raise Valu
 if not .0001<=scale<=10000:raise ValueError("Unreasonable scale")
 # Rotate to Blender +Y forward (Godot -Z after glTF coordinate conversion), center at
 # horizontal body midpoint and measured ground. Single root preserves skin transforms.
-mid=(pts["nose"]+pts["rump"])*.5;origin=Vector((mid.x,mid.y,pts["ground"].z))
+mid=(pts[front]+pts[back])*.5;origin=Vector((mid.x,mid.y,pts["ground"].z))
 angle=math.pi/2-math.atan2(direction.y,direction.x)
 transform=Matrix.Scale(scale,4)@Matrix.Rotation(angle,4,"Z")@Matrix.Translation(-origin)
 parent=bpy.data.objects.new("WildlifeMetricRoot",None);scene.collection.objects.link(parent)
@@ -40,7 +41,7 @@ for obj in objects:
 parent.matrix_world=transform
 bpy.context.view_layer.update()
 points={name:point(name) for name in row["landmarks"]}
-after=points["shoulder"].z-points["ground"].z if metric=="shoulder_height" else (points["nose"]-points["rump"]).y
+after=points["shoulder"].z-points["ground"].z if metric=="shoulder_height" else (points[front]-points[back]).y
 if abs(after-spec["target_m"])>.0001 or abs(points["ground"].z)>.0001:raise ValueError("Normalization verification failed")
 tris=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes)
 if not 500<=tris<=300000:raise ValueError("Outside candidate geometry budget")

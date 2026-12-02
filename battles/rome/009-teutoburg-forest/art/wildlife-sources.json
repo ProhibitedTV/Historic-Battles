@@ -224,7 +224,13 @@
       "download": "https://upload.wikimedia.org/wikipedia/commons/3/30/Common_Blackbird_song_%28Turdus_merula%29.ogg",
       "recorded": "2022-03-30",
       "location": "44.410000,26.104200 Romania",
-      "status": "source-audition-only-season-region-mismatch"
+      "status": "source-audition-only-season-region-mismatch",
+      "sha256": "d714243e03dc00e0fbbb273cd94b77629c306ed432a99d2b9037adc8acb68354",
+      "native_artifact_id": 15572041551,
+      "codec": "vorbis",
+      "sample_rate": 44100,
+      "channels": 2,
+      "duration_seconds": 70.049342
     }
   ],
   "shot_candidates": [

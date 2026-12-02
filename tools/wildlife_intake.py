@@ -1,13 +1,27 @@
 """Source-first wildlife intake. Only explicit authorized, locally acquired bytes.
 No source download, generated anatomy, catalog approval, or scene promotion.
 """
-import argparse,json,math,re,shutil,subprocess,tempfile,os
+import argparse,json,math,re,shutil,subprocess,tempfile,os,struct
 from pathlib import Path
 import studio,produce
 LEDGER=studio.ROOT/"battles/rome/009-teutoburg-forest/art/wildlife-sources.json"
 LICENSES={"CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
           "CC-BY-4.0":"https://creativecommons.org/licenses/by/4.0/"}
 MAX_BYTES=512*1024**2
+def inspect_glb(path):
+    # Reject mislabeled containers and network/external texture dependencies.
+    with path.open("rb") as f:
+        magic,version,total=struct.unpack("<4sII",f.read(12))
+        if (magic,version,total)!=(b"glTF",2,path.stat().st_size):raise ValueError("Invalid GLB header")
+        size,kind=struct.unpack("<I4s",f.read(8))
+        if kind!=b"JSON" or not 0<size<=min(16*1024**2,total-20):raise ValueError("Invalid GLB JSON chunk")
+        g=json.loads(f.read(size))
+        if g.get("asset",{}).get("version")!="2.0" or not g.get("meshes") or not g.get("skins") or not g.get("animations"):
+            raise ValueError("Expected glTF2 rigged animated model")
+        for row in g.get("buffers",[])+g.get("images",[]):
+            if "uri" in row and not row["uri"].startswith("data:"):raise ValueError("External glTF reference rejected")
+    return g
+
 def plan(inbox):
     records=studio.read(inbox/"intake.json")
     if records.get("schema")!=1 or not isinstance(records.get("assets"),list) or len(records["assets"])>12:raise ValueError("Bounded intake manifest required")
@@ -27,8 +41,10 @@ def plan(inbox):
         if Path(name).name!=name or not name.lower().endswith(".glb"):raise ValueError("Use self-contained GLB; preserve original archives separately")
         file=inbox/name
         if file.is_symlink() or not file.is_file() or not 20<=file.stat().st_size<=MAX_BYTES or studio.digest(file)!=row["sha256"]:raise ValueError("Source bytes changed")
+        inspect_glb(file)
         if not isinstance(row.get("landmarks"),dict):raise ValueError("Missing anatomical landmarks")
         expected={"ground","shoulder","nose","rump"} if species[row["species"]]["metric"]=="shoulder_height" else {"ground","nose","rump"}
+        if species[row["species"]]["metric"]=="bill_tail_length":expected={"ground","bill_tip","tail_tip"}
         if set(row["landmarks"])!=expected:raise ValueError("Wrong anatomical landmark inventory")
         for item in row["landmarks"].values():
             if not isinstance(item.get("mesh"),str) or type(item.get("vertex")) is not int or item["vertex"]<0:raise ValueError("Landmarks must name actual mesh vertices")

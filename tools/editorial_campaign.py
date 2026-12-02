@@ -48,7 +48,7 @@ def run(a):
         survey.separate([a.human.resolve(),a.eyes.resolve(),out,scratch,frozen,audio,inputs,forest])
         character=character_art_lane.source_plan(a.human.resolve(),a.eyes.resolve(),a.blender)
     wildlife=None
-    if a.wildlife_inbox:
+    if getattr(a,'wildlife_inbox',None):
         survey.separate([a.wildlife_inbox.resolve(),out,scratch,frozen,audio,inputs,forest])
         wildlife=wildlife_intake.plan(a.wildlife_inbox.resolve())
     plan={"wildlife":wildlife,"revision":revision,"frozen_receipt_sha256":frozen_receipt(frozen),
