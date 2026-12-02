@@ -263,6 +263,9 @@ func scatter() -> void:
 		return
 	var accepted: Array[Vector2] = []
 	var batches := {}
+	var tree_proportions = preload("res://tree_proportions.gd")
+	var min_aspect := INF
+	var max_aspect := 0.0
 	var grove = preload("res://grove_distribution.gd").new(seed_value)
 	for i in range(candidate_tree_count if not natural_groves else 2200):
 		if natural_groves and accepted.size()==177:break
@@ -290,7 +293,13 @@ func scatter() -> void:
 		var variant := i%reviewed_tree_meshes.size()
 		var angle := rng.randf_range(0,TAU)
 		var factor := rng.randf_range(0.65,1.45) if enhanced_woodland else rng.randf_range(0.9,1.1)
-		var placement := Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*factor),Vector3(x,h,z))
+		var basis := Basis(Vector3.UP,angle).scaled(Vector3.ONE*factor)
+		if enhanced_woodland:
+			basis=tree_proportions.pose(angle,factor,seed_value,accepted.size(),0.65,1.45)
+			var aspect: float=tree_proportions.aspect(basis)
+			min_aspect=minf(min_aspect,aspect)
+			max_aspect=maxf(max_aspect,aspect)
+		var placement := Transform3D(basis,Vector3(x,h,z))
 		if enhanced_woodland:
 			# Coarse spatial cells preserve conservative frustum culling, even when a
 			# distant cell shares the same high-detail mesh and material.
@@ -332,7 +341,7 @@ func scatter() -> void:
 		if placed!=accepted.size() or max_error>0.001:
 			fail("Standing forest batch transform mismatch")
 			return
-		print("NATIVE_TREE_BATCHES ",JSON.stringify({"instances":placed,"batches":batches.size(),"variants":reviewed_tree_meshes.size(),"cell_m":64,"maximum_transform_error":max_error,"full_mesh":true}))
+		print("NATIVE_TREE_BATCHES ",JSON.stringify({"instances":placed,"batches":batches.size(),"variants":reviewed_tree_meshes.size(),"cell_m":64,"maximum_transform_error":max_error,"full_mesh":true,"proportion_policy":"bounded-instance-v1","min_relative_aspect":min_aspect,"max_relative_aspect":max_aspect}))
 	if natural_groves:
 		var receipt: Dictionary=grove.summarize(accepted,Vector2(surface.x0,surface.z0))
 		if accepted.size()!=177 or receipt.get("nearest_min_m",0)<2.65 or receipt.get("nearest_p90_m",0)-receipt.get("nearest_p10_m",0)<1.0:
