@@ -91,7 +91,7 @@ def main():
     if not a.launch:return
     if not a.idle_confirmed:raise ValueError("Confirm all other GPU jobs are idle")
     now=datetime.datetime.now(ZoneInfo("America/Denver"))
-    if 7<=now.hour<19:raise ValueError("Launch only in the commissioned overnight window (7 PM to 6 AM Mountain)")
+    if 7<=now.hour<19:raise ValueError("Launch only in the commissioned overnight window (7 PM to 7 AM Mountain)")
     if not a.out.is_dir() or not os.path.ismount("/mnt/z") or not a.out.resolve().is_relative_to(Path("/mnt/z")):raise ValueError("NAS /mnt/z must be mounted; do not write to local fallback")
     if shutil.disk_usage(a.out).free<15*1024**3:raise ValueError("At least 15 GiB free NAS space")
     if shutil.disk_usage(ROOT).free<3*1024**3:raise ValueError("At least 3 GiB free staging space")
@@ -128,7 +128,8 @@ def main():
             # Native PNGs are written to NAS via WSL path translation.
             import tempfile
             with tempfile.TemporaryDirectory(prefix="archaeology-",dir=ROOT) as td:
-                project=Path(td);shutil.copytree(ROOT/"engine/art/domestic",project/"art/domestic")
+                project=Path(td)/"project";project.mkdir()
+                shutil.copytree(ROOT/"engine/art/domestic",project/"art/domestic")
                 shutil.copyfile(ROOT/"engine/archaeology_review.gd",project/"review.gd")
                 shutil.copytree(work/"materials",project/"materials")
                 (project/"project.godot").write_text('[application]\nconfig/name="Teutoburg archaeology candidate"\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n[rendering]\nrenderer/rendering_method="forward_plus"\nanti_aliasing/quality/use_taa=true\nanti_aliasing/quality/use_debanding=true\n',encoding="utf-8")
@@ -138,8 +139,18 @@ def main():
                     gpu_gate(config)
                     write(work/"status.json",{"state":"running","stage":view,"publication_approved":False})
                     frames=work/view;frames.mkdir()
-                    run_cmd([*godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution","1920x1080","--write-movie",frames/"frame.png","--fixed-fps","30","--quit-after","32","res://review.tscn","--",view],work/(view+".log"),900)
+                    local=Path(td)/("frames-"+view);local.mkdir()
+                    # Native Windows PNG capture stays on local drive; archive
+                    # exact bytes even on native failure before temp cleanup.
+                    try:
+                        run_cmd([*godot,"--path",project,"--rendering-method","forward_plus","--audio-driver","Dummy","--resolution","1920x1080","--write-movie",local/"frame.png","--fixed-fps","30","--quit-after","32","res://review.tscn","--",view],work/(view+".log"),900)
+                    finally:
+                        for image in sorted(local.glob("frame*.png")):
+                            dest=frames/image.name
+                            shutil.copyfile(image,dest)
+                            if digest(dest)!=digest(image):raise ValueError("Native frame archive mismatch")
                     images=sorted(frames.glob("frame*.png"))
+                    shutil.rmtree(local)
                     if len(images)!=32:raise ValueError("Incomplete native capture: "+view)
                     if view=="wool":
                         native=(work/(view+".log")).read_text(encoding="utf-8",errors="replace")

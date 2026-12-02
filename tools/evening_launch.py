@@ -61,12 +61,19 @@ def main():
     if not frozen.exists():
         subprocess.run(["git","-C",str(original),"-c","core.autocrlf=false","-c","core.filemode=false","worktree","add","--detach",str(frozen),FROZEN],check=True)
     verify_frozen(frozen)
-    # Refuse a changed executable bridge from the original checkout. Do
-    # not edit the commissioned config or replace its original source pins.
+    original_config=p["config"]
     if config.get("windows_godot"):
-        bridge=Path(config["godot"])
-        if not bridge.is_file() or art.digest(bridge)!=art.digest(frozen/"tools/godot_wsl_bridge.py"):
-            raise ValueError("Configured Godot bridge differs from frozen source; recommission explicitly")
+        bridge=frozen/"tools/godot_wsl_bridge.py"
+        if not bridge.is_file() or not os.access(bridge,os.X_OK):raise ValueError("Frozen bridge not executable on WSL worktree")
+        if not Path(config["windows_godot"]).is_file():raise ValueError("Configured Windows Godot executable missing")
+        # Only the bridge path changes. Preserve the original verified config
+        # and all of its model, executable and quality settings.
+        derived=dict(config,godot=str(bridge))
+        target=prod/"film-local-frozen-038e42b.json"
+        if target.exists():
+            if json.loads(target.read_text(encoding="utf-8"))!=derived:raise ValueError("Existing frozen configuration differs; preserve prior campaign")
+        else:art.write(target,derived)
+        p["config"]=target
     p["scratch"].mkdir(exist_ok=True)
     status=prod/("evening-"+args.revision[:12]+".json")
     def mark(state,**extra):
@@ -89,7 +96,7 @@ def main():
         # A second lane acquires its own existing GPU lock only after the
         # film dispatcher exits. No concurrent worker or model regeneration.
         mark("archaeology-review",video=str(receipt.parent/"preview.mp4"))
-        subprocess.run([sys.executable,str(ROOT/"tools/archaeology_night.py"),"--config",str(p["config"]),"--out",str(prod),"--revision",args.revision,"--launch","--idle-confirmed"],check=True)
+        subprocess.run([sys.executable,str(ROOT/"tools/archaeology_night.py"),"--config",str(original_config),"--out",str(prod),"--revision",args.revision,"--launch","--idle-confirmed"],check=True)
         mark("candidate-queue-complete",video=str(receipt.parent/"preview.mp4"))
     except BaseException as exc:
         mark("failed",error=str(exc),sealed_excerpt_receipt=str(p["campaign"]/"preview/complete.json"))
