@@ -40,7 +40,11 @@ if len(eye_bsdf)!=1 or len(eye_images)!=1:raise ValueError("Unexpected eye mater
 eye_bsdf=eye_bsdf[0];eye_tex=eye_images[0];image=eye_tex.image
 if not image.packed_file or image.channels!=4:raise ValueError("Missing embedded RGBA eye atlas")
 eye_hash=hashlib.sha256(bytes(image.packed_file.data)).hexdigest()
-pixels=list(image.pixels[3::4]);transparent=sum(a<.5 for a in pixels);opaque=len(pixels)-transparent
+# Blender RNA pixel arrays do not support extended slice steps.
+from array import array
+rgba=array("f",[0.0])*(image.size[0]*image.size[1]*4)
+image.pixels.foreach_get(rgba)
+pixels=rgba[3::4];transparent=sum(a<.5 for a in pixels);opaque=len(pixels)-transparent
 if not transparent or not opaque:raise ValueError("No source alpha separation")
 # Match native Godot alpha scissor at 0.5. A shader mix works in Cycles
 # independently of Blender's viewport blend-method settings.
