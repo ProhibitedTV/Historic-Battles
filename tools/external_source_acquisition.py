@@ -4,6 +4,7 @@ from pathlib import Path
 import studio,produce
 ROOT=studio.ROOT
 CAT=ROOT/"battles/rome/009-teutoburg-forest/art/external-source-orders.json"
+PINS=CAT.with_name("external-source-pins.json")
 LIMIT=96*1024**2
 AGENT="HistoricBattles/1.0 (https://github.com/ProhibitedTV/Historic-Battles)"
 HOSTS={"tevy.dev","api.polyhaven.com","dl.polyhaven.org","dl.polyhaven.com","cdn.polyhaven.com"}
@@ -67,18 +68,19 @@ def acquire(order,stage):
     if not g.get("meshes"):raise ValueError("Missing model geometry")
     return {"mesh_count":len(g["meshes"]),"images":len(g.get("images",[])),"source_author_metadata":"provider-info.json"}
 def run(out,group):
-    catalog=studio.read(CAT);out.mkdir(parents=True,exist_ok=True)
+    catalog=studio.read(CAT);pins=studio.read(PINS)["assets"];out.mkdir(parents=True,exist_ok=True)
     failures={};success=[]
     for order in catalog[group]:
         ident=order["id"];dest=out/ident
         try:
             if dest.exists():
                 old=studio.read(dest/"receipt.json")
-                if old["order"]!=order or old["files"]!=inventory(dest):raise ValueError("Existing source changed; retain for inspection")
+                if old["order"]!=order or old["files"]!=inventory(dest) or old["files"]!=pins[ident]:raise ValueError("Existing source changed; retain for inspection")
                 success.append(ident);continue
             if shutil.disk_usage(out).free<2*1024**3:raise ValueError("Insufficient storage")
             with tempfile.TemporaryDirectory(dir=out,prefix=".download-") as t:
                 stage=Path(t)/"asset";stage.mkdir();summary=acquire(order,stage)
+                if inventory(stage)!=pins[ident]:raise ValueError("Acquired source differs from reviewed exact bytes")
                 produce.write_json(stage/"receipt.json",{"order":order,"license":"CC0-1.0","files":inventory(stage),"summary":summary,"visual_approved":False,"anatomy_approved":False,"historical_approved":False,"publication_approved":False})
                 stage.rename(dest);success.append(ident)
         except Exception as e:failures[ident]=str(e);print(ident,str(e),flush=True)

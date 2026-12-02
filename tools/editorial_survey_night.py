@@ -212,7 +212,11 @@ def main(a):
                 failures[row["shot"]]=str(exc)
                 print("Independent shot failed",row["shot"],str(exc),flush=True)
         report=publish()
-        manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
+        audio_error=None
+        try:manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
+        except Exception as exc:
+            audio_error=str(exc)
+            print("Ambience failed; retaining verified base stereo mix",audio_error,flush=True)
         report=publish()
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
         # Reuse segment cache but keep each completed assembled review immutable.
@@ -225,7 +229,7 @@ def main(a):
                 raise ValueError("Changed assembled review")
         produce.write_json(out/"job-status.json",{"state":"complete-partial-editorial-candidate",
                            "candidate_frames":report["candidate_frames"],"missing_frames":report["missing_frames"],
-                           "failed_shots":failures,"publication_approved":False})
+                           "failed_shots":failures,"audio_error":audio_error,"publication_approved":False})
     except BaseException as exc:
         if (out/"campaign-plan.json").exists():
             produce.write_json(out/"job-status.json",{"state":"failed","error":str(exc),"publication_approved":False})
