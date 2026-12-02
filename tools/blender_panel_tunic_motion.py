@@ -1,0 +1,199 @@
+"""Native gravity audition of the existing rectangular-panel tunic on relaxed motion.
+
+Independent candidate, never overwrites sealed actor/wrap or VAT. Source tunic
+topology/UVs are retained (coincident seam vertices welded); cloth is free
+except a narrow shoulder support. No historical or cinematic approval.
+"""
+import bpy,bmesh,sys,json,hashlib,math
+from pathlib import Path
+import numpy as np
+from mathutils import Vector,Matrix,Quaternion
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+source,out=map(Path,sys.argv[sys.argv.index("--")+1:])
+out.mkdir(parents=True,exist_ok=False)
+PIN="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+if sha(source)!=PIN:raise ValueError("Changed source")
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(source.resolve()))
+scene=bpy.context.scene;scene.render.fps=30;scene.render.fps_base=1
+rigs=[o for o in scene.objects if o.type=="ARMATURE"]
+if len(rigs)!=1 or len(rigs[0].data.bones)!=163:raise ValueError("Changed rig")
+rig=rigs[0];body=bpy.data.objects["MakeHumanBody"];old=bpy.data.objects["IndependentTwoPanelTunic"]
+bones=rig.pose.bones
+action=rig.animation_data.action
+start,end=map(round,action.frame_range)
+if end-start!=144:raise ValueError("Wrong source motion")
+settle=120;first=settle+1;last=first+end-start
+def point(name):return rig.matrix_world@bones[name].head
+def surface(obj):
+    ev=obj.evaluated_get(bpy.context.evaluated_depsgraph_get());m=ev.data;m.calc_loop_triangles()
+    return [ev.matrix_world@v.co for v in m.vertices],[tuple(t.vertices) for t in m.loop_triangles]
+def tree(obj):
+    v,t=surface(obj);return v,t,BVHTree.FromPolygons(v,t,all_triangles=True)
+def angles():
+    return {s:math.degrees((point("lowerarm01."+s)-point("upperarm01."+s)).angle(Vector((0,0,-1)))) for s in ("L","R")}
+poses=[];pose_rows=[]
+# Bake the actual entire source sequence, not a nine-pose extrapolation.
+# All non-arm local joint transforms remain exactly those sampled from source.
+for frame in range(start,end+1):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    before=angles();feet={s:point("foot."+s).copy() for s in ("L","R")}
+    for s in ("L","R"):
+        upper=bones["upperarm01."+s]
+        axis=(point("lowerarm01."+s)-point("upperarm01."+s)).normalized()
+        full=axis.rotation_difference(Vector((0,0,-1)))
+        delta=Quaternion(full.axis,min(full.angle,math.radians(12)))
+        world=rig.matrix_world@upper.matrix;pivot=world.translation
+        upper.matrix=rig.matrix_world.inverted()@Matrix.Translation(pivot)@delta.to_matrix().to_4x4()@Matrix.Translation(-pivot)@world
+        bpy.context.view_layer.update()
+    after=angles()
+    drift=max((point("foot."+s)-feet[s]).length for s in feet)
+    if drift>.001 or any(after[s]>before[s]-.5 for s in before):raise ValueError("Relaxed posture gate")
+    poses.append({p.name:p.matrix_basis.copy() for p in bones})
+    pose_rows.append({"source_frame":frame,"before_deg":before,"after_deg":after,"foot_drift_m":drift})
+rig.animation_data_clear()
+for p in bones:p.rotation_mode="QUATERNION"
+for frame,pose in [(1,poses[0])]+[(first+i,p) for i,p in enumerate(poses)]:
+    for p in bones:
+        p.matrix_basis=pose[p.name]
+        for channel in ("location","rotation_quaternion","scale"):p.keyframe_insert(data_path=channel,frame=frame,group=p.name)
+rig.animation_data.action.name="Relaxed shoulder tunic audition"
+scene.frame_start=1;scene.frame_end=last
+scene.frame_set(1);bpy.context.view_layer.update()
+# Reuse the authored rectangular-panel garment as an initial cut, not the
+# rigid skin-deformed output. Weld coincident export seams, retain UV loops.
+ev=old.evaluated_get(bpy.context.evaluated_depsgraph_get())
+mesh=bpy.data.meshes.new_from_object(ev,preserve_all_data_layers=True,depsgraph=bpy.context.evaluated_depsgraph_get())
+mesh.transform(ev.matrix_world)
+bm=bmesh.new();bm.from_mesh(mesh)
+bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.000005)
+bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+bm.to_mesh(mesh);bm.free();mesh.update()
+cloth=bpy.data.objects.new("GravityDrapedPanelTunic",mesh);scene.collection.objects.link(cloth)
+old.hide_render=True;old.hide_set(True)
+# No collision against the retired rigid garment.
+bv,bt,bodytree=tree(body)
+original=[v.co.copy() for v in mesh.vertices]
+adj=[set() for _ in original]
+for e in mesh.edges:
+    a,b=e.vertices;adj[a].add(b);adj[b].add(a)
+def audit():
+    v,t,ct=tree(cloth);_,_,b=tree(body)
+    selfhits={(min(i,j),max(i,j)) for i,j in ct.overlap(ct) if i!=j and not set(t[i]).intersection(t[j])}
+    near=np.array([b.find_nearest(p)[3] for p in v])
+    return {"body_intersections":len(b.overlap(ct)),"self_intersections":len(selfhits),
+            "median_body_distance_m":float(np.median(near)),"near_body_fraction":float(np.mean(near<=.012)),
+            "minimum_unsigned_clearance_m":float(near.min())},v,t
+def write(report):(out/"tunic-simulation.json").write_text(json.dumps(report,indent=2)+"\n")
+report={"source_sha256":PIN,"fps":30,"source_frames":[start,end],"motion_start":first,"motion_end":last,
+        "posture_samples":pose_rows,"fit_samples":[],"samples":[],"technical_pass":False,
+        "visual_approved":False,"historical_approved":False,"publication_approved":False}
+write(report)
+# Fit only the newly independent cloth to the more relaxed posed body.
+# Smooth local corrections and cap displacement; do not inflate entire shell.
+for iteration in range(24):
+    row,points,tri=audit();report["fit_samples"].append(row);write(report)
+    if not row["body_intersections"] and not row["self_intersections"] and row["minimum_unsigned_clearance_m"]>=.006:break
+    moves=[]
+    for i,p in enumerate(points):
+        q,n,_,d=bodytree.find_nearest(p)
+        signed=(p-q).dot(n)
+        correction=max(0.,.010-signed) if d<.060 else 0.
+        moves.append(n*min(.006,correction))
+    for i,v in enumerate(mesh.vertices):
+        correction=moves[i]*.75+sum((moves[j] for j in adj[i]),Vector())*(.25/max(1,len(adj[i])))
+        delta=v.co+correction-original[i]
+        v.co=original[i]+(delta.normalized()*.045 if delta.length>.045 else delta)
+    mesh.update();cloth.update_tag();bpy.context.view_layer.update()
+else:raise ValueError("Initial relaxed tunic fit failed; retain diagnostics")
+row,rest,tri=audit()
+# Narrow shoulder support only. Transfer source skin weights via nearest
+# body vertices and inverse-bind so the first fit does not jump.
+pins=cloth.vertex_groups.new(name="Shoulder seam support")
+top=max(v.z for v in rest)
+indices=[i for i,v in enumerate(rest) if top-.075<=v.z and .065<=abs(v.x)<=.20]
+if not 3<=len(indices)<len(rest)//8:raise ValueError("Unexpected shoulder support inventory")
+kd=KDTree(len(bv))
+for i,p in enumerate(bv):kd.insert(p,i)
+kd.balance()
+for i in indices:
+    _,index,_=kd.find(rest[i]);weights={}
+    for g in body.data.vertices[index].groups:
+        name=body.vertex_groups[g.group].name
+        if name in bones:weights[name]=g.weight
+    total=sum(weights.values())
+    if total<=0:raise ValueError("Unbound shoulder")
+    blend=Matrix(((0.,0.,0.,0.),)*4)
+    for name,w in weights.items():
+        w/=total
+        group=cloth.vertex_groups.get(name) or cloth.vertex_groups.new(name=name)
+        group.add([i],w,"REPLACE")
+        bone=bones[name];blend+=(bone.matrix@bone.bone.matrix_local.inverted())*w
+    transform=rig.matrix_world@blend@rig.matrix_world.inverted()
+    if abs(transform.determinant())<1e-6:raise ValueError("Singular shoulder bind")
+    mesh.vertices[i].co=transform.inverted()@mesh.vertices[i].co
+pins.add(indices,1.,"REPLACE")
+mesh.update()
+arm=cloth.modifiers.new("Animated shoulder support","ARMATURE");arm.object=rig;arm.vertex_group=pins.name
+bpy.context.view_layer.update()
+_,bound,_=audit()
+bind_error=max((p-q).length for p,q in zip(bound,rest))
+if bind_error>1e-5:raise ValueError("Shoulder binding shifted fit")
+body.modifiers.new("Native body collision","COLLISION")
+body.collision.thickness_outer=.005;body.collision.thickness_inner=.002;body.collision.cloth_friction=5
+mod=cloth.modifiers.new("Free gravity cloth","CLOTH");s=mod.settings
+s.quality=32;s.mass=.18;s.tension_stiffness=15;s.compression_stiffness=15;s.shear_stiffness=8;s.bending_stiffness=.12
+s.vertex_group_mass=pins.name
+c=mod.collision_settings;c.use_collision=True;c.distance_min=.003;c.collision_quality=12;c.use_self_collision=True;c.self_distance_min=.003
+scene.gravity=(0,0,-9.81);mod.point_cache.frame_start=1;mod.point_cache.frame_end=last
+report.update({"vertices":len(rest),"triangles":len(tri),"support_vertices":len(indices),"binding_error_m":bind_error})
+cache=[];joints=[];previous=None
+for frame in range(1,last+1):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    row,verts,faces=audit()
+    if faces!=tri:raise ValueError("Changed physical panel topology")
+    pos=np.asarray([tuple(v) for v in verts],dtype=np.float32)
+    if not np.isfinite(pos).all():raise ValueError("Nonfinite cloth")
+    speeds=np.linalg.norm((pos-previous)*30,axis=1) if previous is not None else np.zeros(len(pos))
+    row.update({"frame":frame,"rms_velocity_m_s":float(np.sqrt(np.mean(speeds**2))),"maximum_velocity_m_s":float(speeds.max())})
+    report["samples"].append(row);previous=pos
+    if frame>=first:
+        cache.append(pos);joints.append([tuple(point(p.name)) for p in bones])
+    if frame%10==0 or frame==last:write(report)
+settled=report["samples"][first-13:first-1]
+motion=report["samples"][first-1:]
+report["settling_pass"]=len(settled)==12 and all(r["rms_velocity_m_s"]<=.03 and r["maximum_velocity_m_s"]<=.12 for r in settled)
+report["technical_pass"]=report["settling_pass"] and len(motion)==145 and all(not r["body_intersections"] and not r["self_intersections"] for r in motion)
+write(report)
+# Keep rejected motion diagnostic evidence separate; never export a playable
+# candidate when any frame intersects or the pre-roll has not settled.
+if report["technical_pass"]:
+    np.savez_compressed(out/"panel-deformation.npz",positions=np.stack(cache),triangles=np.asarray(tri,dtype=np.uint32),joints=np.asarray(joints),bone_names=np.asarray([p.name for p in bones]),fps=np.asarray([30]))
+    report["cache_sha256"]=sha(out/"panel-deformation.npz");write(report)
+# Render moving diagnostic samples from evaluated native geometry. No second
+# skinning. Sample every third source frame at 10 fps for bounded hosted cost.
+for m in list(cloth.modifiers):cloth.modifiers.remove(m)
+scene.world=bpy.data.worlds.new("Soft daylight review");scene.world.use_nodes=True
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.45
+target=Vector((0,0,1.0))
+for offset,power in (((-2,-3,2.0),180),((2,1,2.0),70)):
+    bpy.ops.object.light_add(type="AREA",location=target+Vector(offset));light=bpy.context.object;light.data.energy=power;light.data.size=2.5
+    light.rotation_euler=(target-light.location).to_track_quat("-Z","Y").to_euler()
+bpy.ops.object.camera_add(location=(.5,-3.8,1.25));camera=bpy.context.object
+camera.rotation_euler=(target-camera.location).to_track_quat("-Z","Y").to_euler();camera.data.type="ORTHO";camera.data.ortho_scale=2.25;scene.camera=camera
+scene.render.engine="CYCLES";scene.cycles.samples=8;scene.cycles.use_denoising=True
+scene.render.resolution_x=480;scene.render.resolution_y=480;scene.render.resolution_percentage=100
+frames=out/"frames";frames.mkdir()
+for index in range(0,len(cache),3):
+    scene.frame_set(first+index)
+    for v,p in zip(mesh.vertices,cache[index]):v.co=Vector(p)
+    mesh.update();bpy.context.view_layer.update()
+    actual,_=surface(cloth)
+    if max((p-Vector(q)).length for p,q in zip(actual,cache[index]))>1e-6:raise ValueError("Replay residual")
+    scene.render.filepath=str(frames/f"frame-{index//3:04d}.png");bpy.ops.render.render(write_still=True)
+report["native_diagnostic_frames"]={p.name:sha(p) for p in sorted(frames.glob("*.png"))}
+write(report)
+print("NATIVE_PANEL_TUNIC",json.dumps({"technical_pass":report["technical_pass"],"frames":len(motion),"images":len(report["native_diagnostic_frames"])}))
