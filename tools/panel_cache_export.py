@@ -4,6 +4,7 @@ Only actual all-frame, collision-free and settled panel samples are eligible.
 import argparse,hashlib,json,math,struct
 from pathlib import Path
 import numpy as np
+from panel_render_charts import render_charts
 PIN="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def convert(root,out):
@@ -34,12 +35,14 @@ def convert(root,out):
     if not math.isfinite(first) or not math.isfinite(last) or abs(last-first-144/30)>1e-6:raise ValueError("Wrong exact exported actor clock")
     pos=p[:,:,[0,2,1]].copy();pos[:,:,2]*=-1
     joint=joints[:,:,[0,2,1]].copy();joint[:,:,2]*=-1
-    uv=uv.copy();uv[:,1]=1-uv[:,1]
+    physical,render_tri,uv,chart_report=render_charts(tri,nv)
+    uv[:,1]=1-uv[:,1]
+    render_nv=len(physical)
     out.mkdir(parents=True,exist_ok=False)
     dest=out/"cloth.bin"
     with dest.open("wb") as f:
-        f.write(struct.pack("<4sIIII",b"HBC1",nv,nt*3,n,30))
-        f.write(np.asarray(tri[:,[0,2,1]],dtype="<u4").tobytes());f.write(np.asarray(uv,dtype="<f4").tobytes())
+        f.write(struct.pack("<4sIIII",b"HBC1",render_nv,nt*3,n,30))
+        f.write(np.asarray(render_tri[:,[0,2,1]],dtype="<u4").tobytes());f.write(np.asarray(uv,dtype="<f4").tobytes())
         for v in pos:
             cross=np.cross(v[tri[:,1]]-v[tri[:,0]],v[tri[:,2]]-v[tri[:,0]])
             if np.any(np.linalg.norm(cross,axis=1)<1e-10):raise ValueError("Degenerate panel face")
@@ -47,10 +50,10 @@ def convert(root,out):
             for j in range(3):np.add.at(normal,tri[:,j],cross)
             norm=np.linalg.norm(normal,axis=1)
             if np.any(norm<1e-10):raise ValueError("Degenerate panel normal")
-            f.write(np.asarray(v,dtype="<f4").tobytes());f.write(np.asarray(normal/norm[:,None],dtype="<f4").tobytes())
+            f.write(np.asarray(v[physical],dtype="<f4").tobytes());f.write(np.asarray((normal/norm[:,None])[physical],dtype="<f4").tobytes())
     witness=out/"actor-samples.json"
     witness.write_text(json.dumps({"bone_names":names.tolist(),"joints_godot_m":joint.tolist(),"source_start_seconds":first,"source_end_seconds":last,"fps":30,"publication_approved":False},separators=(",",":"))+"\n")
-    meta={"schema":1,"technical_pass":True,"settling_pass":True,"publication_approved":False,"visual_approved":False,"frames":n,"fps":30,"binary_sha256":sha(dest),"actor_sha256":sha(actor),"actor_samples_sha256":sha(witness),"actor_start_seconds":first,"actor_end_seconds":last,"source_receipt_sha256":sha(receipt),"source_cache_sha256":sha(source),"gait_mode":r.get("gait_mode",False)}
+    meta={"schema":1,"technical_pass":True,"settling_pass":True,"publication_approved":False,"visual_approved":False,"frames":n,"fps":30,"binary_sha256":sha(dest),"actor_sha256":sha(actor),"actor_samples_sha256":sha(witness),"actor_start_seconds":first,"actor_end_seconds":last,"source_receipt_sha256":sha(receipt),"source_cache_sha256":sha(source),"gait_mode":r.get("gait_mode",False),"render_chart_report":chart_report}
     (out/"cloth.json").write_text(json.dumps(meta,indent=2)+"\n")
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("source");a.add_argument("output");args=a.parse_args();convert(args.source,args.output)
