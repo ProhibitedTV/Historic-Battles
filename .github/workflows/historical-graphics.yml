@@ -47,7 +47,10 @@ jobs:
       - name: Verify pinned expanded package against current clock
         if: steps.prior.outcome == 'success'
         run: |
-          PYTHONPATH=tools python -c 'import sys; from pathlib import Path; import studio,editorial_clock,hosted_graphics_intake as h; print(h.verify(Path(sys.argv[1]),editorial_clock.compile_plan(studio.episode_folder("009-teutoburg-forest")),"ffprobe"))' "$RUNNER_TEMP/prior-graphics"
+          if ! PYTHONPATH=tools python -c 'import sys; from pathlib import Path; import studio,editorial_clock,hosted_graphics_intake as h; print(h.verify(Path(sys.argv[1]),editorial_clock.compile_plan(studio.episode_folder("009-teutoburg-forest")),"ffprobe"))' "$RUNNER_TEMP/prior-graphics"; then
+            echo 'Pinned package is not compatible; retain it separately and render current orders.'
+            mv "$RUNNER_TEMP/prior-graphics" "$RUNNER_TEMP/rejected-prior-graphics"
+          fi
       - name: Extend source graphics while reusing verified unchanged scenes
         run: |
           set -euo pipefail
