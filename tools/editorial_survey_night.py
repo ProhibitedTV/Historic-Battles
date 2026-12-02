@@ -215,32 +215,12 @@ def publish_clip(clock,manifest,out,shot,entry):
 def publish_graphics(c,clock,folder,out,prior,manifest):
     graphics=out/"graphics"
     if not graphics.exists():
-        # Prefer the explicitly selected completed campaign, then the
-        # known earlier recovery namespace. Never mutate either.
+        # Reuse unchanged individual scenes, then render only missing graphics.
+        # This admits the pinned original three-scene package without claiming
+        # it contains the two new educational scenes.
         candidates=([Path(c["graphics_inbox"])] if c.get("graphics_inbox") else [])+([prior/"graphics"] if prior else [])+[out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"]
-        for source in candidates:
-            if not source.is_dir() or source.resolve()==graphics.resolve():continue
-            if c.get("graphics_inbox") and source==Path(c["graphics_inbox"]):
-                import hosted_graphics_intake
-                hosted_graphics_intake.verify(source,clock,c["ffprobe"])
-            try:
-                gm=studio.read(source/"media.json")
-                ea.schedule(clock,gm,source)
-                if set(gm["clips"])!=set(historical_graphics.PAGES):raise ValueError("Incomplete graphics source")
-                for ident,entry in gm["clips"].items():
-                    row=next(r for r in clock["shots"] if r["shot"]==ident)
-                    ea.check_clip(ea.resolve(source,entry["path"]),{"shot":ident,"frames":row["end_frame_exclusive"]-row["start_frame"]},30,c["ffprobe"],output=True)
-                with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
-                    staged=Path(td)/"graphics"
-                    survey.copy_tree_bytes(source,staged)
-                    if studio.read(staged/"media.json")!=gm:raise ValueError("Graphics manifest changed")
-                    ea.schedule(clock,gm,staged)
-                    staged.rename(graphics)
-                print("REUSED VERIFIED EDITORIAL GRAPHICS",str(source),flush=True)
-                break
-            except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
-                print("Graphics source not reusable:",str(exc),flush=True)
-        if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
+        historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT,
+                                     reuse_roots=[p for p in candidates if p.is_dir() and p.resolve()!=graphics.resolve()])
     gm=studio.read(graphics/"media.json")
     ea.schedule(clock,gm,graphics)
     if set(gm["clips"])!=set(historical_graphics.PAGES):raise ValueError("Incomplete graphics inventory")

@@ -4,6 +4,8 @@ No new historical identification or exact ancient dimensions claimed.
 import bpy,bmesh,math,hashlib,json,struct,sys
 from pathlib import Path
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import prop_export_evidence
 root,maps,out=map(Path,sys.argv[sys.argv.index("--")+1:])
 out.mkdir(parents=True,exist_ok=False)
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -132,5 +134,6 @@ before=set(scene.objects);bpy.ops.import_scene.gltf(filepath=str(dest));new=[o f
 if len(new)!=1:raise ValueError("Unexpected GLB inventory")
 new[0].data.calc_loop_triangles()
 if len(new[0].data.loop_triangles)!=count:raise ValueError("Lost triangles")
+export_evidence=prop_export_evidence.inspect(dest,maps,count)
 for tag,loc,tgt,span in cameras:render("exported-"+tag,loc,tgt,span)
-(out/"receipt.json").write_text(json.dumps({"source_sha256":sha(source),"source_blob":blob(source),"reference":meta["reference"],"source_triangles":3328,"candidate_triangles":count,"dimensions_m":list(dims),"glb_sha256":sha(dest),"maps":record,"views":views,"historical_approved":False,"visual_approved":False,"publication_approved":False},indent=2)+"\n")
+(out/"receipt.json").write_text(json.dumps({"source_sha256":sha(source),"source_blob":blob(source),"reference":meta["reference"],"source_triangles":3328,"candidate_triangles":count,"dimensions_m":list(dims),"export_evidence":export_evidence,"glb_sha256":sha(dest),"maps":record,"views":views,"historical_approved":False,"visual_approved":False,"publication_approved":False},indent=2)+"\n")

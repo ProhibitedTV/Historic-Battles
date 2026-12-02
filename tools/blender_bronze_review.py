@@ -4,6 +4,8 @@ Original materials, no museum photograph or measured ancient alloy.
 import bpy,sys,json,hashlib,struct,math
 from pathlib import Path
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import prop_export_evidence
 src,maps,out=map(Path,sys.argv[sys.argv.index("--")+1:])
 out.mkdir(parents=True,exist_ok=False)
 PIN="a301fe46f7c317079632cdc3cc4c6d03d4ce7b35caa3f9db5e059c7b5d9fa7f9"
@@ -100,6 +102,7 @@ if any("TEXCOORD_0" not in p["attributes"] or "TANGENT" not in p["attributes"] f
 for o in parts:bpy.data.objects.remove(o,do_unlink=True)
 reimport=load(dest)
 if len(reimport)!=4 or triangles(reimport)!=9440:raise ValueError("Changed exported topology")
+export_evidence=prop_export_evidence.inspect(dest,maps,9440)
 for tag,loc,tgt,span in (("overall",(.38,-.55,.48),(.07,0,.035),.44),("detail",(.03,-.38,.25),(.015,0,.045),.245)):
     render("exported-"+tag,loc,tgt,span)
-(out/"receipt.json").write_text(json.dumps({"source_sha256":PIN,"glb_sha256":sha(dest),"maps":record,"triangles":9440,"parts":4,"embedded_images":len(doc["images"]),"native_export_reimport":True,"views":views,"historical_approved":False,"visual_approved":False,"publication_approved":False},indent=2)+"\n")
+(out/"receipt.json").write_text(json.dumps({"source_sha256":PIN,"export_evidence":export_evidence,"glb_sha256":sha(dest),"maps":record,"triangles":9440,"parts":4,"embedded_images":len(doc["images"]),"native_export_reimport":True,"views":views,"historical_approved":False,"visual_approved":False,"publication_approved":False},indent=2)+"\n")

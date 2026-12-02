@@ -146,3 +146,7 @@ Merged research intake [PR #85](https://github.com/ProhibitedTV/Historic-Battles
 ## Concurrent production credit supplements
 
 The [credits/ directory](credits/) contains additional living ledger entries from independently merged production lanes. Review every supplement alongside this base ledger before final credit generation. Candidate research and unused art remain distinguished from actual final-cut contributors.
+
+### Exact-clock educational graphics, 2 December 2026
+
+Original formation-count diagram and defeat/human-cost chapter typography for the existing `army-count` and `conflict-introduction` screenplay slots. Text cross-checked against Velleius Paterculus 2.117.1, 2.119–120 and Cassius Dio 56.18–24, in the University of Chicago LacusCurtius editions; links and reuse contract in `docs/historical-graphics.md`. Original paraphrase and abstract marks; no copied source images, unit emblems, tactical placement, exact personnel count or invented personal testimony. Existing DejaVu font provenance remains. Candidate picture with original source attribution; no final-cut approval.
