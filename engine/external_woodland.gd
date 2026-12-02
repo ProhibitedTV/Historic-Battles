@@ -9,6 +9,7 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 	var forward:Vector2=(target-origin).normalized()
 	var side:=Vector2(-forward.y,forward.x)
 	var used:Array[Vector2]=[]
+	var radii:Array[float]=[]
 	var records:Array=[]
 	var total_triangles:=0
 	var max_gap:=0.0
@@ -45,12 +46,19 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 				return {}
 			var centre:=bounds.get_center()
 			var placed:=false
-			for attempt in range(180):
-				var at:=origin+forward*rng.randf_range(5.0,19.0)+side*rng.randf_range(-7.0,7.0)
+			for attempt in range(320):
+				# Native review 15610085392 showed rocks dominating the near
+				# foreground. Preserve authored scale, use midground flanks.
+				var along:=rng.randf_range(5.0,19.0)
+				var lateral:=rng.randf_range(-7.0,7.0)
+				if family==3:
+					along=rng.randf_range(13.0,27.0)
+					lateral=rng.randf_range(4.0,11.0)*(1.0 if rng.randf()<.5 else -1.0)
+				var at:=origin+forward*along+side*lateral
 				var occupied:=false
 				var radius:=Vector2(bounds.size.x,bounds.size.z).length()*0.5
-				for p in used:
-					if p.distance_to(at)<radius+1.5:occupied=true
+				for i in range(used.size()):
+					if used[i].distance_to(at)<maxf(radius+1.5,radius+radii[i]+.35):occupied=true
 				for p in roots:
 					if p.distance_to(at)<radius+0.75:occupied=true
 				if occupied:continue
@@ -83,9 +91,10 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 				var shift:=basis*Vector3(centre.x,0,centre.z)
 				instance.transform=Transform3D(basis,Vector3(at.x,high,at.y)-shift)
 				used.append(at)
+				radii.append(radius)
 				max_gap=maxf(max_gap,high-low)
 				total_triangles+=triangles
-				records.append({"asset":NAMES[family],"mesh":str(item.name),"triangles":triangles,"size_m":[bounds.size.x,bounds.size.y,bounds.size.z],"support_vertices":support.size(),"max_support_gap_m":high-low,"albedo_normal_surfaces":material_count})
+				records.append({"asset":NAMES[family],"mesh":str(item.name),"triangles":triangles,"size_m":[bounds.size.x,bounds.size.y,bounds.size.z],"support_vertices":support.size(),"max_support_gap_m":high-low,"albedo_normal_surfaces":material_count,"along_m":along,"lateral_m":lateral,"radius_m":radius,"centre_xz":[at.x,at.y]})
 				placed=true
 				break
 			if not placed:
@@ -93,4 +102,4 @@ func populate(surface,scenes:Array[PackedScene],origin:Vector2,target:Vector2,ro
 				return {}
 		source.free()
 	if total_triangles>300000 or records.size()!=13:return {}
-	return {"records":records,"triangles":total_triangles,"max_support_gap_m":max_gap,"count":records.size(),"visual_approved":false,"historical_approved":false}
+	return {"placement_policy":"midground-rock-flanks-v2","records":records,"triangles":total_triangles,"max_support_gap_m":max_gap,"count":records.size(),"visual_approved":false,"historical_approved":false}

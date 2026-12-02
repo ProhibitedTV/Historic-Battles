@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "operator_direction": "Only construct historically defensible structures likely present at the event; omit unsupported structures rather than fill empty scenery.",
+  "approved_event_structures": [],
+  "held": [
+    {
+      "id": "generic-post-built-house",
+      "reason": "Generic 9 by 6 m model, not a site-specific excavated building or demonstrated AD 9 presence",
+      "sources": [
+        "regional-settlements"
+      ]
+    },
+    {
+      "id": "regional-settlement-buildings",
+      "reason": "Regional archaeology supports settlement context but individual structures and occupation at the event are uncertain; no specific building approved",
+      "sources": [
+        "regional-settlements"
+      ]
+    },
+    {
+      "id": "oberesch-linear-structures",
+      "reason": "2025 geoarchaeology challenges early imperial dating; competing interpretations do not justify definitive event depiction",
+      "sources": [
+        "geoarchaeology-2025"
+      ]
+    }
+  ],
+  "sources": {
+    "regional-settlements": {
+      "url": "https://www.academia.edu/144772372/Das_Kampfareal_von_Kalkriese_Fallstudie_einer_antiken_Konfliktlandschaft",
+      "locator": "Rost and Wilbers-Rost, Bericht RGK 99 (2018), pp. 470–472, settlement dating discussion",
+      "scope": "Regional settlement evidence; occupation of Dröge during the conflict is not established."
+    },
+    "geoarchaeology-2025": {
+      "url": "https://doi.org/10.1002/gea.22031",
+      "locator": "Geoarchaeology 40 (2025), e22031, abstract and discussion",
+      "scope": "Absolute dating challenges both proposed early imperial interpretations of linear structures."
+    },
+    "near-contemporary-paterculus": {
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "locator": "Roman History 2.117–120, written c. AD 30",
+      "scope": "Near-period narrative, not an architectural survey; does not identify the Dröge buildings."
+    },
+    "droge-excavation-plan": {
+      "url": "https://doi.org/10.11588/data/CSYOYU",
+      "locator": "Published excavation plan dataset, cited by Rost and Wilbers-Rost, Bericht RGK 99 (2018), Fig. 24",
+      "scope": "User supplied original supplementary PDF archive on 2026-12-02; all four figures inspected. Figure 24 contains K105/126 overall excavation plan, not a complete construction drawing. See archaeological dataset receipt."
+    }
+  },
+  "rules": [
+    "Require specific published evidence for site, chronology and likelihood of presence at event.",
+    "Separate excavated observations from reconstructed missing details and competing interpretations.",
+    "Require asset-specific geometry review and explicit historical approval before placement.",
+    "Regional analogy alone does not qualify.",
+    "Modern terrain is not a verified AD 9 surface.",
+    "Never alter frozen film, narration, score or editorial clock to enforce this policy."
+  ],
+  "publication_approved": false
+}

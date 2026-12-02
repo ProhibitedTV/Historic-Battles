@@ -5,3 +5,6 @@ First native trial artifact 15625145201 failed all six patterns. The 75 mm ease 
 
 
 December 2 measured recovery: downloaded actual failure artifact 15628016470 (run 46916997176). Across six prior trials, evaluated body intersections ranged 376–589, self-intersections 11–21, neckline offsets about -12.30 to -5.66 mm, and local corrections saturated the existing 45 mm cap. Contacts predominantly involve the shoulder-neck region even when lateral contacts decrease. The new candidate pass records evaluated source shoulder bands across all nine poses, independently varies shoulder seam rise and neckline width/depth, and retains native per-trial metrics. Previous default pattern geometry and acceptance gates remain unchanged. This is an unvalidated geometric hypothesis; do not promote without actual native fit and visual inspection. No new external assets or local execution.
+
+
+The imported source now sets 30 fps before glTF import, correcting the reviewed 24 fps factory-scene timing error. The prior failed artifact remains rejected; a new exact-head native fit is required before merge or art promotion. Current main has been reconciled without changing the panel collision, neckline, displacement or width gates. No Anubis execution.

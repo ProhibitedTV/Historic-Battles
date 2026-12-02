@@ -1,0 +1,3 @@
+# Independent credit supplements
+
+The parent [CREDITS.md](../CREDITS.md) remains the controlling production credit ledger. Each concurrent research/art/engineering lane adds its own Markdown supplement here, rather than appending to the same shared file. All supplements in this directory form part of the ledger; reconcile exact source identifiers, rights, candidate/final usage, contributors and timecodes against the final delivery manifest. Candidate source references are not proof of final inclusion or institutional endorsement. Preserve every supplement during merge and do not copy research-only sources into final screen credits without checking actual use.

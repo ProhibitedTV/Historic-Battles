@@ -8,3 +8,6 @@ Outputs deterministic identity roster and SHA-bound summary; no GPU, models or A
 
 ## Full-film population goal
 Plan for approximately **40,000 distinct human identities** across the film, using the existing nominal roster of 38,720 as its initial planning baseline. The remaining 1,280 identity capacity is a production reserve, not a historical estimate of civilians or another population. Civilian and logistical representation needs separate evidence and approved art. Count distinct validated identities, not repeated appearances, asset components or horses. This is an overall art and film-population target, not a claim that every person is visible in a single shot. No placement, movements or combat behavior are specified by this goal. The actual approved population remains unverified; the landscape pilot is unchanged.
+
+## Named historical identities
+Use the [Roman legion roster](roman-legion-roster.md) and [machine-readable evidence inventory](roman-legion-roster.json) before authoring any named Roman character or unit-specific insignia. Keep unknown affiliations null. Anonymous production IDs are illustrative and do not become historical names.

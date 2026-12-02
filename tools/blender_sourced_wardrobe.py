@@ -15,6 +15,9 @@ receipt=json.loads((source.parent/"native-import.json").read_text())
 PIN="1ea200852ba9ca9bea09dee29a1245fda8f82756c2703eed5f4c238761f25507"
 if digest(source)!=PIN or receipt["rest_candidate"]["output_sha256"]!=PIN:raise ValueError("Changed validated resting derivative")
 bpy.ops.wm.read_factory_settings(use_empty=True)
+# glTF timestamps become Blender frames at import time. Preserve the sealed
+# 30 fps source before any nine-pose clearance survey or export.
+bpy.context.scene.render.fps=30;bpy.context.scene.render.fps_base=1
 bpy.ops.import_scene.gltf(filepath=str(source))
 body=bpy.data.objects["base_male_body"];detail=bpy.data.objects["base_male_body.high-poly"]
 rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
