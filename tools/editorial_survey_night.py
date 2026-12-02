@@ -1,0 +1,217 @@
+"""Sequential, resumable editorial picture lane; never touches the frozen campaign.
+Render exact storyboard survey shots, source graphics and sealed draft English narration.
+No automatic downloads, model generation, historical approval or local launch by CI.
+"""
+import argparse, json, os, re, shutil, subprocess, tempfile, wave
+from pathlib import Path
+import editorial_clock, editorial_assembly as ea, historical_graphics, film_pipeline as fp
+import gpu_ownership, production_dispatch as dispatch, production_quality as quality
+import narrated_preview as preview, survey_cinematic as survey, render_finish, studio, produce
+
+EPISODE="009-teutoburg-forest"
+FROZEN="038e42bf15f10cf9f0514a168108fb8dbaff5a54"
+VIEWS={"opening-relief":0,"survey-return":4}
+GIB=1024**3
+
+def orders(clock):
+    result=[]
+    for row in clock["shots"]:
+        ident=row["shot"]
+        if ident not in VIEWS:continue
+        if row["kind"]!="survey-overview" or row["required_assets"]!=["survey-terrain"] or row["camera"]["lighting"]!="overcast-day":
+            raise ValueError("Survey storyboard contract changed: "+ident)
+        result.append({"shot":ident,"frames":row["end_frame_exclusive"]-row["start_frame"],
+                       "view":VIEWS[ident],"evidence_label":row["evidence_label"],"sources":row["sources"]})
+    if len(result)!=len(VIEWS):raise ValueError("Incomplete survey shot orders")
+    return result
+
+def scratch_required(frames):
+    return 3*GIB+max(2*GIB,(frames+render_finish.WARMUP)*1920*1080*4)
+
+def sealed_narration(audio,clock):
+    _,files,_=preview.sealed_audio(audio)
+    if studio.read(audio/"editorial/film-clock.json")!=clock:raise ValueError("Audio belongs to another editorial clock")
+    path=audio/"editorial/narration.wav"
+    if files["editorial/narration.wav"]!=studio.digest(path):raise ValueError("Changed narration")
+    with wave.open(str(path),"rb") as f:
+        if (f.getnchannels(),f.getsampwidth(),f.getframerate(),f.getnframes())!=(1,2,48000,clock["samples"]):
+            raise ValueError("Incorrect narration sample clock")
+    return path,files["editorial/narration.wav"]
+
+def source_pins(inputs,forest):
+    raw=inputs/"survey/raw";soil=inputs/"sourced/forest-ground"
+    tile=raw/"dgm1_32_438_5804_1_ni_2017.tif"
+    if studio.digest(tile)!=survey.PIN:raise ValueError("Survey source changed")
+    pins={"terrain":survey.PIN,"acquisition":studio.digest(raw/"acquisition.json"),
+          "soil":studio.digest(soil/"material.json"),"forest":studio.digest(forest/"forest.json")}
+    record=studio.read(soil/"material.json");quality.require_scan(record,"Ground053")
+    for name,digest in record["files"].items():
+        if studio.digest(ea.resolve(soil,name))!=digest:raise ValueError("Changed soil map")
+    record=studio.read(forest/"forest.json");quality.require_scan(record["spec"]["bark"],"Bark001")
+    for row in record["trees"]:
+        if studio.digest(ea.resolve(forest,row["file"]))!=row["sha256"]:raise ValueError("Changed tree mesh")
+    return pins
+
+def separate(paths):
+    for i,p in enumerate(paths):
+        for q in paths[i+1:]:
+            if p==q or p in q.parents or q in p.parents:raise ValueError("Source/output or scratch overlap")
+
+def recover(path,recovery):
+    if not path.exists():return
+    recovery.mkdir(parents=True,exist_ok=True)
+    n=1
+    while (recovery/f"{path.name}-{n:04d}").exists():n+=1
+    path.rename(recovery/f"{path.name}-{n:04d}")
+
+def copy_verified(src,dest):
+    shutil.copyfile(src,dest)
+    if studio.digest(src)!=studio.digest(dest):raise ValueError("Transfer mismatch: "+str(src))
+
+def verify_survey(dest,row,key,c):
+    clip=dest/"survey-study.mp4"; receipt=studio.read(dest/"receipt.json")
+    if receipt.get("cache_key")!=key or receipt.get("shot")!=row["shot"] or receipt.get("video_sha256")!=studio.digest(clip):
+        raise ValueError("Wrong survey cache receipt")
+    native=studio.read(dest/"acceptance.json")
+    if studio.digest(dest/"acceptance.json")!=receipt["native_receipt_sha256"]:
+        raise ValueError("Changed native receipt")
+    fp.video_only(c,clip,row["frames"],1920,1080)
+    quality.validate(native,clip,row["frames"],1920,1080,weather_review=True)
+    if native.get("view_preset")!=row["view"] or native.get("character_candidate") is not None or not native.get("preview_pacing"):
+        raise ValueError("Incorrect survey camera")
+    if (native.get("historical_weather") or {}).get("id")!="overcast":raise ValueError("Wrong candidate lighting")
+    return receipt
+
+def gpu_gate(c):
+    gpu_ownership.assert_owned()
+    rows=subprocess.check_output(["nvidia-smi","--query-gpu=name,memory.free","--format=csv,noheader"],text=True,timeout=30).strip().splitlines()
+    if len(rows)!=1 or "RTX 3060" not in rows[0]:raise ValueError("Expected one dedicated RTX 3060")
+    processes=subprocess.check_output(["nvidia-smi","--query-compute-apps=pid,process_name","--format=csv,noheader"],text=True,timeout=30).strip()
+    if processes and processes.lower()!="no running processes found":raise ValueError("GPU already in use")
+    preview.gpu_gate(c)
+
+def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha):
+    key=produce.fingerprint({"revision":revision,"sources":pins,"order":row,"config":config_sha,
+                            "clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
+    cache=out/"survey";cache.mkdir(exist_ok=True);dest=cache/key
+    if dest.exists():
+        try:return dest,verify_survey(dest,row,key,c)
+        except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError):
+            recover(dest,out/"recovery")
+    local=scratch/key
+    if local.exists():recover(local,scratch/"recovery")
+    dispatch.require_start();gpu_gate(c)
+    if shutil.disk_usage(scratch).free<scratch_required(row["frames"]):raise ValueError("Insufficient full-shot scratch")
+    if shutil.disk_usage(out).free<15*GIB:raise ValueError("Insufficient archive headroom")
+    # Preserve original measured source, mandatory finishing and native PNG capture.
+    # Camera duration is the editorial shot itself, never looped or padded.
+    survey.main(inputs/"survey/raw",local,c["godot"],inputs/"sourced/forest-ground",forest,
+                row["frames"],1920,1080,row["view"],True,paced=True,historical_weather="overcast")
+    clip=local/"survey-study.mp4"
+    fp.video_only(c,clip,row["frames"],1920,1080)
+    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],1920,1080,weather_review=True)
+    with tempfile.TemporaryDirectory(prefix=".publish-",dir=cache) as td:
+        stage=Path(td)/"entry";stage.mkdir()
+        for path in sorted(local.iterdir()):
+            if path.is_file():copy_verified(path,stage/path.name)
+        receipt={"shot":row["shot"],"cache_key":key,"source_revision":revision,
+                 "video_sha256":studio.digest(clip),"frames":row["frames"],"fps":30,
+                 "editorial_sha256":ea.plan_key(clock),"native_receipt_sha256":studio.digest(local/"acceptance.json"),
+                 "source_pins":pins,"sources":row["sources"],"evidence_label":row["evidence_label"],
+                 "resolution":[1920,1080],"historical_approved":False,"visual_approved":False,
+                 "publication_approved":False}
+        produce.write_json(stage/"receipt.json",receipt)
+        verify_survey(stage,row,key,c)
+        stage.rename(dest)
+    verified=verify_survey(dest,row,key,c)
+    shutil.rmtree(local)
+    return dest,verified
+
+def bind(out,dest,receipt,clipname):
+    video=dest/clipname;rec=dest/"receipt.json"
+    return {"shot":receipt["shot"],"status":"unapproved-candidate",
+            "path":str(video.relative_to(out)),"sha256":receipt["video_sha256"],
+            "source_revision":receipt["source_revision"],"receipt_path":str(rec.relative_to(out)),
+            "receipt_sha256":studio.digest(rec)}
+
+def main(a):
+    folder=studio.episode_folder(EPISODE);clock=editorial_clock.compile_plan(folder);rows=orders(clock)
+    revision=fp.tracked_revision();dispatch.check_revision(revision,a.revision)
+    if revision==FROZEN:raise ValueError("Do not run in frozen checkout")
+    paths=[a.inputs,a.forest,a.audio,a.out,a.scratch]
+    inputs,forest,audio,out,scratch=[p.resolve() for p in paths];separate([inputs,forest,audio,out,scratch])
+    c=studio.read(a.config);config_sha=studio.digest(a.config)
+    if c.get("episode")!=EPISODE or type(c.get("min_vram")) is not int or c["min_vram"]<6144:
+        raise ValueError("Verified Teutoburg config required")
+    pins=source_pins(inputs,forest);voice,voice_sha=sealed_narration(audio,clock)
+    plan={"revision":revision,"editorial_sha256":ea.plan_key(clock),"config_sha256":config_sha,
+          "sources":pins,"voice_sha256":voice_sha,"orders":rows,"publication_approved":False}
+    print(json.dumps({**plan,"scratch_bytes":{r["shot"]:scratch_required(r["frames"]) for r in rows}},indent=2),flush=True)
+    if not a.launch:return
+    dispatch.require_start()
+    if not a.idle_confirmed:raise ValueError("Confirm all GPU jobs are idle")
+    if not os.path.ismount("/mnt/z") or not out.is_relative_to(Path("/mnt/z")) or not out.parent.is_dir():
+        raise ValueError("Mounted NAS archive required")
+    if not scratch.is_dir() or scratch.is_relative_to(Path("/mnt/z")):raise ValueError("Existing separate local scratch required")
+    if shutil.disk_usage(out.parent).free<15*GIB:raise ValueError("Insufficient NAS headroom")
+    token=gpu_ownership.acquire()
+    try:
+        gpu_gate(c);dispatch.runtime(c,scratch)
+        if hasattr(os,"nice"):os.nice(10)
+        for name in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","NUMEXPR_NUM_THREADS"):os.environ[name]="2"
+        out.mkdir(exist_ok=True)
+        planpath=out/"campaign-plan.json"
+        if planpath.exists():
+            if studio.read(planpath)!=plan:raise ValueError("Campaign changed; use new output namespace")
+        else:
+            if any(out.iterdir()):raise ValueError("Unsealed campaign output")
+            produce.write_json(planpath,plan)
+        manifest={"schema":1,"editorial_sha256":ea.plan_key(clock),"clips":{}}
+        graphics=out/"graphics"
+        if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
+        gm=studio.read(graphics/"media.json")
+        ea.schedule(clock,gm,graphics)
+        for ident,entry in gm["clips"].items():
+            if ident not in historical_graphics.PAGES:raise ValueError("Unexpected graphics")
+            manifest["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
+        # Retain a complete 26-slot manifest even if a subsequent native shot fails.
+        voice_copy=out/"narration.wav"
+        if not voice_copy.exists():
+            tmp=out/"narration.tmp";copy_verified(voice,tmp);tmp.replace(voice_copy)
+        if studio.digest(voice_copy)!=voice_sha:raise ValueError("Changed staged narration")
+        manifest["narration"]={"path":"narration.wav","sha256":voice_sha}
+        def publish():
+            report=ea.schedule(clock,manifest,out)
+            produce.write_json(out/"media.json",manifest)
+            produce.write_json(out/"editorial-report.json",report)
+            return report
+        publish()
+        for row in rows:
+            produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"publication_approved":False})
+            dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha)
+            manifest["clips"][row["shot"]]=bind(out,dest,receipt,"survey-study.mp4")
+            publish()
+        report=publish()
+        if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
+        # Reuse segment cache but keep each completed assembled review immutable.
+        review=out/("review-"+produce.fingerprint(manifest)[:16])
+        if not review.exists():
+            ea.assemble(report,manifest,out,review,c["ffmpeg"],c["ffprobe"],out/"segment-cache")
+        else:
+            existing=studio.read(review/"editorial-report.json")
+            if existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
+                raise ValueError("Changed assembled review")
+        produce.write_json(out/"job-status.json",{"state":"complete-partial-editorial-candidate",
+                           "candidate_frames":report["candidate_frames"],"missing_frames":report["missing_frames"],
+                           "publication_approved":False})
+    except BaseException as exc:
+        if (out/"campaign-plan.json").exists():
+            produce.write_json(out/"job-status.json",{"state":"failed","error":str(exc),"publication_approved":False})
+        raise
+    finally:gpu_ownership.release(token)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ("config","inputs","forest","audio","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--revision",required=True);p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
+    main(p.parse_args())
