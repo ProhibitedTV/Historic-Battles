@@ -1,11 +1,50 @@
 extends SceneTree
 ## Native image evidence for the exact sampled actor; no finished-scene approval.
 const Actor=preload("res://cloth_actor.gd")
+# Reuse the actual correspondence-reviewed texture maps, but only after the
+# native motion actor matches the exact fitted control's body topology and UVs.
+# This is a presentation candidate; no change to rig, cache or VAT.
+func apply_reviewed_skin(actor:Node3D, reference:String, diffuse:String, normal:String) -> bool:
+	if FileAccess.get_sha256(reference)!="0e10ab23b8f83d62c5c89e8f78e3ef9736233ad3e2733567d4de5f837c78c972" or FileAccess.get_sha256(diffuse)!="268ee6d1ea9665f8050d040c7b47971884428628021418ae52f68912859f5e60" or FileAccess.get_sha256(normal)!="2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d":
+		return false
+	var doc:=GLTFDocument.new()
+	var state:=GLTFState.new()
+	if doc.append_from_file(reference,state)!=OK:return false
+	var control:=doc.generate_scene(state)
+	if control==null:return false
+	var source_bodies:=actor.find_children("MakeHumanBody*","MeshInstance3D",true,false)
+	var control_bodies:=control.find_children("MakeHumanBody*","MeshInstance3D",true,false)
+	var valid:=source_bodies.size()==1 and control_bodies.size()==1
+	if valid:
+		var mesh:Mesh=source_bodies[0].mesh
+		var ref_mesh:Mesh=control_bodies[0].mesh
+		valid=mesh!=null and ref_mesh!=null and mesh.get_surface_count()==ref_mesh.get_surface_count() and mesh.get_surface_count()>0
+		if valid:
+			for i in range(mesh.get_surface_count()):
+				var a:=mesh.surface_get_arrays(i)
+				var b:=ref_mesh.surface_get_arrays(i)
+				if a[Mesh.ARRAY_INDEX]!=b[Mesh.ARRAY_INDEX] or a[Mesh.ARRAY_VERTEX]!=b[Mesh.ARRAY_VERTEX] or a[Mesh.ARRAY_TEX_UV]!=b[Mesh.ARRAY_TEX_UV]:
+					valid=false
+					break
+	control.free()
+	if not valid:return false
+	var albedo:=Image.load_from_file(diffuse)
+	var detail:=Image.load_from_file(normal)
+	if albedo==null or detail==null or albedo.is_empty() or detail.is_empty():return false
+	var skin:=StandardMaterial3D.new()
+	skin.albedo_texture=ImageTexture.create_from_image(albedo)
+	skin.roughness=.55
+	skin.normal_enabled=true
+	skin.normal_texture=ImageTexture.create_from_image(detail)
+	skin.normal_scale=.45
+	source_bodies[0].material_override=skin
+	return true
+
 func _initialize() -> void:
 	call_deferred("run")
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
-	if args.size()!=4 and args.size()!=5:
+	if args.size()!=4 and args.size()!=5 and args.size()!=8:
 		quit(1)
 		return
 	var document:=GLTFDocument.new()
@@ -27,6 +66,11 @@ func run() -> void:
 		quit(1)
 		return
 	wrap.free()
+	var skin_review:=args.size()==8
+	if skin_review and not apply_reviewed_skin(actor.actor,args[5],args[6],args[7]):
+		push_error("Reviewed skin source correspondence failed")
+		quit(1)
+		return
 	var environment:=WorldEnvironment.new()
 	environment.environment=Environment.new()
 	environment.environment.background_mode=Environment.BG_COLOR
@@ -46,6 +90,10 @@ func run() -> void:
 	fill.light_energy=2
 	fill.omni_range=6
 	world.add_child(fill)
+	if skin_review:
+		environment.environment.ambient_light_energy=.55
+		key.light_energy=.8
+		fill.light_energy=.45
 	var floor:=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(6,6)
@@ -64,7 +112,7 @@ func run() -> void:
 	camera.current=true
 	DirAccess.make_dir_recursive_absolute(args[3])
 	for i in range(8):await process_frame
-	var motion:=args.size()==5 and args[4]=="motion"
+	var motion:=args.size()>=5 and args[4]=="motion"
 	var indices:Array=range(actor.cache.frame_count) if motion else [0,actor.cache.frame_count/2,actor.cache.frame_count-1]
 	var frames:=[]
 	for index in indices:
@@ -78,7 +126,7 @@ func run() -> void:
 			quit(1)
 			return
 		frames.append({"cache_index":index,"path":path.get_file(),"sha256":FileAccess.get_sha256(path)})
-	var receipt:={"actor_sha256":FileAccess.get_sha256(args[1]),"wrap_sha256":FileAccess.get_sha256(args[2]),"cache_binary_sha256":FileAccess.get_sha256(args[0].path_join("cloth.bin")),"fps":actor.cache.fps,"continuous_motion":motion,"source_start_seconds":actor.actor_start_seconds,"frames":frames,"visual_approved":false,"historical_approved":false,"publication_approved":false}
+	var receipt:={"actor_sha256":FileAccess.get_sha256(args[1]),"wrap_sha256":FileAccess.get_sha256(args[2]),"cache_binary_sha256":FileAccess.get_sha256(args[0].path_join("cloth.bin")),"fps":actor.cache.fps,"continuous_motion":motion,"reviewed_skin_applied":skin_review,"source_start_seconds":actor.actor_start_seconds,"frames":frames,"visual_approved":false,"historical_approved":false,"publication_approved":false}
 	var file:=FileAccess.open(args[3].path_join("render.json"),FileAccess.WRITE)
 	file.store_string(JSON.stringify(receipt,"  ")+"\n")
 	file.close()
