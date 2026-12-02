@@ -27,3 +27,22 @@ class ArchaeologyNightTests(unittest.TestCase):
                 self.assertIsNone(re.search(r"(?<![\w.])[-+]?\.[0-9]",value),str(path)+": "+line)
         self.assertTrue((ROOT/"tools/archaeology_review.gd").is_file())
         self.assertFalse((ROOT/"engine/archaeology_review.gd").exists())
+
+    def test_stage_windows_byte_copy_without_metadata(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);source=root/"src";source.mkdir()
+            (source/"nested").mkdir();(source/"nested"/"map.png").write_bytes(b"sample bytes")
+            (source/"scene.tscn").write_bytes(b"scene")
+            dest=root/"missing-parent"/"dest"
+            with patch.object(a.shutil,"copystat",side_effect=PermissionError("DrvFS metadata denied")), patch.object(a.shutil,"copy2",side_effect=PermissionError("DrvFS metadata denied")):
+                a.stage_bytes(source,dest)
+            self.assertEqual(a.digest(dest/"nested"/"map.png"),a.digest(source/"nested"/"map.png"))
+            self.assertEqual((dest/"scene.tscn").read_bytes(),b"scene")
+            with self.assertRaises(FileExistsError):a.stage_bytes(source,dest)
+    def test_stage_rejects_symlink(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);source=root/"src";source.mkdir()
+            (root/"outside").write_bytes(b"outside")
+            (source/"link").symlink_to(root/"outside")
+            with self.assertRaises(ValueError):a.stage_bytes(source,root/"dest")

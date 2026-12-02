@@ -16,3 +16,7 @@ After the sealed excerpt, `evening_launch.py` runs `quality_night.py`: baseline,
 
 ## Consolidated native import failure
 Five jobs at revision 3b5ea16750766638eb0a33aa41eb09e2fd934fb9 failed during Godot resource import: post_built_house.tscn line 47 contains a leading-dot float `.55` in a Vector3. Normalize to `0.55`, add a static guard against that literal form in domestic scene properties, and move the archaeology-only runner outside the shared engine project; the dedicated launcher stages it explicitly. Frozen film code is unaffected. These repairs require native confirmation; the prior green Python checks alone did not detect this. The prior revision remains immutable but should not be used for the later review lanes.
+
+## December 1 Anubis run: actual Windows staging failure
+
+Frozen revision 038e42b completed its 586-frame 4K narrated excerpt, and baseline, overcast and storm native quality studies returned 24-frame receipts. The independent archaeology attempt then failed during shutil.copytree on the Windows-backed checkout with Errno 1 Operation not permitted. Stage both domestic source and generated materials using byte-only copying with SHA-256 transfer verification, never copying POSIX metadata. Existing failed attempt and frozen output remain unchanged. Regression tests simulate denied metadata operations and reject symlinks. This change requires actual Anubis retest after idle confirmation; do not rerun the successful frozen excerpt or audio generation just to repair the archaeology lane.

@@ -12,6 +12,18 @@ def digest(p):
     with p.open("rb") as f:
         for block in iter(lambda:f.read(1024*1024),b""):h.update(block)
     return h.hexdigest()
+def stage_bytes(source,dest):
+    """Stage bytes on DrvFS/SMB without chmod, utime, xattrs or copystat."""
+    if source.is_symlink() or not source.is_dir():raise ValueError("Invalid staging source")
+    dest.mkdir(parents=True,exist_ok=False)
+    for item in sorted(source.iterdir()):
+        if item.is_symlink():raise ValueError("Unexpected staging symlink: "+str(item))
+        target=dest/item.name
+        if item.is_dir():stage_bytes(item,target)
+        elif item.is_file():
+            shutil.copyfile(item,target)
+            if digest(item)!=digest(target):raise ValueError("Staging checksum mismatch: "+str(item))
+        else:raise ValueError("Unexpected staging entry: "+str(item))
 def write(p,data):
     p.parent.mkdir(parents=True,exist_ok=True)
     tmp=p.with_suffix(p.suffix+".tmp")
@@ -133,9 +145,9 @@ def main():
             import tempfile
             with tempfile.TemporaryDirectory(prefix="archaeology-",dir=ROOT) as td:
                 project=Path(td)/"project";project.mkdir()
-                shutil.copytree(ROOT/"engine/art/domestic",project/"art/domestic")
+                stage_bytes(ROOT/"engine/art/domestic",project/"art/domestic")
                 shutil.copyfile(ROOT/"tools/archaeology_review.gd",project/"review.gd")
-                shutil.copytree(work/"materials",project/"materials")
+                stage_bytes(work/"materials",project/"materials")
                 (project/"project.godot").write_text('[application]\nconfig/name="Teutoburg archaeology candidate"\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n[rendering]\nrenderer/rendering_method="forward_plus"\nanti_aliasing/quality/use_taa=true\nanti_aliasing/quality/use_debanding=true\n',encoding="utf-8")
                 (project/"review.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://review.gd" id="1"]\n[node name="Review" type="Node3D"]\nscript = ExtResource("1")\n',encoding="utf-8")
                 run_cmd([*godot,"--headless","--path",project,"--editor","--import","--audio-driver","Dummy"],work/"import.log",600)
