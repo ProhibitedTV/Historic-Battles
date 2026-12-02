@@ -105,6 +105,48 @@ def tree(seed,height,leaf_count=2400):
         leaves.leaf(p,rng)
     return wood,leaves
 
+def irregular_tree(seed,height,leaf_count=2400):
+    rng=random.Random(seed);wood=Surface();leaves=Surface()
+    bark=(.22,.15,.095);form=seed%3;radius=height*rng.uniform(.022,.036);spread=(1.0,1.22,.78)[form];crown_start=(.28,.36,.44)[form]
+    lean=(rng.uniform(-.085,.085)*height,0,rng.uniform(-.085,.085)*height)
+    phase=rng.uniform(0,math.tau);sweep=rng.uniform(.45,.9)*radius
+    def trunk(t):
+        return (lean[0]*t+sweep*(math.sin(t*5+phase)-math.sin(phase))*t,height*t,lean[2]*t+radius*.56*math.sin(t*8)*t)
+    levels=(0,.014,.035,.07,.13,.22,.35,.49,.64,.81,1)
+    points=[trunk(t) for t in levels]
+    wood.tube(points,[radius*((1-t)**.78+.02+.62*math.exp(-t*38))*(1+.045*math.sin(t*19+phase)*min(1,t*12)) for t in levels],20,rng,bark)
+    for j in range(7):
+        a=j*math.tau/7+rng.uniform(-.37,.37);direction=(math.cos(a),0,math.sin(a));side=(-direction[2],0,direction[0]);reach=rng.uniform(2.4,3.7)*radius
+        wood.tube([add(mul(direction,radius*.43),(0,radius*.65,0)),add(mul(direction,reach*.36),(0,radius*.18,0)),add(add(mul(direction,reach*.70),mul(side,radius*.18)),(0,radius*.025,0)),add(mul(direction,reach),(0,-radius*.12,0))],[radius*.37,radius*.25,radius*.105,radius*.012],9,rng,bark)
+    tips=[]
+    for j in range(15):
+        t=min(.95,max(.18,crown_start+(.94-crown_start)*j/14+rng.uniform(-.035,.035)))
+        a=j*2.39996+phase+rng.uniform(-.72,.72);direction=(math.cos(a),0,math.sin(a));side=(-direction[2],0,direction[0])
+        reach=height*rng.uniform(.14,.34)*spread*(1-.036*j)
+        rise=rng.uniform(.09,.21);curve=rng.uniform(-.23,.23);droop=rng.uniform(-.035,.02)
+        start=trunk(t)
+        def branch(u):
+            return add(add(add(start,mul(direction,reach*u)),mul(side,reach*curve*math.sin(u*math.pi))), (0,height*(droop*math.sin(u*math.pi)+rise*u*u),0))
+        wood.tube([branch(i/5) for i in range(6)],[radius*x*(1-.024*j) for x in (.43,.32,.23,.15,.075,.014)],10,rng,bark)
+        for k in range(6):
+            theta=a+rng.uniform(-1.40,1.40);u=(math.cos(theta),0,math.sin(theta));anchor=branch(min(.99,.26+.70*k/5+rng.uniform(-.045,.045)))
+            tip=add(add(anchor,mul(u,height*rng.uniform(.045,.10))),(0,height*rng.uniform(.025,.085),0))
+            mid=add(add(anchor,mul(sub(tip,anchor),.5)),(0,-height*.012,0))
+            wood.tube([anchor,mid,tip],[radius*.095,radius*.04,radius*.006],6,rng,bark)
+            for n in range(3):
+                theta2=theta+(-.8,0,.8)[n]+rng.uniform(-.2,.2)
+                twig_anchor=add(mid,mul(sub(tip,mid),n/3))
+                twig_tip=add(twig_anchor,(math.cos(theta2)*height*.028,height*rng.uniform(.015,.038),math.sin(theta2)*height*.028))
+                wood.tube([twig_anchor,twig_tip],[radius*.025,radius*.003],4,rng,bark)
+                tips.append((twig_anchor,twig_tip))
+    # Distributed small leaf clusters follow 270 actual twig endpoints instead of a sparse crown cloud.
+    for i in range(leaf_count):
+        anchor,tip=tips[i%len(tips)]
+        centre=add(anchor,mul(sub(tip,anchor),rng.uniform(.40,1.2)))
+        p=add(centre,(rng.gauss(0,height*.008),rng.gauss(0,height*.007),rng.gauss(0,height*.008)))
+        leaves.leaf(p,rng)
+    return wood,leaves
+
 def glb(path,surfaces,bark=None):
     blob=bytearray();views=[];accessors=[];primitives=[]
     for i,s in enumerate(surfaces):
@@ -136,14 +178,15 @@ def glb(path,surfaces,bark=None):
     data=json.dumps(doc,separators=(",",":")).encode();data+=b" "*(-len(data)%4)
     path.write_bytes(struct.pack("<4sII",b"glTF",2,12+8+len(data)+8+len(blob))+struct.pack("<I4s",len(data),b"JSON")+data+struct.pack("<I4s",len(blob),b"BIN\x00")+blob)
 
-def build(out,count=6,leaf_count=7200,bark=None):
+def build(out,count=6,leaf_count=7200,bark=None,geometry_policy="dense-twig-crown-v3"):
+    if geometry_policy not in ("dense-twig-crown-v3","irregular-architecture-v4"):raise ValueError("Unknown tree geometry policy")
     if not 1<=count<=12 or not 100<=leaf_count<=10000:raise ValueError("Invalid candidate budget")
     out.mkdir(parents=True,exist_ok=True);manifest=out/"forest.json"
     bark_record=None
     if bark:
         bark_record=studio.read(bark/"material.json")
         if bark_record["source"]["license"]!="CC0-1.0" or any(studio.digest(bark/name)!=h for name,h in bark_record["files"].items()):raise ValueError("Unverified bark source")
-    spec={"geometry_policy":"dense-twig-crown-v3","bark":bark_record,"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
+    spec={"geometry_policy":geometry_policy,"bark":bark_record,"count":count,"leaf_count":leaf_count,"code_sha256":studio.digest(Path(__file__))}
     if manifest.exists():
         record=studio.read(manifest)
         if record["spec"]!=spec or any(studio.digest(out/r["file"])!=r["sha256"] for r in record["trees"]):raise ValueError("Existing forest differs; preserve candidate version")
@@ -151,11 +194,11 @@ def build(out,count=6,leaf_count=7200,bark=None):
     if list(out.glob("*.glb")):raise ValueError("Unsealed forest candidate")
     rows=[]
     for i in range(count):
-        height=(9.5,12.5,15.5,18.0,11.0,16.5)[i%6];surfaces=tree(308+i,height,leaf_count)
+        height=(9.5,12.5,15.5,18.0,11.0,16.5)[i%6];surfaces=(irregular_tree if geometry_policy=="irregular-architecture-v4" else tree)(308+i,height,leaf_count)
         path=out/f"deciduous-{i+1:02d}.glb";tmp=path.with_suffix(".tmp.glb");glb(tmp,surfaces,bark);art.glb(tmp);tmp.replace(path)
         rows.append({"file":path.name,"sha256":studio.digest(path),"nominal_height_m":height,"triangles":sum(len(s.p)//3 for s in surfaces),"leaf_count":leaf_count})
     result={"status":"candidate","spec":spec,"trees":rows,"note":"Original procedural temperate deciduous geometry; not species-validated, scanned or historical ecology evidence."}
     art.record(manifest,result);return result
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=6);p.add_argument("--leaf-count",type=int,default=7200);p.add_argument("--bark",type=Path);a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count,a.bark),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--count",type=int,default=6);p.add_argument("--leaf-count",type=int,default=7200);p.add_argument("--bark",type=Path);p.add_argument("--geometry-policy",choices=("dense-twig-crown-v3","irregular-architecture-v4"),default="dense-twig-crown-v3");a=p.parse_args();print(json.dumps(build(a.out,a.count,a.leaf_count,a.bark,a.geometry_policy),indent=2))

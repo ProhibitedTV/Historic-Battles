@@ -1,0 +1,5 @@
+# Irregular architecture V4 tree candidate
+
+The December 1 frozen preview and subsequent tree-proportion study show repetitive smooth trunks, sparse foliage and mechanical branching. This candidate redistributes the existing ring budget near the basal flare, adds seed-specific nonlinear trunk sweep, unequal branch start heights, curvature, reach and rise, and asymmetric lateral root geometry. Foliage is distributed along real twig segments instead of a spherical cloud around each endpoint. Counts of wood and leaf triangles are unchanged. This is an original illustrative mesh, not a species-validated reconstruction, scanned tree or proof of terrain contact across all exposed roots.
+
+V3 remains the default and the existing production gate rejects V4 unless an explicit isolated tree comparison is requested. Native paired 1080p comparison verifies exact camera, terrain, materials, triangle counts and unchanged frame thresholds. Visual inspection and subsequent full-duration integration are required. No existing sealed mesh or local campaign changes.
