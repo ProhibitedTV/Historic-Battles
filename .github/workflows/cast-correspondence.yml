@@ -8,6 +8,7 @@ on:
       - 'tools/blender_panel_tunic_motion.py'
       - 'tools/blender_panel_pattern.py'
       - 'tools/blender_grounded_walk.py'
+      - 'tools/reuse_native_gait.py'
       - 'tools/blender_face_motion_review.py'
       - 'tools/panel_gait_input.py'
       - 'tools/panel_cache_export.py'
@@ -316,14 +317,34 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Reuse the exact accepted gait when the implementation is unchanged
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object tools/blender_grounded_walk.py)" != "ff8fede34b02730c7583fd0cfd1389cf1f15ec0f" ]; then
+            echo "Gait implementation changed; regenerate"
+            exit 0
+          fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15660026748/zip" -o "$RUNNER_TEMP/gait-reuse.zip"; then
+            echo "Exact prior artifact unavailable; regenerate"
+            exit 0
+          fi
+          sudo apt-get update && sudo apt-get install -y python3-numpy
+          /usr/bin/python3 tools/reuse_native_gait.py "$RUNNER_TEMP/gait-reuse.zip" "$RUNNER_TEMP/walking"
+          echo "hit=true" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
         with:
           name: native-neutral-performance-review
           run-id: 46935640220
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/motion
-      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
+      - if: steps.reuse.outputs.hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
       - name: Measure foot contact on source rig and render candidate motion
+        if: steps.reuse.outputs.hit != 'true'
         run: |
           set -euo pipefail
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_grounded_walk.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/walking"
