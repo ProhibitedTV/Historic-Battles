@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 args=sys.argv[sys.argv.index("--")+1:]
-if len(args) not in (2,4):raise ValueError("Expected source, output, optional verified diffuse and normal")
+if len(args) not in (2,4,6):raise ValueError("Expected source, output, optional verified diffuse and normal, optional gait and independent panel receipts")
 source,out=map(Path,args[:2])
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 out.mkdir(parents=True,exist_ok=False)
@@ -45,24 +45,39 @@ def tree(obj):
 def angles():
     return {s:math.degrees((point("lowerarm01."+s)-point("upperarm01."+s)).angle(Vector((0,0,-1)))) for s in ("L","R")}
 poses=[];pose_rows=[]
+gait_mode=len(args)==6
+if gait_mode:
+    from panel_gait_input import load_gait
+    gait,expected_joints,gait_receipt=load_gait(Path(args[4]),Path(args[5]),PIN,[p.name for p in bones])
 # Bake the actual entire source sequence, not a nine-pose extrapolation.
 # All non-arm local joint transforms remain exactly those sampled from source.
-for frame in range(start,end+1):
-    scene.frame_set(frame);bpy.context.view_layer.update()
-    before=angles();feet={s:point("foot."+s).copy() for s in ("L","R")}
-    for s in ("L","R"):
-        upper=bones["upperarm01."+s]
-        axis=(point("lowerarm01."+s)-point("upperarm01."+s)).normalized()
-        full=axis.rotation_difference(Vector((0,0,-1)))
-        delta=Quaternion(full.axis,min(full.angle,math.radians(12)))
-        world=rig.matrix_world@upper.matrix;pivot=world.translation
-        upper.matrix=rig.matrix_world.inverted()@Matrix.Translation(pivot)@delta.to_matrix().to_4x4()@Matrix.Translation(-pivot)@world
+if gait_mode:
+    rig.animation_data_clear()
+    for index,pose in enumerate(gait):
+        for j,p in enumerate(bones):p.matrix_basis=Matrix(pose[j].tolist())
         bpy.context.view_layer.update()
-    after=angles()
-    drift=max((point("foot."+s)-feet[s]).length for s in feet)
-    if drift>.001 or any(after[s]>before[s]-.5 for s in before):raise ValueError("Relaxed posture gate")
-    poses.append({p.name:p.matrix_basis.copy() for p in bones})
-    pose_rows.append({"source_frame":frame,"before_deg":before,"after_deg":after,"foot_drift_m":drift})
+        actual=np.asarray([tuple(point(p.name)) for p in bones])
+        error=float(np.linalg.norm(actual-expected_joints[index],axis=1).max())
+        if error>1e-5:raise ValueError("Walking replay differs from measured native joints")
+        poses.append({p.name:p.matrix_basis.copy() for p in bones})
+        pose_rows.append({"source_frame":index+1,"gait_replay_error_m":error})
+else:
+    for frame in range(start,end+1):
+        scene.frame_set(frame);bpy.context.view_layer.update()
+        before=angles();feet={s:point("foot."+s).copy() for s in ("L","R")}
+        for s in ("L","R"):
+            upper=bones["upperarm01."+s]
+            axis=(point("lowerarm01."+s)-point("upperarm01."+s)).normalized()
+            full=axis.rotation_difference(Vector((0,0,-1)))
+            delta=Quaternion(full.axis,min(full.angle,math.radians(12)))
+            world=rig.matrix_world@upper.matrix;pivot=world.translation
+            upper.matrix=rig.matrix_world.inverted()@Matrix.Translation(pivot)@delta.to_matrix().to_4x4()@Matrix.Translation(-pivot)@world
+            bpy.context.view_layer.update()
+        after=angles()
+        drift=max((point("foot."+s)-feet[s]).length for s in feet)
+        if drift>.001 or any(after[s]>before[s]-.5 for s in before):raise ValueError("Relaxed posture gate")
+        poses.append({p.name:p.matrix_basis.copy() for p in bones})
+        pose_rows.append({"source_frame":frame,"before_deg":before,"after_deg":after,"foot_drift_m":drift})
 rig.animation_data_clear()
 for p in bones:p.rotation_mode="QUATERNION"
 for frame,pose in [(1,poses[0]),(first-1,poses[0])]+[(first+i,p) for i,p in enumerate(poses)]:
@@ -99,7 +114,7 @@ for loop in mesh.loops:uv.data[loop.index].uv=uvs[loop.vertex_index]
 cloth=bpy.data.objects.new("GravityDrapedPanelTunic",mesh);scene.collection.objects.link(cloth)
 (out/"pattern.json").write_text(json.dumps(pattern,indent=2)+"\n")
 old.hide_render=True;old.hide_set(True)
-if len(args)==4:
+if len(args)>=4:
     diffuse,normal=map(Path,args[2:])
     if sha(diffuse)!="268ee6d1ea9665f8050d040c7b47971884428628021418ae52f68912859f5e60" or sha(normal)!="2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d":
         raise ValueError("Changed correspondence-reviewed skin maps")
@@ -144,7 +159,7 @@ def audit():
             "minimum_unsigned_clearance_m":float(near.min())},v,t
 def write(report):(out/"tunic-simulation.json").write_text(json.dumps(report,indent=2)+"\n")
 report={"source_sha256":PIN,"fps":30,"source_frames":[start,end],"motion_start":first,"motion_end":last,
-        "posture_samples":pose_rows,"pattern":pattern,"reviewed_skin_applied":len(args)==4,"fit_samples":[],"samples":[],"technical_pass":False,
+        "posture_samples":pose_rows,"pattern":pattern,"reviewed_skin_applied":len(args)>=4,"gait_mode":gait_mode,"gait_receipt_sha256":sha(Path(args[4])/"walking.json") if gait_mode else None,"independent_panel_receipt_sha256":sha(Path(args[5])/"tunic-simulation.json") if gait_mode else None,"fit_samples":[],"samples":[],"technical_pass":False,
         "visual_approved":False,"historical_approved":False,"publication_approved":False}
 write(report)
 # Fit only the newly independent cloth to the more relaxed posed body.
@@ -227,7 +242,7 @@ write(report)
 # Keep rejected motion diagnostic evidence separate; never export a playable
 # candidate when any frame intersects or the pre-roll has not settled.
 if report["technical_pass"]:
-    np.savez_compressed(out/"panel-deformation.npz",positions=np.stack(cache),triangles=np.asarray(tri,dtype=np.uint32),joints=np.asarray(joints),bone_names=np.asarray([p.name for p in bones]),fps=np.asarray([30]))
+    np.savez_compressed(out/"panel-deformation.npz",positions=np.stack(cache),triangles=np.asarray(tri,dtype=np.uint32),uv=np.asarray(uvs,dtype=np.float32),joints=np.asarray(joints),bone_names=np.asarray([p.name for p in bones]),frames=np.arange(first,last+1),fps=np.asarray([30]))
     report["cache_sha256"]=sha(out/"panel-deformation.npz");write(report)
 # Render moving diagnostic samples from evaluated native geometry. No second
 # skinning. Sample every third source frame at 10 fps for bounded hosted cost.
@@ -249,7 +264,33 @@ for index in range(0,len(cache),3):
     mesh.update();bpy.context.view_layer.update()
     actual,_=surface(cloth)
     if max((p-Vector(q)).length for p,q in zip(actual,cache[index]))>1e-6:raise ValueError("Replay residual")
+    if gait_mode:
+        displacement=Vector(joints[index][list(bones.keys()).index("root")])-Vector(joints[0][list(bones.keys()).index("root")])
+        camera.location=Vector((.5,-3.8,1.25))+displacement
     scene.render.filepath=str(frames/f"frame-{index//3:04d}.png");bpy.ops.render.render(write_still=True)
 report["native_diagnostic_frames"]={p.name:sha(p) for p in sorted(frames.glob("*.png"))}
 write(report)
+if report["technical_pass"]:
+    # Rebuild the *same* measured pose matrices at the source clock, omit the
+    # retired rigid garment and physical mesh from GLB (cloth cache is separate).
+    rig.animation_data_clear()
+    for frame,pose in enumerate(poses,1):
+        for p in bones:
+            p.matrix_basis=pose[p.name]
+            for channel in ("location","rotation_quaternion","scale"):
+                p.keyframe_insert(data_path=channel,frame=frame,group=p.name)
+    rig.animation_data.action.name="Physical panel measured performance"
+    scene.frame_start=1;scene.frame_end=145;scene.frame_set(1)
+    bpy.context.view_layer.update()
+    # Compare every rekeyed pose with the original simulated witness before
+    # export; Godot independently compares the exported animation afterwards.
+    for index in range(145):
+        scene.frame_set(index+1);bpy.context.view_layer.update()
+        error=max((point(p.name)-Vector(q)).length for p,q in zip(bones,joints[index]))
+        if error>1e-5:raise ValueError("Rekeyed pose changed measured cloth wearer")
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in (rig,body,bpy.data.objects["SourceHighPolyEyes"],bpy.data.objects["ScalpRootedStrandHair"],bpy.data.objects["AnatomicalBrowFibers"]):obj.select_set(True)
+    bpy.context.view_layer.objects.active=rig
+    bpy.ops.export_scene.gltf(filepath=str(out/"measured-actor.glb"),export_format="GLB",use_selection=True,export_animations=True,export_frame_range=True,export_force_sampling=True,export_animation_mode="ACTIVE_ACTIONS")
+    report["actor_sha256"]=sha(out/"measured-actor.glb");write(report)
 print("NATIVE_PANEL_TUNIC",json.dumps({"technical_pass":report["technical_pass"],"frames":len(motion),"images":len(report["native_diagnostic_frames"])}))
