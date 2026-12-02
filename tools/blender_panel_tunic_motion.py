@@ -35,7 +35,10 @@ start,end=round(min(a["min"][0] for a in inputs)*30),round(max(a["max"][0] for a
 (out/"source-clock.json").write_text(json.dumps({"fps":scene.render.fps,"imported_action_range":list(action.frame_range),"source_frames":[start,end]},indent=2)+"\n")
 if (start,end)!=(1,145) or max(abs(action.frame_range[0]-start),abs(action.frame_range[1]-end))>.1:
     raise ValueError("Imported action does not match exact sealed source clock")
-settle=120;first=settle+1;last=first+end-start
+gait_mode=len(args)==6
+# Combined motion starts from the accepted standing fit, moves the wearer
+# gradually into the first walking pose, then holds a full 120-frame settle.
+settle=255 if gait_mode else 120;first=settle+1;last=first+end-start
 def point(name):return rig.matrix_world@bones[name].head
 def surface(obj):
     ev=obj.evaluated_get(bpy.context.evaluated_depsgraph_get());m=ev.data;m.calc_loop_triangles()
@@ -45,13 +48,37 @@ def tree(obj):
 def angles():
     return {s:math.degrees((point("lowerarm01."+s)-point("upperarm01."+s)).angle(Vector((0,0,-1)))) for s in ("L","R")}
 poses=[];pose_rows=[]
-gait_mode=len(args)==6
 if gait_mode:
     from panel_gait_input import load_gait
     gait,expected_joints,gait_receipt=load_gait(Path(args[4]),Path(args[5]),PIN,[p.name for p in bones])
-# Bake the actual entire source sequence, not a nine-pose extrapolation.
-# All non-arm local joint transforms remain exactly those sampled from source.
+# Reproduce the accepted relaxed standing pose before clearing the source
+# action. The combined gait is still exactly the independently measured
+# pose cache; only non-playback dressing/settling poses are new.
+def relaxed_source_pose(frame):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    before=angles();feet={s:point("foot."+s).copy() for s in ("L","R")}
+    for s in ("L","R"):
+        upper=bones["upperarm01."+s]
+        axis=(point("lowerarm01."+s)-point("upperarm01."+s)).normalized()
+        full=axis.rotation_difference(Vector((0,0,-1)))
+        delta=Quaternion(full.axis,min(full.angle,math.radians(12)))
+        world=rig.matrix_world@upper.matrix;pivot=world.translation
+        upper.matrix=rig.matrix_world.inverted()@Matrix.Translation(pivot)@delta.to_matrix().to_4x4()@Matrix.Translation(-pivot)@world
+        bpy.context.view_layer.update()
+    after=angles()
+    drift=max((point("foot."+s)-feet[s]).length for s in feet)
+    if drift>.001 or any(after[s]>before[s]-.5 for s in before):raise ValueError("Relaxed posture gate")
+    return {p.name:p.matrix_basis.copy() for p in bones},{"source_frame":frame,"before_deg":before,"after_deg":after,"foot_drift_m":drift}
+
+standing_cache=None;standing_error=None
 if gait_mode:
+    standing,standing_row=relaxed_source_pose(start)
+    with np.load(Path(args[5])/"panel-deformation.npz",allow_pickle=False) as z:
+        if list(z["bone_names"])!=[p.name for p in bones] or z["positions"].shape!=(145,3554,3) or z["triangles"].shape!=(6904,3):
+            raise ValueError("Unexpected accepted standing deformation")
+        standing_cache={k:z[k].copy() for k in ("positions","triangles","uv","joints")}
+    standing_error=float(np.linalg.norm(np.asarray([tuple(point(p.name)) for p in bones])-standing_cache["joints"][0],axis=1).max())
+    if standing_error>1e-5:raise ValueError("Standing dressing pose differs from accepted physical witness")
     rig.animation_data_clear()
     for index,pose in enumerate(gait):
         for j,p in enumerate(bones):p.matrix_basis=Matrix(pose[j].tolist())
@@ -63,24 +90,23 @@ if gait_mode:
         pose_rows.append({"source_frame":index+1,"gait_replay_error_m":error})
 else:
     for frame in range(start,end+1):
-        scene.frame_set(frame);bpy.context.view_layer.update()
-        before=angles();feet={s:point("foot."+s).copy() for s in ("L","R")}
-        for s in ("L","R"):
-            upper=bones["upperarm01."+s]
-            axis=(point("lowerarm01."+s)-point("upperarm01."+s)).normalized()
-            full=axis.rotation_difference(Vector((0,0,-1)))
-            delta=Quaternion(full.axis,min(full.angle,math.radians(12)))
-            world=rig.matrix_world@upper.matrix;pivot=world.translation
-            upper.matrix=rig.matrix_world.inverted()@Matrix.Translation(pivot)@delta.to_matrix().to_4x4()@Matrix.Translation(-pivot)@world
-            bpy.context.view_layer.update()
-        after=angles()
-        drift=max((point("foot."+s)-feet[s]).length for s in feet)
-        if drift>.001 or any(after[s]>before[s]-.5 for s in before):raise ValueError("Relaxed posture gate")
-        poses.append({p.name:p.matrix_basis.copy() for p in bones})
-        pose_rows.append({"source_frame":frame,"before_deg":before,"after_deg":after,"foot_drift_m":drift})
+        pose,row=relaxed_source_pose(frame);poses.append(pose);pose_rows.append(row)
 rig.animation_data_clear()
 for p in bones:p.rotation_mode="QUATERNION"
-for frame,pose in [(1,poses[0]),(first-1,poses[0])]+[(first+i,p) for i,p in enumerate(poses)]:
+def blend_pose(a,b,t):
+    t=t*t*(3-2*t)
+    result={}
+    for name in a:
+        la,ra,sa=a[name].decompose();lb,rb,sb=b[name].decompose()
+        result[name]=Matrix.LocRotScale(la.lerp(lb,t),ra.slerp(rb,t),sa.lerp(sb,t))
+    return result
+if gait_mode:
+    lead=[(1,standing),(45,standing)]
+    lead.extend((frame,blend_pose(standing,poses[0],(frame-45)/90)) for frame in range(46,136))
+    lead.append((first-1,poses[0]))
+else:
+    lead=[(1,poses[0]),(first-1,poses[0])]
+for frame,pose in lead+[(first+i,p) for i,p in enumerate(poses)]:
     for p in bones:
         p.matrix_basis=pose[p.name]
         for channel in ("location","rotation_quaternion","scale"):p.keyframe_insert(data_path=channel,frame=frame,group=p.name)
@@ -107,6 +133,17 @@ if len(mesh.vertices)!=len(vertices) or any((v.co-Vector(vertices[v.index])).len
     raise ValueError("Triangulation changed panel vertex correspondence")
 if any(len(p.vertices)!=3 for p in mesh.polygons):raise ValueError("Nontriangle panel topology")
 pattern["fixed_triangles"]=len(mesh.polygons)
+if gait_mode:
+    mesh.calc_loop_triangles()
+    authored=np.asarray([tuple(t.vertices) for t in mesh.loop_triangles])
+    if not np.array_equal(authored,standing_cache["triangles"]) or not np.array_equal(np.asarray(uvs,dtype=np.float32),standing_cache["uv"]):
+        raise ValueError("Standing garment topology or UV correspondence changed")
+    # Start with the *actual settled* standing cloth, not the envelope
+    # guessed around bent arms and legs of the first walking pose.
+    for v,p in zip(mesh.vertices,standing_cache["positions"][0]):v.co=Vector(p)
+    mesh.update()
+    pattern["initial_geometry"]="accepted settled standing frame 0"
+
 for material in old.data.materials:mesh.materials.append(material)
 for poly in mesh.polygons:poly.use_smooth=True
 uv=mesh.uv_layers.new(name="Panel textile")
@@ -159,7 +196,7 @@ def audit():
             "minimum_unsigned_clearance_m":float(near.min())},v,t
 def write(report):(out/"tunic-simulation.json").write_text(json.dumps(report,indent=2)+"\n")
 report={"source_sha256":PIN,"fps":30,"source_frames":[start,end],"motion_start":first,"motion_end":last,
-        "posture_samples":pose_rows,"pattern":pattern,"reviewed_skin_applied":len(args)>=4,"gait_mode":gait_mode,"gait_receipt_sha256":sha(Path(args[4])/"walking.json") if gait_mode else None,"independent_panel_receipt_sha256":sha(Path(args[5])/"tunic-simulation.json") if gait_mode else None,"fit_samples":[],"samples":[],"technical_pass":False,
+        "posture_samples":pose_rows,"pattern":pattern,"standing_dressing_joint_error_m":standing_error,"dressing_transition_frames":[46,135] if gait_mode else None,"reviewed_skin_applied":len(args)>=4,"gait_mode":gait_mode,"gait_receipt_sha256":sha(Path(args[4])/"walking.json") if gait_mode else None,"independent_panel_receipt_sha256":sha(Path(args[5])/"tunic-simulation.json") if gait_mode else None,"fit_samples":[],"samples":[],"technical_pass":False,
         "visual_approved":False,"historical_approved":False,"publication_approved":False}
 write(report)
 # Fit only the newly independent cloth to the more relaxed posed body.
@@ -241,6 +278,10 @@ for frame in range(1,last+1):
 settled=report["samples"][first-13:first-1]
 motion=report["samples"][first-1:]
 report["settling_pass"]=len(settled)==12 and all(r["rms_velocity_m_s"]<=.03 and r["maximum_velocity_m_s"]<=.12 for r in settled)
+if gait_mode:
+    report["dressing_transition_max_body_intersections"]=max(r["body_intersections"] for r in report["samples"][:first-1])
+    report["dressing_transition_max_self_intersections"]=max(r["self_intersections"] for r in report["samples"][:first-1])
+    report["settling_pass"]=report["settling_pass"] and all(not r["body_intersections"] and not r["self_intersections"] for r in settled)
 report["technical_pass"]=report["settling_pass"] and len(motion)==145 and all(not r["body_intersections"] and not r["self_intersections"] for r in motion)
 write(report)
 # Keep rejected motion diagnostic evidence separate; never export a playable
