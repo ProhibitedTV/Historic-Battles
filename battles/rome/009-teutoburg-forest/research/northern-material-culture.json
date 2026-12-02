@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "date": "2026-12-02",
+  "sources": [
+    {
+      "id": "wiki-index",
+      "title": "Battle of the Teutoburg Forest, bibliography",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_the_Teutoburg_Forest#Sources",
+      "tier": "discovery-only",
+      "scope": "Index; not evidence for appearance or participation."
+    },
+    {
+      "id": "huldremose",
+      "title": "National Museum of Denmark, The Huldremose woman's clothes",
+      "url": "https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-early-iron-age/the-woman-from-huldremose/the-huldremose-womans-clothes/",
+      "tier": "museum-comparator",
+      "scope": "Earlier northern European wool and skin garments, red and blue dye evidence; not a Cheruscan costume."
+    },
+    {
+      "id": "huldremose-date",
+      "title": "National Museum of Denmark, What did they wear?",
+      "url": "https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/what-did-they-wear/",
+      "tier": "museum-comparator",
+      "scope": "Museum places Huldremose woman in last two centuries BCE."
+    },
+    {
+      "id": "huldremose-cape",
+      "title": "National Museum of Denmark, Fur cape made of sheepskin",
+      "url": "https://en.natmus.dk/historical-knowledge/historical-themes/the-fur-trail/fur-in-prehistory/fur-cape-made-of-sheepskin/",
+      "tier": "museum-comparator",
+      "scope": "Composite skins and repair; no inference of uniform fur costumes."
+    },
+    {
+      "id": "loenne-project",
+      "title": "University of Copenhagen Centre for Textile Research, Lønne Hede project",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/loennehede/",
+      "tier": "institutional-comparator",
+      "scope": "West Jutland burials AD 1–150; regional and funerary limitations."
+    },
+    {
+      "id": "loenne-paper",
+      "title": "Demant et al., Lønne Hede – an Early Roman Iron Age burial site with well-preserved textiles",
+      "url": "https://researchprofiles.ku.dk/en/publications/l%C3%B8nne-hede-an-early-roman-iron-age-burial-site-with-well-preserve/",
+      "tier": "scholarly-comparator",
+      "scope": "2021 publication, Bericht der Römisch-Germanischen Kommission 99 (2018). Bibliographic record verified; full measurements not extracted."
+    },
+    {
+      "id": "hammerum",
+      "title": "University of Copenhagen Centre for Textile Research, Hammerum",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/tecc/hammerum/",
+      "tier": "later-comparator",
+      "scope": "AD 200–400; technology reference only, no AD 9 costume transfer."
+    },
+    {
+      "id": "war-textiles",
+      "title": "University of Copenhagen Centre for Textile Research, Textiles for War",
+      "url": "https://ctr.hum.ku.dk/research-programmes-and-projects/previous-programmes-and-projects/danish_textiles_costume/textiles_in_war/",
+      "tier": "later-comparator",
+      "scope": "Third–fourth century deposits; not event or outfit evidence."
+    },
+    {
+      "id": "tacitus-germania",
+      "title": "Tacitus, Germania 17, Latin and English",
+      "url": "https://adfonteslibrary.org/work-tacitus-germania",
+      "tier": "later-literary-comparator",
+      "scope": "Roman ethnography written decades after event; cloak descriptions are not a census or exact tribal dress."
+    },
+    {
+      "id": "haltern",
+      "title": "LWL-Römermuseum Haltern, permanent exhibition",
+      "url": "https://www.lwl-roemermuseum-haltern.de/en/exhibitions-projects-research/permanent-exhibition/",
+      "tier": "regional-roman-comparator",
+      "scope": "Roman everyday objects including terra sigillata; fort material not proof of specific objects at battle."
+    },
+    {
+      "id": "haltern-plate",
+      "title": "LWL EDU Westfalen, Keramikteller",
+      "url": "https://eduwestfalen.lwl.org/lernressource/keramikteller/",
+      "tier": "regional-roman-comparator",
+      "scope": "Pottery and tableware; object dimensions and specific provenance must be reviewed before replicating."
+    },
+    {
+      "id": "landscape",
+      "title": "Härtling et al., Germanic Rampart or Roman Encampment? New Geoarchaeological Evidence at Kalkriese",
+      "url": "https://doi.org/10.1002/gea.22031",
+      "tier": "local-research",
+      "scope": "Settlement and agricultural context in the region; not exact ancient vegetation or field positions."
+    }
+  ],
+  "policy": "No tribal costume, phenotype, hairstyle, colors or insignia inferred from geography or ethnicity alone. Evidence for presence and appearance separate. No event choreography. No copied imagery.",
+  "candidates": [
+    {
+      "id": "wool-plain",
+      "family": "northern-regional-textile",
+      "weave": "plain",
+      "warp_srgb": [
+        115,
+        101,
+        82
+      ],
+      "weft_srgb": [
+        127,
+        114,
+        96
+      ],
+      "source_ids": [
+        "huldremose",
+        "loenne-project",
+        "loenne-paper"
+      ],
+      "status": "material audition; not measured historic colors"
+    },
+    {
+      "id": "wool-twill-neutral",
+      "family": "northern-regional-textile",
+      "weave": "twill",
+      "warp_srgb": [
+        105,
+        99,
+        88
+      ],
+      "weft_srgb": [
+        119,
+        111,
+        99
+      ],
+      "source_ids": [
+        "loenne-project",
+        "loenne-paper"
+      ],
+      "status": "generic textile technology audition; no specific excavated weave reconstruction"
+    },
+    {
+      "id": "wool-red-blue-check",
+      "family": "northern-regional-textile",
+      "weave": "twill",
+      "warp_srgb": [
+        103,
+        68,
+        60
+      ],
+      "weft_srgb": [
+        67,
+        79,
+        95
+      ],
+      "source_ids": [
+        "huldremose",
+        "loenne-project",
+        "loenne-paper"
+      ],
+      "status": "illustrative dye and checked-weave audition, not actual dye RGB or tribe identity"
+    }
+  ],
+  "held": [
+    {
+      "id": "germanic-garments",
+      "reason": "Need independently reviewed pattern and source geometry; material swatches not costume approval."
+    },
+    {
+      "id": "sheepskin-garment",
+      "reason": "Need geometry and fur source review, no automatic assignment to men or tribes."
+    },
+    {
+      "id": "roman-pottery",
+      "reason": "Need catalogue-specific object metadata and appearance before geometry."
+    },
+    {
+      "id": "tribal-roster",
+      "reason": "Wikipedia names possible participants; no verified complete roster or distinct tribal appearance."
+    }
+  ],
+  "publication_approved": false
+}
