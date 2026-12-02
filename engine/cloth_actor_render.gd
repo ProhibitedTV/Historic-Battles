@@ -5,7 +5,7 @@ func _initialize() -> void:
 	call_deferred("run")
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
-	if args.size()!=4:
+	if args.size()!=4 and args.size()!=5:
 		quit(1)
 		return
 	var document:=GLTFDocument.new()
@@ -64,7 +64,8 @@ func run() -> void:
 	camera.current=true
 	DirAccess.make_dir_recursive_absolute(args[3])
 	for i in range(8):await process_frame
-	var indices:=[0,actor.cache.frame_count/2,actor.cache.frame_count-1]
+	var motion:=args.size()==5 and args[4]=="motion"
+	var indices:Array=range(actor.cache.frame_count) if motion else [0,actor.cache.frame_count/2,actor.cache.frame_count-1]
 	var frames:=[]
 	for index in indices:
 		if not actor.set_frame(index):
@@ -77,7 +78,7 @@ func run() -> void:
 			quit(1)
 			return
 		frames.append({"cache_index":index,"path":path.get_file(),"sha256":FileAccess.get_sha256(path)})
-	var receipt:={"actor_sha256":FileAccess.get_sha256(args[1]),"wrap_sha256":FileAccess.get_sha256(args[2]),"cache_binary_sha256":FileAccess.get_sha256(args[0].path_join("cloth.bin")),"frames":frames,"visual_approved":false,"historical_approved":false,"publication_approved":false}
+	var receipt:={"actor_sha256":FileAccess.get_sha256(args[1]),"wrap_sha256":FileAccess.get_sha256(args[2]),"cache_binary_sha256":FileAccess.get_sha256(args[0].path_join("cloth.bin")),"fps":actor.cache.fps,"continuous_motion":motion,"source_start_seconds":actor.actor_start_seconds,"frames":frames,"visual_approved":false,"historical_approved":false,"publication_approved":false}
 	var file:=FileAccess.open(args[3].path_join("render.json"),FileAccess.WRITE)
 	file.store_string(JSON.stringify(receipt,"  ")+"\n")
 	file.close()

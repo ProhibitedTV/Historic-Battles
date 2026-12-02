@@ -10,6 +10,8 @@ on:
       - 'engine/cloth_cache*.gd'
       - 'engine/cloth_actor*.gd'
       - 'tests/test_cloth_cache_export.py'
+      - 'tools/cloth_motion_review.py'
+      - 'tests/test_cloth_motion_review.py'
       - 'engine/character_fidelity*.gd'
       - '.github/workflows/cast-correspondence.yml'
   workflow_dispatch:
@@ -79,7 +81,7 @@ jobs:
           run-id: 46942046925
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/textiles
-      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil ffmpeg
       - name: Gravity settle and replay exact motion with native cloth physics
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_settle.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics"
       - name: Convert collision-accepted cloth samples only
@@ -104,8 +106,10 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-actor.log"; then exit 1; fi
           sudo apt-get update
           sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
-          LP_NUM_THREADS=4 xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path engine --rendering-method forward_plus --resolution 1920x1080 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics/native-images" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-render.log"
+          LP_NUM_THREADS=4 xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics/native-images" motion 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-render.log"
           grep NATIVE_CLOTH_RENDER "$RUNNER_TEMP/cloth-physics/native-render.log"
+          /usr/bin/python3 tools/cloth_motion_review.py "$RUNNER_TEMP/cloth-physics/native-images" "$RUNNER_TEMP/cloth-physics/godot-cache"
+          ffmpeg -v error -framerate 30 -start_number 0 -i "$RUNNER_TEMP/cloth-physics/native-images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$RUNNER_TEMP/cloth-physics/native-motion.mp4"
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-render.log"; then exit 1; fi
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-cache.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
