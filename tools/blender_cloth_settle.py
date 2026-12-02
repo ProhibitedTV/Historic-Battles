@@ -18,6 +18,7 @@ def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def save(report):(out/"simulation.json").write_text(json.dumps(report,indent=2)+"\n")
 if digest(source)!=PINS["motion"] or digest(wrap_file)!=PINS["wrap"]:raise ValueError("Changed sealed source")
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.scene.render.fps=30;bpy.context.scene.render.fps_base=1
 bpy.ops.import_scene.gltf(filepath=str(source.resolve()))
 scene=bpy.context.scene
 rigs=[o for o in scene.objects if o.type=="ARMATURE"]
@@ -106,7 +107,7 @@ report={"sources":PINS,"blender":bpy.app.version_string,"baseline":base,"fps":30
 save(report)
 # Sequential evaluation (never jump forward through an uncached cloth solve).
 # Audit every frame used for playback; settle frames are retained as diagnostics.
-cache=[];review={}
+cache=[];review={};rest_array=np.asarray([tuple(p) for p in rest],dtype=np.float32)
 review_frames={1,motion_start,motion_start+(motion_end-motion_start)//2,motion_end}
 for frame in range(1,motion_end+1):
     scene.frame_set(frame);bpy.context.view_layer.update()
@@ -115,7 +116,7 @@ for frame in range(1,motion_end+1):
     pos=np.asarray([tuple(p) for p in vertices],dtype=np.float32)
     if not np.isfinite(pos).all():raise ValueError("Nonfinite simulated cloth")
     row["frame"]=frame
-    row["maximum_displacement_m"]=float(np.linalg.norm(pos-np.asarray(rest,dtype=np.float32),axis=1).max())
+    row["maximum_displacement_m"]=float(np.linalg.norm(pos-rest_array,axis=1).max())
     report["samples"].append(row)
     if frame>=motion_start:cache.append(pos)
     if frame in review_frames:review[frame]=pos.copy()
