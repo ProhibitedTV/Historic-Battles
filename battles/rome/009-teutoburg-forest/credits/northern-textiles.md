@@ -28,3 +28,9 @@ Project-authored material maps and matched native render candidates only. No mus
 - [French Ministry of Culture, Paris antique: Discoveries, Jewelry](https://archeologie.culture.gouv.fr/paris/en/discoveries) — augustan-roman-comparator; Augustan Aucissa-type garment fasteners, cast copper alloy and ridged arch documented; Paris context, not confirmed Kalkriese or Germanic tribal form.
 
 The rare basket-weave candidate is original illustrative material artwork, not a measured reconstruction or a specific tribal garment.
+
+### Archaeobotany and primary catalogue leads
+
+- [A meta-analysis of the presence of crop plants in the Dutch and German terp area between 700 BC and AD 1600, Vegetation History and Archaeobotany 32 (2023), 305–319](https://link.springer.com/article/10.1007/s00334-022-00904-y) — scholarly-regional-comparator; Barley, emmer, flax and Celtic bean supported in relevant coastal regional phases. Not site-specific AD 9 inland evidence. Avoid assigning exact fields, yields or diets.
+- [German Archaeological Institute, Feddersen Wierde excavation series](https://publications.dainst.org/books/dai/catalog/series/feddersenwierde) — catalogue-discovery; RGK/NIhK volumes listed via ZENON; online series page currently contains no downloadable books.
+- [Peter Schmid, Die Keramikfunde der Grabung Feddersen Wierde (2006), ISBN 978-3-89995-355-8](https://www.isensee.de/product/probleme-der-kuestenforschung-im-suedlichen-nordseegebiet-band-29/) — catalogue-discovery; Publisher lists 92 plates; full object-level catalogue not acquired. Broad first century BCE–fifth century CE scope requires phase filtering.
