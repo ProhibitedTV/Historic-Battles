@@ -1,0 +1,48 @@
+[gd_scene load_steps=11 format=3]
+[ext_resource type="Shader" path="res://art/domestic/post_built_house/weathered_building.gdshader" id="1"]
+[ext_resource type="PackedScene" path="res://art/domestic/domestic_storage_study.tscn" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/post_built_house/timber.obj" id="3"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/post_built_house/daub.obj" id="4"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/post_built_house/thatch.obj" id="5"]
+[ext_resource type="ArrayMesh" path="res://art/domestic/post_built_house/earth.obj" id="6"]
+
+[sub_resource type="ShaderMaterial" id="timber"]
+shader = ExtResource("1")
+shader_parameter/base_color = Vector3(0.31, 0.22, 0.135)
+shader_parameter/grain_scale = Vector3(36, 8, 36)
+shader_parameter/variation = 0.29
+
+[sub_resource type="ShaderMaterial" id="daub"]
+shader = ExtResource("1")
+shader_parameter/base_color = Vector3(0.55, 0.45, 0.32)
+shader_parameter/grain_scale = Vector3(48, 45, 48)
+shader_parameter/variation = 0.19
+
+[sub_resource type="ShaderMaterial" id="thatch"]
+shader = ExtResource("1")
+shader_parameter/base_color = Vector3(0.5, 0.37, 0.2)
+shader_parameter/grain_scale = Vector3(7, 66, 140)
+shader_parameter/variation = 0.29
+
+[sub_resource type="ShaderMaterial" id="earth"]
+shader = ExtResource("1")
+shader_parameter/base_color = Vector3(0.31, 0.24, 0.16)
+shader_parameter/grain_scale = Vector3(53, 32, 53)
+shader_parameter/variation = 0.29
+
+[node name="PostBuiltDomesticCandidate" type="Node3D"]
+[node name="timber" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3")
+material_override = SubResource("timber")
+[node name="daub" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4")
+material_override = SubResource("daub")
+[node name="thatch" type="MeshInstance3D" parent="."]
+mesh = ExtResource("5")
+material_override = SubResource("thatch")
+[node name="earth" type="MeshInstance3D" parent="."]
+mesh = ExtResource("6")
+material_override = SubResource("earth")
+[node name="StorageComposition" parent="." instance=ExtResource("2")]
+position = Vector3(-2.23, 0, 0.55)
+rotation = Vector3(0, 1.570796327, 0)

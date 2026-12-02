@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "status": "illustrative-domestic-storage-study",
+  "historical_approved": false,
+  "visual_approved": false,
+  "publication_approved": false,
+  "dimensions_m": [
+    0.788,
+    0.364,
+    0.4525
+  ],
+  "part_count": 24,
+  "triangle_count": 1440,
+  "unique_meshes": [
+    {
+      "file": "board_2.obj",
+      "dimensions_m": [
+        0.76,
+        0.15,
+        0.028
+      ],
+      "triangles": 60,
+      "volume_m3": 0.0031859373120000016
+    },
+    {
+      "file": "board_3.obj",
+      "dimensions_m": [
+        0.382,
+        0.15,
+        0.028
+      ],
+      "triangles": 60,
+      "volume_m3": 0.0016007867520000008
+    },
+    {
+      "file": "board_4.obj",
+      "dimensions_m": [
+        0.704,
+        0.024,
+        0.094
+      ],
+      "triangles": 60,
+      "volume_m3": 0.0015829129919999996
+    },
+    {
+      "file": "board_5.obj",
+      "dimensions_m": [
+        0.438,
+        0.03,
+        0.075
+      ],
+      "triangles": 60,
+      "volume_m3": 0.0009819969119999998
+    },
+    {
+      "file": "board_6.obj",
+      "dimensions_m": [
+        0.25,
+        0.036,
+        0.036
+      ],
+      "triangles": 60,
+      "volume_m3": 0.00032192899199999986
+    },
+    {
+      "file": "board_7.obj",
+      "dimensions_m": [
+        0.788,
+        0.03,
+        0.112
+      ],
+      "triangles": 60,
+      "volume_m3": 0.0026416691520000004
+    },
+    {
+      "file": "board_8.obj",
+      "dimensions_m": [
+        0.37,
+        0.026,
+        0.054
+      ],
+      "triangles": 60,
+      "volume_m3": 0.0005165795519999999
+    }
+  ],
+  "parts": [
+    {
+      "name": "front_low",
+      "p": [
+        0,
+        0.105,
+        -0.205
+      ],
+      "s": [
+        0.76,
+        0.15,
+        0.028
+      ],
+      "axis": 0
+    },
+    {
+      "name": "front_high",
+      "p": [
+        0,
+        0.257,
+        -0.205
+      ],
+      "s": [
+        0.76,
+        0.15,
+        0.028
+      ],
+      "axis": 0
+    },
+    {
+      "name": "rear_low",
+      "p": [
+        0,
+        0.105,
+        0.205
+      ],
+      "s": [
+        0.76,
+        0.15,
+        0.028
+      ],
+      "axis": 0
+    },
+    {
+      "name": "rear_high",
+      "p": [
+        0,
+        0.257,
+        0.205
+      ],
+      "s": [
+        0.76,
+        0.15,
+        0.028
+      ],
+      "axis": 0
+    },
+    {
+      "name": "left_low",
+      "p": [
+        -0.366,
+        0.105,
+        0
+      ],
+      "s": [
+        0.028,
+        0.15,
+        0.382
+      ],
+      "axis": 2
+    },
+    {
+      "name": "left_high",
+      "p": [
+        -0.366,
+        0.257,
+        0
+      ],
+      "s": [
+        0.028,
+        0.15,
+        0.382
+      ],
+      "axis": 2
+    },
+    {
+      "name": "right_low",
+      "p": [
+        0.366,
+        0.105,
+        0
+      ],
+      "s": [
+        0.028,
+        0.15,
+        0.382
+      ],
+      "axis": 2
+    },
+    {
+      "name": "right_high",
+      "p": [
+        0.366,
+        0.257,
+        0
+      ],
+      "s": [
+        0.028,
+        0.15,
+        0.382
+      ],
+      "axis": 2
+    },
+    {
+      "name": "floor_0",
+      "p": [
+        0,
+        0.042,
+        -0.14325
+      ],
+      "s": [
+        0.704,
+        0.024,
+        0.094
+      ],
+      "axis": 0
+    },
+    {
+      "name": "floor_1",
+      "p": [
+        0,
+        0.042,
+        -0.04774999999999999
+      ],
+      "s": [
+        0.704,
+        0.024,
+        0.094
+      ],
+      "axis": 0
+    },
+    {
+      "name": "floor_2",
+      "p": [
+        0,
+        0.042,
+        0.047750000000000015
+      ],
+      "s": [
+        0.704,
+        0.024,
+        0.094
+      ],
+      "axis": 0
+    },
+    {
+      "name": "floor_3",
+      "p": [
+        0,
+        0.042,
+        0.14325
+      ],
+      "s": [
+        0.704,
+        0.024,
+        0.094
+      ],
+      "axis": 0
+    },
+    {
+      "name": "base_runner_0",
+      "p": [
+        -0.245,
+        0.015,
+        0
+      ],
+      "s": [
+        0.075,
+        0.03,
+        0.438
+      ],
+      "axis": 2
+    },
+    {
+      "name": "base_runner_1",
+      "p": [
+        0.245,
+        0.015,
+        0
+      ],
+      "s": [
+        0.075,
+        0.03,
+        0.438
+      ],
+      "axis": 2
+    },
+    {
+      "name": "corner_post_0_0",
+      "p": [
+        -0.329,
+        0.18,
+        -0.168
+      ],
+      "s": [
+        0.036,
+        0.25,
+        0.036
+      ],
+      "axis": 1
+    },
+    {
+      "name": "corner_post_0_1",
+      "p": [
+        -0.329,
+        0.18,
+        0.168
+      ],
+      "s": [
+        0.036,
+        0.25,
+        0.036
+      ],
+      "axis": 1
+    },
+    {
+      "name": "corner_post_1_0",
+      "p": [
+        0.329,
+        0.18,
+        -0.168
+      ],
+      "s": [
+        0.036,
+        0.25,
+        0.036
+      ],
+      "axis": 1
+    },
+    {
+      "name": "corner_post_1_1",
+      "p": [
+        0.329,
+        0.18,
+        0.168
+      ],
+      "s": [
+        0.036,
+        0.25,
+        0.036
+      ],
+      "axis": 1
+    },
+    {
+      "name": "lid_board_0",
+      "p": [
+        0,
+        0.349,
+        -0.17025
+      ],
+      "s": [
+        0.788,
+        0.03,
+        0.112
+      ],
+      "axis": 0
+    },
+    {
+      "name": "lid_board_1",
+      "p": [
+        0,
+        0.349,
+        -0.05675000000000001
+      ],
+      "s": [
+        0.788,
+        0.03,
+        0.112
+      ],
+      "axis": 0
+    },
+    {
+      "name": "lid_board_2",
+      "p": [
+        0,
+        0.349,
+        0.056749999999999995
+      ],
+      "s": [
+        0.788,
+        0.03,
+        0.112
+      ],
+      "axis": 0
+    },
+    {
+      "name": "lid_board_3",
+      "p": [
+        0,
+        0.349,
+        0.17025
+      ],
+      "s": [
+        0.788,
+        0.03,
+        0.112
+      ],
+      "axis": 0
+    },
+    {
+      "name": "lid_batten_0",
+      "p": [
+        -0.26,
+        0.321,
+        0
+      ],
+      "s": [
+        0.054,
+        0.026,
+        0.37
+      ],
+      "axis": 2
+    },
+    {
+      "name": "lid_batten_1",
+      "p": [
+        0.26,
+        0.321,
+        0
+      ],
+      "s": [
+        0.054,
+        0.026,
+        0.37
+      ],
+      "axis": 2
+    }
+  ],
+  "interpretation": "Generic authored boarded storage chest with separate removable lid. Dimensions and joinery are design assumptions, not a measured archaeological reconstruction. No metal hardware or hinge mechanism asserted.",
+  "material": "Original procedural longitudinal wood grain and end grain, no source photograph",
+  "native_review": "pending"
+}
