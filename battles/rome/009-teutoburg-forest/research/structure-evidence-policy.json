@@ -45,7 +45,7 @@
     "droge-excavation-plan": {
       "url": "https://doi.org/10.11588/data/CSYOYU",
       "locator": "Published excavation plan dataset, cited by Rost and Wilbers-Rost, Bericht RGK 99 (2018), Fig. 24",
-      "scope": "Plan acquisition pending; no coordinates derived or digitized yet."
+      "scope": "User supplied original supplementary PDF archive on 2026-12-02; all four figures inspected. Figure 24 contains K105/126 overall excavation plan, not a complete construction drawing. See archaeological dataset receipt."
     }
   },
   "rules": [

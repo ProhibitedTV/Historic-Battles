@@ -55,11 +55,21 @@
   ],
   "interpretation": "Excavators consider an existing settlement during the conflict plausible, but occupation at the time is not established. The surviving plan is disturbed and multi-phase. No event placement or full building model is commissioned yet.",
   "next": [
-    "Acquire exact published plan and confirm usage rights",
-    "Digitize measured archaeological observations with source figure and scale",
-    "Separate observed postholes and pits from hypothesized construction",
+    "Review figure 27–30 individual post assignments against figure 24 overview",
+    "Resolve source reuse rights before reproducing original drawing",
+    "Separate archaeological observations from hypothesized construction",
     "Review chronology and competing interpretations before any illustrative reconstruction"
   ],
   "event_placement": false,
-  "publication_approved": false
+  "publication_approved": false,
+  "plan_access": "verified user-supplied supplementary figure 24",
+  "interpreted_plan_measurement": {
+    "figure": 24,
+    "method": "vector highlighted building area, minimum rotated bounding rectangle calibrated from the 10 m printed scale bar",
+    "scale_m_per_pdf_point": 0.14377524762651606,
+    "approximate_length_m": 14.4,
+    "approximate_width_m": 6.6,
+    "highlighted_area_m2": 85.6,
+    "classification": "published interpreted footprint envelope; not exact original wall dimensions or chronological proof"
+  }
 }
