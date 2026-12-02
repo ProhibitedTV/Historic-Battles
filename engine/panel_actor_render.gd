@@ -1,8 +1,36 @@
 extends SceneTree
-## Exact-frame native audition only. The retired garment provides material,
-## not geometry. No woodland/ordinary-life scene or publication promotion.
+## Exact-frame native audition using source-informed wool PBR maps.
+## No woodland/ordinary-life scene or publication promotion.
 const Actor=preload("res://cloth_actor.gd")
 const PIN="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+const WOOL_PINS={"albedo.png":"eb65791a2260c379612cbb66c27d59a4355eff2219fe1d7f0a94b0c1ee76a997","normal.png":"0374cd187f8c43999dd82c9b17186c2a7a0248b59643e13cfa553ac366ed301f","roughness.png":"f32f80a153e1cf223c9f731b4a2917712bc7ac99808b1d1ea1653de2cf7722b9"}
+func load_wool(folder:String) -> StandardMaterial3D:
+	var textures:Dictionary={}
+	for name in WOOL_PINS:
+		var path:=folder.path_join(name)
+		if FileAccess.get_sha256(path)!=WOOL_PINS[name]:return null
+		var image:=Image.load_from_file(path)
+		if image==null or image.is_empty() or image.get_size()!=Vector2i(512,512):return null
+		image.generate_mipmaps(name=="normal.png")
+		textures[name]=ImageTexture.create_from_image(image)
+	var material:=StandardMaterial3D.new()
+	material.albedo_texture=textures["albedo.png"]
+	material.normal_enabled=true
+	material.normal_texture=textures["normal.png"]
+	material.normal_scale=.65
+	material.roughness_texture=textures["roughness.png"]
+	material.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
+	material.roughness=1.
+	material.metallic=0.
+	material.metallic_specular=.25
+	material.texture_repeat=true
+	material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	# Panel chart coordinates approximate rest metres; the source tile
+	# represents 32 mm. This is an illustrative weave-scale candidate.
+	material.uv1_scale=Vector3(31.25,31.25,1)
+	return material
+
 # Render-only overrides: the Blender transparency shader does not survive
 # GLTF export as alphaMode. Preserve the actual atlas and rig.
 func refine_actor_materials(actor:Node3D) -> Dictionary:
@@ -47,25 +75,14 @@ func _initialize() -> void:
 	call_deferred("run")
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
-	if args.size()!=4 or FileAccess.get_sha256(args[2])!=PIN:
+	if args.size()!=5 or FileAccess.get_sha256(args[2])!=PIN:
 		quit(1)
 		return
-	var source:=GLTFDocument.new()
-	var state:=GLTFState.new()
-	if source.append_from_file(args[2],state)!=OK:
+	var textile:=load_wool(args[4])
+	if textile==null:
+		push_error("Source-informed plain wool material verification failed")
 		quit(1)
 		return
-	var control:=source.generate_scene(state)
-	if control==null:
-		quit(1)
-		return
-	var tunics:=control.find_children("IndependentTwoPanelTunic*","MeshInstance3D",true,false)
-	if tunics.size()!=1:
-		control.free()
-		quit(1)
-		return
-	var textile:Material=tunics[0].get_active_material(0)
-	control.free()
 	var world:=Node3D.new()
 	root.add_child(world)
 	var actor:=Actor.new()
@@ -78,6 +95,9 @@ func run() -> void:
 		push_error("Reviewed eye/hair material inventory failed")
 		quit(1)
 		return
+	presentation["textile_id"]="wool-plain"
+	presentation["textile_maps"]=WOOL_PINS
+	presentation["textile_tile_m"]=.032
 	var witness=JSON.parse_string(FileAccess.get_file_as_string(args[0].path_join("actor-samples.json")))
 	var names:Array=witness["bone_names"]
 	var root_index:=names.find("root")
