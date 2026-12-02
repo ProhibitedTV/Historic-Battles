@@ -56,12 +56,23 @@ def feather(name,start,end,width,thick,m,arch=0.0):
     faces.extend([tuple(range(sides-1,-1,-1)),tuple(rings*sides+k for k in range(sides))])
     return mesh(name,verts,faces,m)
 def lathe(name,profile,m,n=128):
-    # Closed radial profile, no singular zero-radius ring.
-    v=[(r*math.cos(2*math.pi*k/n),r*math.sin(2*math.pi*k/n),z) for r,z in profile for k in range(n)]
-    f=[]
-    for j in range(len(profile)):
-        q=(j+1)%len(profile)
-        for k in range(n):f.append((j*n+k,j*n+(k+1)%n,q*n+(k+1)%n,q*n+k))
+    # Bottom and inner basin each terminate in a single pole, not a hole
+    # or a ring of coincident vertices. The wall is one closed surface.
+    if profile[0][0]!=0 or profile[-1][0]!=0 or any(r<=0 for r,z in profile[1:-1]):
+        raise ValueError("Invalid radial vessel profile")
+    v=[];rings=[];f=[]
+    for r,z in profile:
+        start=len(v)
+        if r==0:v.append((0,0,z));rings.append([start])
+        else:
+            v.extend((r*math.cos(2*math.pi*k/n),r*math.sin(2*math.pi*k/n),z) for k in range(n))
+            rings.append(list(range(start,start+n)))
+    for a,b in zip(rings,rings[1:]):
+        for k in range(n):
+            l=(k+1)%n
+            if len(a)==1:f.append((a[0],b[l],b[k]))
+            elif len(b)==1:f.append((a[k],a[l],b[0]))
+            else:f.append((a[k],a[l],b[l],b[k]))
     return mesh(name,v,f,m)
 def init():
     bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
@@ -103,7 +114,7 @@ def signum(m,shadow,wood):
         between("Disk attachment",(0,.018,z),(0,.029,z),.024,shadow)
     ellipsoid("Rounded terminal",(0,0,2.04),(.028,.028,.041),m)
 def vessel(m,shadow,wood):
-    profile=[(.003,.008),(.053,.008),(.061,.012),(.068,.021),(.100,.032),(.118,.050),(.120,.060),(.117,.064),(.112,.060),(.112,.052),(.094,.036),(.064,.024),(.003,.021)]
+    profile=[(0,.008),(.053,.008),(.061,.012),(.068,.021),(.100,.032),(.118,.050),(.120,.060),(.117,.064),(.112,.060),(.112,.052),(.094,.036),(.064,.024),(0,.021)]
     bowl=lathe("Shallow bronze bowl",profile,m)
     # Rounded display handle, deliberately simplified from ornate comparator.
     ellipsoid("Integral rounded handle",(.181,0,.052),(.075,.020,.010),m)
@@ -116,6 +127,7 @@ def camera_at(loc,target,scale):
     bpy.context.scene.camera=cam
 def lighting(target,scale):
     scene=bpy.context.scene
+    if scene.world is None:scene.world=bpy.data.worlds.new('Review environment')
     scene.world.color=(.16,.16,.16)
     for loc,power,size in [((-2,-3,4),850,3),((3,0,3),600,2),((0,3,4),1000,2)]:
         bpy.ops.object.light_add(type="AREA",location=Vector(target)+Vector(loc)*scale)
