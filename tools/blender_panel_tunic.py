@@ -28,6 +28,13 @@ def build(body,arm,material,height,ease,draped=False,tailored=False):
             upper=max(0.,min(1.,(t-.62)/.38))
             base-=.055*upper*upper*(3-2*upper)
             base-=.022*math.exp(-((t-.60)/.17)**2)
+            # Native trial at 55 mm ease passed all five posed clearance
+            # checks but exceeded the overall width at the lower panel.
+            # Decouple lower-panel fullness from upper fit allowance.
+            # Smooth cap avoids a crease where the hem meets the waist;
+            # never clip the evaluated mesh or bypass the final fit gates.
+            cap=.312
+            base=.5*(base+cap-math.sqrt((base-cap)**2+.003**2))
         return base*scale
     scale=height/1.66589
     verts=[];faces=[];uvs=[];lookup={}
@@ -241,7 +248,7 @@ def main():
     body=bpy.data.objects["MakeHumanBody"];old=bpy.data.objects["FittedClothStudy"];arm=bpy.data.objects["MakeHumanSkeleton"]
     material=old.data.materials[0]
     scene=bpy.context.scene;trials=[];chosen=None;garment=None
-    for ease in (.015,.035,.055,.075):
+    for ease in ((.045,.050,.055,.060,.065,.075) if a.tailored else (.015,.035,.055,.075)):
         scene.frame_set(1);bpy.context.view_layer.update()
         garment,pattern=build(body,arm,material,height,ease,a.draped,a.tailored)
         original=[v.co.copy() for v in garment.data.vertices]
