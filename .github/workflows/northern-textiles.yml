@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python tools/northern_textiles.py --evidence battles/rome/009-teutoburg-forest/research/northern-material-culture.json --out "$RUNNER_TEMP/textiles"
-      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_northern_textiles.py -- "$RUNNER_TEMP/textiles" "$PWD/engine/art/domestic/draped_textile/textile_lod0.obj" "$RUNNER_TEMP/textiles/review"
       - name: Reuse sealed clothed performance control
         uses: actions/download-artifact@v4
