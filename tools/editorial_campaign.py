@@ -58,14 +58,15 @@ def run(a):
           "editorial_sha256":ea.plan_key(clock),"publication_approved":False}
     print(json.dumps({**plan,"out":str(out),"scratch":str(scratch),
         "survey_scratch_required":max(survey.scratch_required(r["frames"]) for r in survey.orders(clock)),
-        "lanes":["archaeology-recovery","full-duration-survey-and-assembly"]+(["tailored-character-art"] if character else [])},indent=2),flush=True)
+        "lanes":["full-duration-survey-and-assembly","archaeology-recovery"]+(["tailored-character-art"] if character else [])+(["wildlife-source-intake"] if wildlife and wildlife["assets"] else [])},indent=2),flush=True)
     if not a.launch:return
     dispatch.require_start()
     if not a.idle_confirmed:raise ValueError("Confirm all other GPU work exited")
     if not os.path.ismount("/mnt/z") or not prod.is_relative_to(Path("/mnt/z")):raise ValueError("NAS unavailable")
     if not scratch.is_dir() or scratch.is_relative_to(Path("/mnt/z")):raise ValueError("Existing local scratch required")
     if shutil.disk_usage(prod).free<20*GIB:raise ValueError("Require 20 GiB free NAS")
-    if shutil.disk_usage(scratch).free<3*GIB:raise ValueError("Require 3 GiB free local scratch")
+    required=max(survey.scratch_required(r["frames"]) for r in survey.orders(clock))
+    if shutil.disk_usage(scratch).free<required:raise ValueError("Insufficient full-shot local scratch: "+str(required))
     token=gpu_ownership.acquire()
     try:
         survey.gpu_gate(c);dispatch.runtime(c,scratch)
@@ -106,10 +107,13 @@ def run(a):
             survey.main(argparse.Namespace(config=derived,inputs=inputs,forest=forest,audio=audio,
                 out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True))
             result=studio.read(target/"editorial-report.json")
+            status_record=studio.read(target/"job-status.json")
+            if status_record.get("failed_shots") or status_record.get("audio_error"):
+                raise ValueError("Partial editorial review retained: "+str(target/"job-status.json"))
             return {"candidate_frames":result["candidate_frames"],"missing_frames":result["missing_frames"],
                     "report_sha256":studio.digest(target/"editorial-report.json")}
-        attempt("archaeology-recovery",archaeology)
         attempt("full-duration-survey-and-assembly",editorial)
+        attempt("archaeology-recovery",archaeology)
         if character:
             local=scratch/("character-"+revision[:12]);local.mkdir(exist_ok=True)
             attempt("tailored-character-art",lambda:character_art_lane.run(c,a.human.resolve(),a.eyes.resolve(),a.blender,out/"character",local,revision,character))

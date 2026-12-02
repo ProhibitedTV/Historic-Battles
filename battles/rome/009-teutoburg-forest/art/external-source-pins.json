@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "artifacts": {
+    "animals": 15573779126,
+    "environment": 15575305494
+  },
+  "assets": {
+    "red-fox": {
+      "lod0.glb": "1eb74228b1669ef8a95dfc9d16fce22fb1bcad6c5df738583b33dfd6cfd2e304",
+      "lod1.glb": "901920897cc62ba153ffd0ba705d26f0ee0d6bca1d6f50ad7888ac8196ce5ccb",
+      "lod2.glb": "2816831cdd73be58e732e03a9cc54b66696ed9b9022eee83324f6451bc34bb5a"
+    },
+    "roe-deer": {
+      "lod0.glb": "f4feff979223fe7f24e666a9d8541600a3f65d15fb145eb68250d5f65b701136",
+      "lod1.glb": "2761025c7be21b96af5b21493c3f8765c8219938c5ba50a7cff7cf65daecdce4",
+      "lod2.glb": "46dbe5fb4bb305f337328902511d1b716852c4e37f53149fa2fa04747586f7a9"
+    },
+    "dead_tree_trunk": {
+      "dead_tree_trunk.bin": "c1ac6b3195246e8647a28eee2fbfdd4712a045c7cf2dcb4f5abcc2d40a446ca6",
+      "model.gltf": "63133e2cd4c8c9d08114ef158284403ba4fad802b7f1162f73a8323b509a1b53",
+      "provider-files.json": "dac1e380d64f41032fd2344807e412d7b372f097d9e8b55df67a593d924159c0",
+      "provider-info.json": "7bb8524f8358a7c6c65ae6334d2f2ce06bf00f252163856c15d68e8f5019bdbf",
+      "textures/dead_tree_trunk_arm_2k.jpg": "f244cfbfab760d877980065593710f74947bb70eac9d47d9a189537d23ba1f6b",
+      "textures/dead_tree_trunk_diff_2k.jpg": "57b3f04a2b9b1017abfefbbca1b5d4f5421960fefd964a0b9dd4036be4d58d0c",
+      "textures/dead_tree_trunk_nor_gl_2k.jpg": "9447959386aa3ee0e3552bd095c3dbbcb13c58cc6a87cb4b51cc4517b695040c"
+    },
+    "fern_02": {
+      "fern_02.bin": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c",
+      "model.gltf": "50540d37531f93fd693d5340d5b3095c9d6d2834fa05c74bea797d54f290cb6a",
+      "provider-files.json": "a3e43a1dad9a175defdc5816daed6ab1192d4dcd4c8f8a5becd44e63616ba0b3",
+      "provider-info.json": "48ef6d99565b4da6942bb744121a2176aabf3dc5e75acf77c9784d25c096013c",
+      "textures/fern_02_arm_2k.jpg": "1eaf9bd29e2d83a77ca5d89bdddebcd9216b8b4ba244644580fe5b89bbe713f1",
+      "textures/fern_02_diff_2k.jpg": "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b",
+      "textures/fern_02_nor_gl_2k.jpg": "dfe1ac4a428d21f7c134411500177d66b8dd800c8fec6f0040c50f44414a777b"
+    },
+    "rock_moss_set_01": {
+      "model.gltf": "794beaf2f4dc0ab155114f286049dc912a8f3287520965ca8bf6bb0d821ae3e2",
+      "provider-files.json": "07302bec237ba887a93ae977bdfd33d464553cbba75ef8393512cc3766d39506",
+      "provider-info.json": "2a1b3a7499f6810e2c9f165b5feed06d52f967a8e11e24bea5be14f6fb4e52ef",
+      "rock_moss_set_01.bin": "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e",
+      "textures/rock_moss_set_01_diff_2k.jpg": "bdee6da8baba67bd7e85e414e669cd46aab9afaf755114fb5163f0e68775c3d6",
+      "textures/rock_moss_set_01_nor_gl_2k.jpg": "f11c238a203eebd5e82da3a50468040a78d25fd2e46783c4ad79b1022b144c0d",
+      "textures/rock_moss_set_01_rough_2k.jpg": "a05a8bd9f2563cf55b738484b894671df7b2391aa02d66451366c5ad38077cd2"
+    },
+    "single_root": {
+      "model.gltf": "ab9a9eb543509f1fca3afadb677352c3272a6ba667b4299b0b43d59bc0ead7e9",
+      "provider-files.json": "82f78d25392b45a4fe3b640df34539a110bac8a359819b494e3c416c16a978d0",
+      "provider-info.json": "fd0f4bcfb3fc3b25c9e70c18c5995f512470b8a460ff4c92abb3ac5cf4b54e8d",
+      "single_root.bin": "6e047b1b10b91b2e6f08fea2daad834e0c34c0f59145a39ce71b029bce11fa69",
+      "textures/single_root_arm_2k.jpg": "73a2af6725af81bdeed83ccfbcce0e45c5aba3f614ff84ac36e6bd91ccbf81e5",
+      "textures/single_root_diff_2k.jpg": "bb096b6517bb5202a21337c57297850615ab48e879dc3f0f31ee7f96581aed83",
+      "textures/single_root_nor_gl_2k.jpg": "66c24b61278fc36f5799264b9c4abce9515875bb332e0c91c7ee13eb4ad931bc"
+    },
+    "tree_stump_01": {
+      "model.gltf": "9fd1a672738ce1023318b9af829ccc725bb05ddcf38ff2de905a66f42d8f5143",
+      "provider-files.json": "08fac545bcd3e6e2c89ab50d8886a7431aa449c32230ab5729e00cb996731e08",
+      "provider-info.json": "f2e054244fee6e38d005e8a172041de80010544ecb01fddad9f4ec24a8799293",
+      "textures/tree_stump_01_arm_2k.jpg": "b025cf566d4ce1da452353f3d98c6ddee2fa63b2b440cfa94d9405de347f846f",
+      "textures/tree_stump_01_diff_2k.jpg": "77d5238bc40168bcff0833dcf6510aecea4a2b6746968fed7879c5ca7864e6f5",
+      "textures/tree_stump_01_nor_gl_2k.jpg": "2cf395f2779c9e3dfab96088af1384573ecc3f36edbd5ccae8dfe26577c969b0",
+      "tree_stump_01.bin": "b4d9ca70b3c908c4a638fbd6a23ed96c84055bbbf14cf44b89e31ad59fa21e0a"
+    }
+  },
+  "publication_approved": false
+}

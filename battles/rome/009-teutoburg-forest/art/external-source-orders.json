@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "publication_approved": false,
+  "animals": [
+    {
+      "id": "roe-deer",
+      "provider": "tevy",
+      "page": "https://tevy.dev/models/roe-deer",
+      "version": "v1",
+      "files": [
+        {
+          "name": "lod0.glb",
+          "url": "https://tevy.dev/models/roe-deer/v1/lod0.glb"
+        },
+        {
+          "name": "lod1.glb",
+          "url": "https://tevy.dev/models/roe-deer/v1/lod1.glb"
+        },
+        {
+          "name": "lod2.glb",
+          "url": "https://tevy.dev/models/roe-deer/v1/lod2.glb"
+        }
+      ]
+    },
+    {
+      "id": "red-fox",
+      "provider": "tevy",
+      "page": "https://tevy.dev/models/red-fox",
+      "version": "v1",
+      "files": [
+        {
+          "name": "lod0.glb",
+          "url": "https://tevy.dev/models/red-fox/v1/lod0.glb"
+        },
+        {
+          "name": "lod1.glb",
+          "url": "https://tevy.dev/models/red-fox/v1/lod1.glb"
+        },
+        {
+          "name": "lod2.glb",
+          "url": "https://tevy.dev/models/red-fox/v1/lod2.glb"
+        }
+      ]
+    }
+  ],
+  "environment": [
+    {
+      "id": "dead_tree_trunk",
+      "role": "deadwood",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/dead_tree_trunk",
+      "resolution": "2k",
+      "format": "gltf"
+    },
+    {
+      "id": "tree_stump_01",
+      "role": "root-flare",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/tree_stump_01",
+      "resolution": "2k",
+      "format": "gltf"
+    },
+    {
+      "id": "single_root",
+      "role": "exposed-root",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/single_root",
+      "resolution": "2k",
+      "format": "gltf"
+    },
+    {
+      "id": "rock_moss_set_01",
+      "role": "rock",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/rock_moss_set_01",
+      "resolution": "2k",
+      "format": "gltf"
+    },
+    {
+      "id": "fern_02",
+      "role": "fern",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/fern_02",
+      "resolution": "2k",
+      "format": "gltf"
+    }
+  ],
+  "materials": [
+    {
+      "id": "rough_linen",
+      "role": "textile-reference",
+      "page": "https://polyhaven.com/a/rough_linen"
+    },
+    {
+      "id": "clay_floor_001",
+      "role": "earth-finish-reference",
+      "page": "https://polyhaven.com/a/clay_floor_001"
+    }
+  ],
+  "held": [
+    {
+      "id": "tree_small_02",
+      "reason": "Source identifies African species; do not substitute for regional trees."
+    },
+    {
+      "id": "planter_pot_clay",
+      "reason": "Modern planter, not an archaeological vessel."
+    }
+  ],
+  "license_urls": [
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    "https://polyhaven.com/license",
+    "https://polyhaven.com/our-api"
+  ]
+}
