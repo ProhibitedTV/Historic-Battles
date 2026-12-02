@@ -39,12 +39,29 @@ bsdf.inputs["Base Color"].default_value=(.28,.19,.12,1)
 bsdf.inputs["Roughness"].default_value=.88
 bsdf.inputs["Sheen Weight"].default_value=.22
 trials=[];chosen=None;garment=None
+# Measure the actual source in nine evaluated poses, before building any cloth.
+# Keep this witness on failed trials as well as accepted ones.
+survey={}
+for frame in (1,16,31,46,61,76,91,106,121):
+    scene.frame_set(frame);bpy.context.view_layer.update()
+    mesh=body.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    coords=[v.co.copy() for v in mesh.vertices]
+    bands=[]
+    scale=height/1.66589
+    for low,high in ((.08,.12),(.12,.16),(.16,.20),(.20,.24),(.24,.28)):
+        points=[p for p in coords if low*scale<=abs(p.x)<high*scale and p.z>1.20*scale and p.z<1.58*scale]
+        bands.append({'lateral_band_m':[low*scale,high*scale],'samples':len(points),'max_z_m':max((p.z for p in points),default=None),'min_y_m':min((p.y for p in points),default=None),'max_y_m':max((p.y for p in points),default=None)})
+    survey[str(frame)]=bands
+write('source-shoulder-survey.json',{'source_sha256':PIN,'height_m':height,'poses':survey,'publication_approved':False})
 POSES=(1,16,31,46,61,76,91,106,121)
-# Previous actual trial: at 75 mm the neck cleared, while all remaining
-# body contacts were lateral. Separate chest depth allowance from pattern width.
-for ease,opening,reduction,cap in ((.075,.58,.035,.293),(.075,.52,.045,.288),(.080,.48,.050,.286),(.085,.52,.055,.282),(.085,.46,.060,.280),(.090,.45,.065,.278)):
+# Actual artifact 15628016470: all six prior candidates failed, with 376–589
+# body contacts, chiefly shoulder-neck; local corrections saturated at 45 mm.
+# Keep the narrower successful width range, change the authored upper seam and
+# neckline geometry instead of weakening collision thresholds or hiding anatomy.
+# Each candidate is a separate hypothesis; none is production approved.
+for ease,opening,reduction,cap,rise,neck,depth in ((.085,.46,.060,.280,.055,.125,.025),(.085,.46,.060,.280,.080,.135,.035),(.085,.46,.060,.280,.105,.145,.045),(.080,.48,.050,.286,.080,.145,.035),(.090,.45,.065,.278,.105,.135,.045),(.080,.48,.065,.278,.065,.145,.055)):
     scene.frame_set(1);bpy.context.view_layer.update()
-    garment,pattern=panel.build(body,arm,material,height,ease,True,True,armhole_fraction=opening,upper_reduction=reduction,panel_cap=cap)
+    garment,pattern=panel.build(body,arm,material,height,ease,True,True,armhole_fraction=opening,upper_reduction=reduction,panel_cap=cap,shoulder_rise=rise,neck_halfwidth=neck,neck_depth_extra=depth)
     original=[v.co.copy() for v in garment.data.vertices]
     rows,history=panel.fit_panel(body,garment,arm,height,original,frames=POSES)
     # Recheck the entire four-second idle at nine poses, not just the first half.
@@ -55,8 +72,9 @@ for ease,opening,reduction,cap in ((.075,.58,.035,.293),(.075,.52,.045,.288),(.0
     width=max(v.co.x for v in garment.data.vertices)-min(v.co.x for v in garment.data.vertices)
     upper=[v.co.x for v in garment.data.vertices if v.co.z>1.20*height/1.66589]
     accepted=panel.valid_fit(rows) and width<=.63*height/1.66589 and max(upper)-min(upper)<=.55*height/1.66589
-    trial={"armhole_fraction":opening,"upper_reduction":reduction,"panel_cap":cap,"pattern":pattern,"poses":rows,"width_m":width,"upper_width_m":max(upper)-min(upper),"fit_history":history,"accepted":accepted}
+    trial={"shoulder_rise_m":rise*height/1.66589,"neck_halfwidth_m":neck*height/1.66589,"neck_depth_extra_m":depth*height/1.66589,"armhole_fraction":opening,"upper_reduction":reduction,"panel_cap":cap,"pattern":pattern,"poses":rows,"width_m":width,"upper_width_m":max(upper)-min(upper),"fit_history":history,"accepted":accepted}
     trials.append(trial);write("fit.json",{"source_sha256":PIN,"trials":trials,"visual_approved":False})
+    print("NATIVE_SOURCED_WARDROBE_TRIAL",json.dumps({k:v for k,v in trial.items() if k!="fit_history"}),flush=True)
     if accepted:chosen=trial;break
     bpy.data.objects.remove(garment,do_unlink=True);garment=None
 if chosen is None:raise ValueError("No sourced-body garment passed existing clearance thresholds")
