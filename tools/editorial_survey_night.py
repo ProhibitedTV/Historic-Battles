@@ -217,9 +217,12 @@ def publish_graphics(c,clock,folder,out,prior,manifest):
     if not graphics.exists():
         # Prefer the explicitly selected completed campaign, then the
         # known earlier recovery namespace. Never mutate either.
-        candidates=([prior/"graphics"] if prior else [])+[out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"]
+        candidates=([Path(c["graphics_inbox"])] if c.get("graphics_inbox") else [])+([prior/"graphics"] if prior else [])+[out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"]
         for source in candidates:
             if not source.is_dir() or source.resolve()==graphics.resolve():continue
+            if c.get("graphics_inbox") and source==Path(c["graphics_inbox"]):
+                import hosted_graphics_intake
+                hosted_graphics_intake.verify(source,clock,c["ffprobe"])
             try:
                 gm=studio.read(source/"media.json")
                 ea.schedule(clock,gm,source)

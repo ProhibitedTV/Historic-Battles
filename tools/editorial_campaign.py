@@ -50,6 +50,13 @@ def run(a):
         prior=prior.resolve();survey.separate([prior,frozen,audio,inputs,forest,out,scratch])
     previous=survey.prior_plan(prior,clock,pins)
     c=stage_config(config,revision)
+    graphics_inbox=getattr(a,"graphics_inbox",None)
+    if graphics_inbox:
+        graphics_inbox=graphics_inbox.resolve()
+        survey.separate([graphics_inbox,frozen,config,audio,inputs,forest,out,scratch]+([prior] if prior else []))
+        import hosted_graphics_intake
+        hosted_graphics_intake.verify(graphics_inbox,clock,c["ffprobe"])
+        c["graphics_inbox"]=str(graphics_inbox)
     if bool(a.human)!=bool(a.eyes):raise ValueError("Provide both sealed character source directories")
     character=None
     if a.human:
@@ -137,6 +144,7 @@ if __name__=="__main__":
     p.add_argument("--scratch",type=Path,required=True)
     p.add_argument("--human",type=Path);p.add_argument("--eyes",type=Path);p.add_argument("--blender",default="blender")
     p.add_argument("--wildlife-inbox",type=Path)
+    p.add_argument("--graphics-inbox",type=Path,help="Explicit extracted, hash-pinned hosted historical graphics artifact")
     p.add_argument("--reuse-editorial",type=Path,help="Explicit prior editorial directory; reuse only verified exact full-shot candidates")
     p.add_argument("--editorial-daytime-approved",action="store_true",help="Explicit operator authorization: editorial render only, including daytime; skip independent art lanes")
     p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
