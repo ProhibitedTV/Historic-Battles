@@ -398,7 +398,36 @@
         "augustus-coin",
         "antony-coin"
       ],
-      "approval": false
+      "approval": false,
+      "presence_evidence": [
+        {
+          "formation": "XIX",
+          "tier": "direct-literary-reference",
+          "sources": [
+            "tacitus"
+          ],
+          "limitations": "Later recovery account; exact AD 9 appearance unknown"
+        },
+        {
+          "formation": "XVII",
+          "tier": "strong-institutional-inference",
+          "sources": [
+            "standards",
+            "legio17"
+          ],
+          "limitations": "Individual standard not identified"
+        },
+        {
+          "formation": "XVIII",
+          "tier": "strong-institutional-inference",
+          "sources": [
+            "standards",
+            "legio18"
+          ],
+          "limitations": "Individual standard not identified"
+        }
+      ],
+      "design_policy": "Commission conservative digital visual candidates after verifying close Augustan comparanda; unknown colors, emblems and exact appearance stay null; no automatic promotion."
     },
     "palette": {
       "policy": "No unit-specific uniform color. Undyed or subdued textile candidate palettes only as explicitly illustrative, subject to separate evidence and visual review.",
