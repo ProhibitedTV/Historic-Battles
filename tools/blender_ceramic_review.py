@@ -105,7 +105,8 @@ jar.data.calc_loop_triangles()
 for t in jar.data.loop_triangles:
     a,b,c=[uv.data[i].uv for i in t.loops]
     if abs((b-a).cross(c-a))<1e-12:raise ValueError("Degenerate refined UV")
-dims=jar.dimensions
+bpy.context.view_layer.update()
+dims=jar.dimensions.copy()
 if abs(dims.z-.110)>.002 or abs(max(dims.x,dims.y)-.135)>.002:raise ValueError("Refinement left original scale envelope")
 clay=bpy.data.materials.new("Original unglazed greyware");clay.use_nodes=True
 nodes=clay.node_tree.nodes;links=clay.node_tree.links;bsdf=nodes.get("Principled BSDF")
