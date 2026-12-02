@@ -4,8 +4,9 @@ No new source geometry, no downloaded motion, no changes to existing VAT or film
 Run in Blender; retain diagnostics even if a candidate fails.
 """
 import bpy,sys,json,hashlib,math
-from performance_glb import name_animation
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from performance_glb import name_animation
 from mathutils import Quaternion,Vector
 from mathutils.bvhtree import BVHTree
 source,out=map(Path,sys.argv[sys.argv.index("--")+1:])
