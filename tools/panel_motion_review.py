@@ -23,6 +23,9 @@ def verify(images,cache,actor):
     presentation=r.get("presentation",{})
     if presentation.get("eye_alpha_scissor")!=.5 or presentation.get("eye_atlas_alpha_pixels",0)<10000 or presentation.get("eye_atlas_opaque_pixels",0)<1000000 or presentation.get("hair_surfaces")!=4 or presentation.get("brow_surfaces")!=1:
         raise ValueError("Native eye and hair material witness missing")
+    wool={"albedo.png":"eb65791a2260c379612cbb66c27d59a4355eff2219fe1d7f0a94b0c1ee76a997","normal.png":"0374cd187f8c43999dd82c9b17186c2a7a0248b59643e13cfa553ac366ed301f","roughness.png":"f32f80a153e1cf223c9f731b4a2917712bc7ac99808b1d1ea1653de2cf7722b9"}
+    if presentation.get("textile_id")!="wool-plain" or presentation.get("textile_maps")!=wool or presentation.get("textile_tile_m")!=.032:
+        raise ValueError("Source-informed wool witness missing")
     rows=r["frames"]
     for row in rows:
         bounds=row.get("cloth_joint_bounds",[])
