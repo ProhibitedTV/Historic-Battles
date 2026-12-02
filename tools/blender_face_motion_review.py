@@ -9,9 +9,12 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 args=sys.argv[sys.argv.index("--")+1:]
 source,out=map(Path,args[:2]);out.mkdir(parents=True,exist_ok=False)
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from blender_portrait_refinement import brow_undercoat,skin_response
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 PIN="125c17cd76ddf4caf77de580cc7731cba7a108b7ae493d237d211fc5d5d51375"
-if len(args)!=3 or sha(source)!=PIN:raise ValueError("Changed exact glance source")
+probe=len(args)==4 and args[3]=="probe"
+if len(args) not in (3,4) or len(args)==4 and not probe or sha(source)!=PIN:raise ValueError("Changed exact glance source")
 raw=source.read_bytes();length=struct.unpack_from("<I",raw,12)[0]
 doc=json.loads(raw[20:20+length]);binary=raw[28+length:]
 def array(index):
@@ -34,6 +37,11 @@ rigs=[o for o in scene.objects if o.type=="ARMATURE"]
 if len(rigs)!=1 or len(rigs[0].data.bones)!=163:raise ValueError("Changed rig")
 rig=rigs[0];body=bpy.data.objects["MakeHumanBody"]
 if len(body.data.vertices)!=14517:raise ValueError("Changed body correspondence")
+def geometry_digest(obj):
+    return hashlib.sha256(np.asarray([tuple(v.co) for v in obj.data.vertices],dtype='<f4').tobytes()).hexdigest()
+preserved_names=("MakeHumanBody","SourceHighPolyEyes","ScalpRootedStrandHair","AnatomicalBrowFibers")
+preserved_geometry={name:geometry_digest(bpy.data.objects[name]) for name in preserved_names}
+
 # Existing CC0 cast-02 diffuse, selected after the cast-01 eye-area
 # discoloration was visible in actual moving footage. Do not mix the
 # previous identity's normal texture into this separate candidate.
@@ -74,6 +82,9 @@ verts=[body.matrix_world@v.co for v in body.data.vertices]
 body.data.calc_loop_triangles()
 faces=[tuple(t.vertices) for t in body.data.loop_triangles]
 tree=BVHTree.FromPolygons(verts,faces,all_triangles=True)
+source_brow=bpy.data.objects["AnatomicalBrowFibers"]
+brow_refinement=brow_undercoat(tree,source_brow,rig)
+skin_refinement=skin_response(body,rig,skin)
 def coord(v):return Vector((float(v[0]),-float(v[2]),float(v[1])))
 rng=random.Random(9042);positions=[];triangles=[];root_errors=[];rejections=0
 # Two distinct fine edge fibres per original front root. Alternate
@@ -83,7 +94,7 @@ for index in [i for i in sorted(set(front)) for _ in range(2)]:
     if dist>.004 or normal.y>-.20:rejections+=1;continue
     down=Vector((0,0,-1));tangent=(down-normal*down.dot(normal)).normalized()
     across=normal.cross(tangent).normalized()
-    proposed=nearest+tangent*rng.uniform(.0005,.007)+across*rng.uniform(-.0025,.0025)
+    proposed=nearest+tangent*rng.uniform(.001,.010)+across*rng.uniform(-.0025,.0025)
     p,n,_,d=tree.find_nearest(proposed)
     if d>.004 or n.y>-.20 or p.z<1.588:rejections+=1;continue
     origin=p+n*.00012
@@ -136,30 +147,35 @@ for m in bpy.data.materials:
     if m.name.startswith("Strand hair fiber"):
         b=m.node_tree.nodes.get("Principled BSDF")
         if b:
-            b.inputs["Roughness"].default_value=.59
-            b.inputs["Specular IOR Level"].default_value=.30
+            b.inputs["Roughness"].default_value=.70
+            b.inputs["Specular IOR Level"].default_value=.18
+if any(geometry_digest(bpy.data.objects[name])!=digest for name,digest in preserved_geometry.items()):
+    raise ValueError("Portrait refinement changed original source geometry")
 rig.data.pose_position="POSE";bpy.context.view_layer.update()
 # Head-only review: crop the retired collar out rather than misrepresent
 # this shot as a new clothed performance. The separate panel owns drape.
 for o in scene.objects:
     if o.name.startswith("IndependentTwoPanelTunic"):o.hide_render=True
 scene.world=bpy.data.worlds.new("Diffuse daylight portrait");scene.world.use_nodes=True
-scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.24
-target=Vector((0,-.04,1.580))
-for offset,power,size in (((-.6,-1.1,.65),62,1.15),((.7,-.5,.25),16,1.0),((.3,.7,.5),24,.8)):
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.12
+target=Vector((0,-.04,1.550))
+for offset,power,size in (((-.6,-1.1,.65),62,.9),((.7,-.5,.25),6,1.0),((.3,.7,.5),12,.8)):
     bpy.ops.object.light_add(type="AREA",location=target+Vector(offset));light=bpy.context.object;light.data.energy=power;light.data.size=size
     light.rotation_euler=(target-light.location).to_track_quat("-Z","Y").to_euler()
-bpy.ops.object.camera_add(location=target+Vector((.19,-1.2,.045)));cam=bpy.context.object
-cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.type="ORTHO";cam.data.ortho_scale=.235;scene.camera=cam
+bpy.ops.object.camera_add(location=target+Vector((.11,-.74,.04)));cam=bpy.context.object
+cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.type="PERSP";cam.data.lens=95;cam.data.sensor_width=36;scene.camera=cam
 scene.render.engine="CYCLES";scene.cycles.samples=32;scene.cycles.use_denoising=True
 scene.render.resolution_x=720;scene.render.resolution_y=720
 scene.view_settings.view_transform="AgX";scene.view_settings.exposure=-.3;scene.render.resolution_percentage=100
 frames=out/"frames";frames.mkdir()
 report={"source_sha256":PIN,"original_strands":9000,"new_edge_fibres":len(root_errors),"max_root_clearance_m":max(root_errors),"rejected_proposals":rejections,"joints":163,"reviewed_skin":True,"skin_id":"cast-02","diffuse_sha256":sha(diffuse),"microrelief":"procedural candidate","head_only_review":True,"visual_approved":False,"historical_approved":False,"publication_approved":False,"frames":[]}
+report.update({"probe_only":probe,"brow_undercoat":brow_refinement,"skin_surface_response":skin_refinement,
+               "camera":{"projection":"perspective","lens_mm":95,"sensor_width_mm":36},"source_anatomy_changed":False,"preserved_mesh_geometry_sha256":preserved_geometry})
 def save():(out/"portrait.json").write_text(json.dumps(report,indent=2)+"\n")
 save()
-for frame in range(1,170,3):
+selected=[1,85,169] if probe else list(range(1,170,3))
+for index,frame in enumerate(selected):
     scene.frame_set(frame);bpy.context.view_layer.update()
-    dest=frames/f"frame-{(frame-1)//3:04d}.png";scene.render.filepath=str(dest);bpy.ops.render.render(write_still=True)
+    dest=frames/f"frame-{index:04d}.png";scene.render.filepath=str(dest);bpy.ops.render.render(write_still=True)
     report["frames"].append({"source_frame":frame,"sha256":sha(dest)});save()
 print("NATIVE_FACE_MOTION",len(report["frames"]),len(root_errors),flush=True)

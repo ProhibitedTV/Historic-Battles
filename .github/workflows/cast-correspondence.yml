@@ -10,6 +10,8 @@ on:
       - 'tools/blender_grounded_walk.py'
       - 'tools/reuse_native_gait.py'
       - 'tools/blender_face_motion_review.py'
+      - 'tools/blender_portrait_refinement.py'
+      - 'tests/test_panel_physics_receipt.py'
       - 'tools/panel_gait_input.py'
       - 'tools/panel_cache_export.py'
       - 'tools/panel_render_charts.py'
@@ -424,6 +426,20 @@ jobs:
         run: |
           set -euo pipefail
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_face_motion_review.py -- "$RUNNER_TEMP/motion/AttentiveGlance.glb" "$RUNNER_TEMP/face-motion" "$RUNNER_TEMP/face-skin/cast-02-diffuseTexture.png"
+          python3 - "$RUNNER_TEMP/face-motion" <<'PY'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);r=json.loads((root/"portrait.json").read_text())
+          assert r["probe_only"] is False and r["publication_approved"] is False
+          assert r["source_sha256"]=="125c17cd76ddf4caf77de580cc7731cba7a108b7ae493d237d211fc5d5d51375"
+          assert r["original_strands"]==9000 and r["joints"]==163 and len(r["preserved_mesh_geometry_sha256"])==4
+          assert r["brow_undercoat"]["source_fibres_preserved"]==640 and r["brow_undercoat"]["new_fibres"]==1280
+          assert r["brow_undercoat"]["maximum_root_clearance_m"]<.0005
+          assert [x["source_frame"] for x in r["frames"]]==list(range(1,170,3))
+          assert len(list((root/"frames").glob("*.png")))==57
+          for i,row in enumerate(r["frames"]):
+              assert hashlib.sha256((root/"frames"/f"frame-{i:04d}.png").read_bytes()).hexdigest()==row["sha256"]
+          print("NATIVE_PORTRAIT_RECEIPT",57,"frames; source geometry preserved; no visual approval")
+          PY
           ffmpeg -v error -framerate 10 -i "$RUNNER_TEMP/face-motion/frames/frame-%04d.png" -frames:v 57 -c:v libx264 -crf 17 -pix_fmt yuv420p "$RUNNER_TEMP/face-motion/diagnostic-motion.mp4"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -492,7 +508,7 @@ jobs:
           env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_panel_tunic_motion.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT" "$RUNNER_TEMP/combined-skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/combined-skin/cast-01-normalmapTexture.png" "$RUNNER_TEMP/gait" "$RUNNER_TEMP/standing-panel"
           ffmpeg -v error -framerate 10 -i "$ROOT/frames/frame-%04d.png" -frames:v 49 -c:v libx264 -crf 17 -pix_fmt yuv420p "$ROOT/diagnostic-motion.mp4"
           if ! python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("technical_pass") is True else 1)' "$ROOT/tunic-simulation.json"; then
-            echo "Combined simulation rejected; no Godot promotion"; exit 0
+            echo "Combined simulation rejected; no Godot promotion"; exit 1
           fi
           /usr/bin/python3 tools/panel_cache_export.py "$ROOT" "$ROOT/godot-cache"
           curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip

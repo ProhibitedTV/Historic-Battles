@@ -7,19 +7,38 @@ import numpy as np
 from panel_render_charts import render_charts
 PIN="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def validate_physics(r):
+    """Independently recheck the complete measured dressing/settling witness."""
+    if r.get("source_sha256")!=PIN or r.get("technical_pass") is not True or r.get("settling_pass") is not True or r.get("publication_approved") is not False:
+        raise ValueError("Panel not technically accepted")
+    start,end=r["motion_start"],r["motion_end"]
+    if end-start!=144 or r.get("fps")!=30:raise ValueError("Incorrect motion length or rate")
+    samples=r["samples"]
+    settled=[x for x in samples if start-12<=x["frame"]<start]
+    motion=[x for x in samples if start<=x["frame"]<=end]
+    if [x["frame"] for x in settled]!=list(range(start-12,start)) or [x["frame"] for x in motion]!=list(range(start,end+1)):
+        raise ValueError("Incomplete physics evidence")
+    for x in settled:
+        for key,limit in (("rms_velocity_m_s",.03),("maximum_velocity_m_s",.12)):
+            if not math.isfinite(x[key]) or not 0<=x[key]<=limit:raise ValueError("Unsettled panel")
+    if r.get("gait_mode",False):
+        error=r.get("standing_dressing_joint_error_m",float("nan"))
+        if start!=256 or r.get("dressing_transition_frames")!=[46,135] or not math.isfinite(error) or not 0<=error<=1e-5:
+            raise ValueError("Invalid accepted-standing dressing correspondence")
+        if [x["frame"] for x in samples]!=list(range(1,end+1)):
+            raise ValueError("Incomplete dressing transition evidence")
+        if any(x[key]!=0 for x in settled for key in ("body_intersections","self_intersections")):
+            raise ValueError("Intersecting final settling window")
+        for key in ("body_intersections","self_intersections"):
+            if r.get("dressing_transition_max_"+key)!=max(x[key] for x in samples[:start-1]):
+                raise ValueError("Dressing contact summary contradicts measured samples")
+    if any(x[key]!=0 for x in motion for key in ("body_intersections","self_intersections")):
+        raise ValueError("Penetrating panel")
+    return start,end
 def convert(root,out):
     root,out=Path(root),Path(out)
     receipt=root/"tunic-simulation.json";r=json.loads(receipt.read_text())
-    if r.get("source_sha256")!=PIN or r.get("technical_pass") is not True or r.get("settling_pass") is not True or r.get("publication_approved") is not False:raise ValueError("Panel not technically accepted")
-    start,end=r["motion_start"],r["motion_end"]
-    if end-start!=144:raise ValueError("Incorrect motion length")
-    samples=r["samples"]
-    settled=[x for x in samples if start-12<=x["frame"]<start];motion=[x for x in samples if start<=x["frame"]<=end]
-    if [x["frame"] for x in settled]!=list(range(start-12,start)) or [x["frame"] for x in motion]!=list(range(start,end+1)):raise ValueError("Incomplete physics evidence")
-    for x in settled:
-        for k,v in (("rms_velocity_m_s",.03),("maximum_velocity_m_s",.12)):
-            if not math.isfinite(x[k]) or not 0<=x[k]<=v:raise ValueError("Unsettled panel")
-    if any(x[k]!=0 for x in motion for k in ("body_intersections","self_intersections")):raise ValueError("Penetrating panel")
+    start,end=validate_physics(r)
     source=root/"panel-deformation.npz";actor=root/"measured-actor.glb"
     if sha(source)!=r.get("cache_sha256") or sha(actor)!=r.get("actor_sha256"):raise ValueError("Changed measured candidate")
     with np.load(source,allow_pickle=False) as d:
