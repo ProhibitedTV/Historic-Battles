@@ -14,6 +14,14 @@ def mat(name,color,metal,rough):
     p=m.node_tree.nodes.get("Principled BSDF")
     p.inputs["Base Color"].default_value=(*color,1)
     p.inputs["Metallic"].default_value=metal;p.inputs["Roughness"].default_value=rough
+    # Subtle original surface response, not an inferred recovered alloy/patina.
+    if metal>.5:
+        nodes=m.node_tree.nodes;links=m.node_tree.links
+        noise=nodes.new("ShaderNodeTexNoise");noise.inputs["Scale"].default_value=155;noise.inputs["Detail"].default_value=3
+        ramp=nodes.new("ShaderNodeMapRange");ramp.inputs["To Min"].default_value=max(.25,rough-.04);ramp.inputs["To Max"].default_value=min(.85,rough+.20)
+        links.new(noise.outputs["Fac"],ramp.inputs["Value"]);links.new(ramp.outputs["Result"],p.inputs["Roughness"])
+        bump=nodes.new("ShaderNodeBump");bump.inputs["Strength"].default_value=.14;bump.inputs["Distance"].default_value=.0005
+        links.new(noise.outputs["Fac"],bump.inputs["Height"]);links.new(bump.outputs["Normal"],p.inputs["Normal"])
     return m
 def mesh(name,v,f,m):
     data=bpy.data.meshes.new(name);data.from_pydata(v,[],f);data.update()
@@ -157,7 +165,7 @@ def main():
         scale=.7 if name!="bronze-vessel-study" else .16
         lighting(target,scale)
         views=[]
-        cameras=[((.45,-1.4,2.23),(0,0,2.09),.60),((1.5,-3.5,2.4),(0,0,1.14),2.60)] if name=="aquila-study" else [((.40,-1.2,2.05),(0,0,1.77),.75),((1.5,-3.5,2.4),(0,0,1.05),2.45)] if name=="signum-study" else [((.35,-.6,.42),(.07,0,.035),.42),((-.2,.42,.55),(.07,0,.035),.43)]
+        cameras=[((.45,-1.4,2.23),(0,0,2.09),.80),((1.5,-3.5,2.4),(0,0,1.14),4.65)] if name=="aquila-study" else [((.40,-1.2,2.05),(0,0,1.77),.75),((1.5,-3.5,2.4),(0,0,1.05),4.30)] if name=="signum-study" else [((.35,-.6,.42),(.07,0,.035),.42),((-.2,.42,.55),(.07,0,.035),.43)]
         for i,(loc,tgt,span) in enumerate(cameras):
             camera_at(loc,tgt,span)
             image=out/f"{name}-{i+1}.png";bpy.context.scene.render.filepath=str(image)
