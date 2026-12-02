@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/blender_cast_correspondence.py'
+      - 'tools/blender_relaxed_posture.py'
       - '.github/workflows/cast-correspondence.yml'
   workflow_dispatch:
 permissions:
@@ -35,3 +36,22 @@ jobs:
         with:
           name: native-cast-correspondence-review
           path: ${{ runner.temp }}/review/
+  relaxed-posture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Measure candidate relaxed shoulder positions and cloth clearance
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_relaxed_posture.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/posture"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-relaxed-posture-review
+          path: ${{ runner.temp }}/posture/
