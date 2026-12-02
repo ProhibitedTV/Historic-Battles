@@ -115,7 +115,7 @@ cloth=bpy.data.objects.new("GravityDrapedPanelTunic",mesh);scene.collection.obje
 (out/"pattern.json").write_text(json.dumps(pattern,indent=2)+"\n")
 old.hide_render=True;old.hide_set(True)
 if len(args)>=4:
-    diffuse,normal=map(Path,args[2:])
+    diffuse,normal=map(Path,args[2:4])
     if sha(diffuse)!="268ee6d1ea9665f8050d040c7b47971884428628021418ae52f68912859f5e60" or sha(normal)!="2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d":
         raise ValueError("Changed correspondence-reviewed skin maps")
     skin=bpy.data.materials.new("Verified cast-01 skin");skin.use_nodes=True
