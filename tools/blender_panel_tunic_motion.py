@@ -11,7 +11,10 @@ from mathutils import Vector,Matrix,Quaternion
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-source,out=map(Path,sys.argv[sys.argv.index("--")+1:])
+args=sys.argv[sys.argv.index("--")+1:]
+if len(args) not in (2,4):raise ValueError("Expected source, output, optional verified diffuse and normal")
+source,out=map(Path,args[:2])
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 out.mkdir(parents=True,exist_ok=False)
 PIN="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -78,6 +81,7 @@ bv,bt,bodytree=tree(body)
 vertices,faces,uvs,support,pattern=build_panel_pattern(np.asarray([tuple(v) for v in bv]))
 mesh=bpy.data.meshes.new("Open neck two panel candidate")
 mesh.from_pydata(vertices,[],faces);mesh.update()
+bm=bmesh.new();bm.from_mesh(mesh);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(mesh);bm.free();mesh.update()
 for material in old.data.materials:mesh.materials.append(material)
 for poly in mesh.polygons:poly.use_smooth=True
 uv=mesh.uv_layers.new(name="Panel textile")
@@ -85,6 +89,36 @@ for loop in mesh.loops:uv.data[loop.index].uv=uvs[loop.vertex_index]
 cloth=bpy.data.objects.new("GravityDrapedPanelTunic",mesh);scene.collection.objects.link(cloth)
 (out/"pattern.json").write_text(json.dumps(pattern,indent=2)+"\n")
 old.hide_render=True;old.hide_set(True)
+if len(args)==4:
+    diffuse,normal=map(Path,args[2:])
+    if sha(diffuse)!="268ee6d1ea9665f8050d040c7b47971884428628021418ae52f68912859f5e60" or sha(normal)!="2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d":
+        raise ValueError("Changed correspondence-reviewed skin maps")
+    skin=bpy.data.materials.new("Verified cast-01 skin");skin.use_nodes=True
+    nt=skin.node_tree;bsdf=nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value=.55
+    bsdf.inputs["Subsurface Weight"].default_value=.08
+    for path,kind in ((diffuse,"albedo"),(normal,"normal")):
+        tex=nt.nodes.new("ShaderNodeTexImage");tex.image=bpy.data.images.load(str(path.resolve()))
+        if kind=="albedo":nt.links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
+        else:
+            tex.image.colorspace_settings.name="Non-Color"
+            detail=nt.nodes.new("ShaderNodeNormalMap");detail.inputs["Strength"].default_value=.45
+            nt.links.new(tex.outputs["Color"],detail.inputs["Color"]);nt.links.new(detail.outputs["Normal"],bsdf.inputs["Normal"])
+    body.data.materials.clear();body.data.materials.append(skin)
+    # Preserve source eye atlas, use its alpha instead of opaque cornea.
+    eyes=[m for m in bpy.data.materials if "Sourced brown eye candidate" in m.name]
+    if len(eyes)!=1:raise ValueError("Missing reviewed eye material")
+    eye=eyes[0];nodes=eye.node_tree.nodes;links=eye.node_tree.links
+    eye_bsdf=[n for n in nodes if n.type=="BSDF_PRINCIPLED"]
+    eye_images=[n for n in nodes if n.type=="TEX_IMAGE" and n.image]
+    outputs=[n for n in nodes if n.type=="OUTPUT_MATERIAL" and n.is_active_output]
+    if len(eye_bsdf)!=1 or len(eye_images)!=1 or len(outputs)!=1:raise ValueError("Eye inventory changed")
+    threshold=nodes.new("ShaderNodeMath");threshold.operation="GREATER_THAN";threshold.inputs[1].default_value=.499999
+    links.new(eye_images[0].outputs["Alpha"],threshold.inputs[0])
+    mix=nodes.new("ShaderNodeMixShader");clear=nodes.new("ShaderNodeBsdfTransparent")
+    links.new(threshold.outputs[0],mix.inputs[0]);links.new(clear.outputs[0],mix.inputs[1]);links.new(eye_bsdf[0].outputs[0],mix.inputs[2])
+    links.new(mix.outputs[0],outputs[0].inputs["Surface"])
+
 # No collision against the retired rigid garment.
 bv,bt,bodytree=tree(body)
 original=[v.co.copy() for v in mesh.vertices]
@@ -100,7 +134,7 @@ def audit():
             "minimum_unsigned_clearance_m":float(near.min())},v,t
 def write(report):(out/"tunic-simulation.json").write_text(json.dumps(report,indent=2)+"\n")
 report={"source_sha256":PIN,"fps":30,"source_frames":[start,end],"motion_start":first,"motion_end":last,
-        "posture_samples":pose_rows,"pattern":pattern,"fit_samples":[],"samples":[],"technical_pass":False,
+        "posture_samples":pose_rows,"pattern":pattern,"reviewed_skin_applied":len(args)==4,"fit_samples":[],"samples":[],"technical_pass":False,
         "visual_approved":False,"historical_approved":False,"publication_approved":False}
 write(report)
 # Fit only the newly independent cloth to the more relaxed posed body.
