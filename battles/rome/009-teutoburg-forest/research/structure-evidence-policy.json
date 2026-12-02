@@ -36,6 +36,16 @@
       "url": "https://doi.org/10.1002/gea.22031",
       "locator": "Geoarchaeology 40 (2025), e22031, abstract and discussion",
       "scope": "Absolute dating challenges both proposed early imperial interpretations of linear structures."
+    },
+    "near-contemporary-paterculus": {
+      "url": "https://www.livius.org/sources/content/paterculus-on-the-battle-in-the-teutoburg-forest/",
+      "locator": "Roman History 2.117–120, written c. AD 30",
+      "scope": "Near-period narrative, not an architectural survey; does not identify the Dröge buildings."
+    },
+    "droge-excavation-plan": {
+      "url": "https://doi.org/10.11588/data/CSYOYU",
+      "locator": "Published excavation plan dataset, cited by Rost and Wilbers-Rost, Bericht RGK 99 (2018), Fig. 24",
+      "scope": "Plan acquisition pending; no coordinates derived or digitized yet."
     }
   },
   "rules": [
