@@ -73,22 +73,50 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Reuse exact rejected contact-fit evidence when executable inputs are unchanged
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object tools/blender_cloth_settle.py)" != "c92a8ed820124ab28f13238b78f37ffac74b739a" ]; then echo "Executable input changed: tools/blender_cloth_settle.py; regenerate"; exit 0; fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15657799395/zip" -o "$RUNNER_TEMP/review-reuse.zip"; then
+            echo "Prior artifact unavailable; regenerate"
+            exit 0
+          fi
+          echo '50f045f9a579749126f77ad93513febf47730e3ec16a34b7b647abef65fb44da  '"$RUNNER_TEMP/review-reuse.zip" | sha256sum -c -
+          python3 - "$RUNNER_TEMP/review-reuse.zip" <<'PY'
+          import json,sys,zipfile,hashlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              r=json.loads(z.read("simulation.json"))
+              assert r["technical_pass"] is False and r["cache_exported"] is False
+              assert r["sources"]["motion"]=="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+              assert r["sources"]["wrap"]=="2836b45f631a97ebc29e2d6de129496ad4b7753bbb0c9765906c28a7ab9846df"
+              assert r["maximum_motion_contacts"]["self_intersections"]==176
+              print("Reused rejected diagnostic; NOT accepted cloth")
+          PY
+          echo "hit=true" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
         with:
           name: native-neutral-performance-review
           run-id: 46935640220
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/motion
       - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
         with:
           name: northern-textile-review
           run-id: 46942046925
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/textiles
       - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil ffmpeg
+        if: steps.reuse.outputs.hit != 'true'
       - name: Gravity settle and replay exact motion with native cloth physics
+        if: steps.reuse.outputs.hit != 'true'
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_settle.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics"
       - name: Convert collision-accepted cloth samples only
+        if: steps.reuse.outputs.hit != 'true'
         run: |
           if [ -f "$RUNNER_TEMP/cloth-physics/cloth-deformation.npz" ]; then
             env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_actor_samples.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/cloth-physics"
@@ -97,6 +125,7 @@ jobs:
             echo "No accepted simulation cache; retain diagnostics only."
           fi
       - name: Install pinned Godot and verify exact cache frames if accepted
+        if: steps.reuse.outputs.hit != 'true'
         run: |
           if [ ! -d "$RUNNER_TEMP/cloth-physics/godot-cache" ]; then exit 0; fi
           curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
@@ -117,7 +146,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-render.log"; then exit 1; fi
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-cache.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.reuse.outputs.hit != 'true'
         with:
           name: native-cloth-settle-review
           path: ${{ runner.temp }}/cloth-physics/
@@ -150,19 +179,53 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Reuse exact native textured-motion evidence when executable inputs are unchanged
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object engine/cloth_cache.gd)" != "9081585d897f4c84b35597ce4fa01fc10b395f7d" ]; then echo "Executable input changed: engine/cloth_cache.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/cloth_actor.gd)" != "e90de38e2d28d02eaac0f1038240013d88b28d43" ]; then echo "Executable input changed: engine/cloth_actor.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/cloth_actor_fixture.gd)" != "c7f1ad0cff492ec6a08aa68a15c4d2ce913f3d56" ]; then echo "Executable input changed: engine/cloth_actor_fixture.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/cloth_actor_render.gd)" != "28ebb8af38d46114643b589fa8f772b63ad2eb56" ]; then echo "Executable input changed: engine/cloth_actor_render.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object tools/cloth_motion_review.py)" != "60fc358aea6c9ec9182740ee93698ea6dfdc0378" ]; then echo "Executable input changed: tools/cloth_motion_review.py; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/project.godot)" != "5bdf6c3fb0c5917cd9a65d7047981542c2a9698c" ]; then echo "Executable input changed: engine/project.godot; regenerate"; exit 0; fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15657783043/zip" -o "$RUNNER_TEMP/review-reuse.zip"; then
+            echo "Prior artifact unavailable; regenerate"
+            exit 0
+          fi
+          echo '522d81af51e4a327c40d765f2e69ad17ceecf6f1fe3fc3bd0c1801951dbb4bf1  '"$RUNNER_TEMP/review-reuse.zip" | sha256sum -c -
+          python3 - "$RUNNER_TEMP/review-reuse.zip" <<'PY'
+          import json,sys,zipfile,hashlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              r=json.loads(z.read("images/render.json"));m=json.loads(z.read("images/motion-review.json"))
+              assert r["reviewed_skin_applied"] is True and r["continuous_motion"] is True
+              assert r["actor_sha256"]=="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+              assert r["cache_binary_sha256"]=="2b66f4d4f7ae473f02b05b5d88b320d13244f434323495566a9302cf177fe18d"
+              assert m["frames"]==145 and m["fps"]==30 and m["visual_approved"] is False
+              assert [f["cache_index"] for f in r["frames"]]==list(range(145))
+              for f in r["frames"]:
+                  assert hashlib.sha256(z.read("images/"+f["path"])).hexdigest()==f["sha256"]
+              print("Reused all 145 exact native frames; visual acceptance remains false")
+          PY
+          echo "hit=true" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
         with:
           name: native-neutral-performance-review
           run-id: 46935640220
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/motion
       - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
         with:
           name: northern-textile-review
           run-id: 46942046925
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/textiles
       - name: Reuse exact native cache and correspondence-reviewed maps
+        if: steps.reuse.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -176,6 +239,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/15566413632.zip" 'tailored/tunic.glb' -d "$RUNNER_TEMP/fitted"
           echo '2836b45f631a97ebc29e2d6de129496ad4b7753bbb0c9765906c28a7ab9846df  '"$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" | sha256sum -c -
       - name: Install native graphics and replay existing cache with reviewed skin
+        if: steps.reuse.outputs.hit != 'true'
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -193,7 +257,7 @@ jobs:
           ffmpeg -v error -framerate 30 -i "$RUNNER_TEMP/skin-review/images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$RUNNER_TEMP/skin-review/native-motion.mp4"
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/skin-review/"*.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.reuse.outputs.hit != 'true'
         with:
           name: native-reused-cloth-skin-motion
           path: ${{ runner.temp }}/skin-review/
