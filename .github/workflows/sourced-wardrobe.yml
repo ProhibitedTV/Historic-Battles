@@ -1,0 +1,30 @@
+name: Sourced male wardrobe fitting
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_sourced_wardrobe.py'
+      - '.github/workflows/sourced-wardrobe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: authored-human-source-candidates
+          run-id: 46889648271
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/cast
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Fit independent existing pattern to exact source rig
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_sourced_wardrobe.py -- "$RUNNER_TEMP/cast" "$RUNNER_TEMP/wardrobe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sourced-male-wardrobe-candidates
+          path: ${{ runner.temp }}/wardrobe/
