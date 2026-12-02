@@ -44,27 +44,14 @@ jobs:
           run-id: 46927212146
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/prior-graphics
-      - name: Verify current clock, renderer identity and all existing clip bytes
-        id: reuse
-        if: steps.prior.outcome == 'success'
+      - name: Extend source graphics while reusing verified unchanged scenes
         run: |
           set -euo pipefail
-          # Changed renderer or frame-audit code needs a new native render.
-          if [ "$(git hash-object tools/historical_graphics.py)" != "244f18ab1d2e276d76530a20569d2d2e34b3b689" ] || [ "$(git hash-object tools/frame_audit.py)" != "ee22646c2c752a630ee2c2ab2263678515471d85" ]; then
-            echo "Renderer changed; generate a new candidate."
-            echo "reused=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          reuse=()
+          if [ -d "$RUNNER_TEMP/prior-graphics" ]; then
+            reuse=(--reuse "$RUNNER_TEMP/prior-graphics")
           fi
-          if PYTHONPATH=tools python -c 'import json,sys; from pathlib import Path; import studio,editorial_clock,hosted_graphics_intake; folder=studio.episode_folder("009-teutoburg-forest"); print(json.dumps(hosted_graphics_intake.verify(Path(sys.argv[1]),editorial_clock.compile_plan(folder),"ffprobe"),indent=2))' "$RUNNER_TEMP/prior-graphics"; then
-            mv "$RUNNER_TEMP/prior-graphics" "$RUNNER_TEMP/historical-graphics"
-            echo "reused=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Existing package not compatible; generate a new candidate."
-            echo "reused=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Render full-length source-attributed graphic candidates when reuse is incompatible
-        if: steps.reuse.outputs.reused != 'true'
-        run: python tools/historical_graphics.py --out "$RUNNER_TEMP/historical-graphics"
+          python tools/historical_graphics.py --out "$RUNNER_TEMP/historical-graphics" "${reuse[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
