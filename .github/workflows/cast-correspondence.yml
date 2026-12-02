@@ -12,6 +12,7 @@ on:
       - 'tools/blender_face_motion_review.py'
       - 'tools/panel_gait_input.py'
       - 'tools/panel_cache_export.py'
+      - 'tools/panel_motion_review.py'
       - 'engine/panel_actor_render.gd'
       - 'tests/test_panel_pattern.py'
       - 'tools/cloth_cache_export.py'
@@ -427,7 +428,7 @@ jobs:
           curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15656450357/zip" -o "$RUNNER_TEMP/combined-skin.zip"
           unzip -q "$RUNNER_TEMP/combined-skin.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/combined-skin"
       - if: steps.gate.outputs.accepted == 'true'
-        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg xvfb xauth mesa-vulkan-drivers libvulkan1
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil ffmpeg xvfb xauth mesa-vulkan-drivers libvulkan1
       - name: Simulate new physical cloth on the verified complete gait
         if: steps.gate.outputs.accepted == 'true'
         run: |
@@ -447,6 +448,7 @@ jobs:
           grep NATIVE_CLOTH_ACTOR "$ROOT/native-actor.log"
           LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://panel_actor_render.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT/native-images" 2>&1 | tee "$ROOT/native-render.log"
           grep 'NATIVE_PANEL_RENDER 145' "$ROOT/native-render.log"
+          /usr/bin/python3 tools/panel_motion_review.py "$ROOT/native-images" "$ROOT/godot-cache" "$ROOT/measured-actor.glb"
           ffmpeg -v error -framerate 30 -i "$ROOT/native-images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$ROOT/native-motion.mp4"
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$ROOT/native-actor.log" "$ROOT/native-render.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
