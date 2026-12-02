@@ -36,11 +36,16 @@ def maps(order):
             a=math.exp(-((u%pitch-pitch/2)/(pitch*.36))**2)*variation[i]
             b=math.exp(-((v%pitch-pitch/2)/(pitch*.36))**2)*variation[j]
             upper,lower=(a,b) if warp_top else (b,a)
-            h=.72*upper+.28*lower
+            # Continuous yarn envelopes, with crossing relief localized to
+            # the overlap rather than a discontinuous square cell.
+            overlap=min(a,b)
+            h=max(a,b)+.12*overlap+.10*(upper-lower)*overlap
             hr.append(h)
             ca=color(i,warp,weft);cb=color(j,weft,warp)
             if striped and j%32 in (3,4,18,19):cb=accent
-            mix=.73 if warp_top else .27
+            # At a crossing, the upper yarn occludes the lower. Fade the
+            # preference through the yarn gaps to avoid checkerboard steps.
+            mix=max(0.,min(1.,(a+.12)/(a+b+.24)+(.18 if warp_top else -.18)*overlap))
             mod=.96+.045*h+.012*math.sin(math.tau*(x*7+y*3)/SIZE)
             ar.extend(max(0,min(255,round((mix*c+(1-mix)*d)*mod))) for c,d in zip(ca,cb))
         height.append(hr);albedo.append(ar)
