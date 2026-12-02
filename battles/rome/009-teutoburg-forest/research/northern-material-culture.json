@@ -156,6 +156,20 @@
       "url": "https://www.isensee.de/product/probleme-der-kuestenforschung-im-suedlichen-nordseegebiet-band-29/",
       "tier": "catalogue-discovery",
       "scope": "Publisher lists 92 plates; full object-level catalogue not acquired. Broad first century BCE–fifth century CE scope requires phase filtering."
+    },
+    {
+      "id": "loenne-full-2021",
+      "title": "Demant et al., Lønne Hede – an Early Roman Iron Age burial site with well-preserved textiles, Bericht der RGK 99 (2018), published 2021, DOI 10.11588/berrgk.2018.1.85549",
+      "url": "https://doi.org/10.11588/berrgk.2018.1.85549",
+      "tier": "primary-excavation-analysis",
+      "scope": "Sections 6.2–6.3, printed pp. 378–379, 391. Full indexed text inspected; PDF screenshot unavailable. Grave 1969 radiocarbon 92 BCE–77 CE; regional funerary evidence, not a specific Cheruscan or male outfit."
+    },
+    {
+      "id": "feddersen-library-vol3",
+      "title": "SLUB Dresden catalogue, Einzeluntersuchungen zur Feddersen Wierde (1981)",
+      "url": "https://katalog.slub-dresden.de/en/id/0-1099873207",
+      "tier": "catalogue-discovery",
+      "scope": "Exact library entry for textiles and leather volume; no full text acquired."
     }
   ],
   "policy": "No tribal costume, phenotype, hairstyle, colors or insignia inferred from geography or ethnicity alone. Evidence for presence and appearance separate. No event choreography. No copied imagery.",
@@ -241,6 +255,51 @@
         "feddersen-settlement"
       ],
       "status": "rare first-century basket-weave technology comparator; 2x2 grouping and colors illustrative, not measured original or common garment claim"
+    },
+    {
+      "id": "wool-striped-shawl",
+      "family": "northern-regional-textile",
+      "weave": "twill",
+      "warp_srgb": [
+        100,
+        55,
+        47
+      ],
+      "weft_srgb": [
+        108,
+        65,
+        55
+      ],
+      "accent_srgb": [
+        169,
+        151,
+        121
+      ],
+      "pattern": "weft-stripes",
+      "source_ids": [
+        "loenne-full-2021"
+      ],
+      "status": "Group 1 red-brown 2/2 twill with added weft stripes, interpreted as shawls or head covers; colors and stripe repeat illustrative"
+    },
+    {
+      "id": "wool-checked-tabby",
+      "family": "northern-regional-textile",
+      "weave": "plain",
+      "warp_srgb": [
+        104,
+        64,
+        55
+      ],
+      "weft_srgb": [
+        68,
+        77,
+        102
+      ],
+      "pattern": "checked",
+      "source_ids": [
+        "loenne-full-2021"
+      ],
+      "status": "Lønne Hede checked scarf comparandum; tabby rather than twill, color values and check scale illustrative"
     }
   ],
   "held": [
@@ -279,6 +338,10 @@
     {
       "id": "roman-fibula",
       "reason": "Augustan Paris comparanda documented; source-specific visual review and garment socket fit pending."
+    },
+    {
+      "id": "loenne-tubular-dress",
+      "reason": "Text supports garment class and construction, but exact pattern and independent female anatomy/rig review remain required."
     }
   ],
   "publication_approved": false,
@@ -312,6 +375,37 @@
         "feddersen-series"
       ],
       "status": "modern abstract/excerpts reviewed; original assemblage not inspected"
+    }
+  ],
+  "garment_candidates": [
+    {
+      "id": "northern-shawl-study",
+      "sources": [
+        "loenne-full-2021"
+      ],
+      "locator": "sections 6.2–6.3, printed pp. 378–379",
+      "presence": "regional period-supported women's upper-body wrap comparator; not Cheruscan-specific",
+      "appearance": "independent open draped textile panel, striped 2/2 twill; size, silhouette and fastening not recovered",
+      "material": "wool-striped-shawl",
+      "fit_control": "exact prior clothed 163-joint MakeHuman engineering character, not historical identity",
+      "required_checks": [
+        "source hashes",
+        "single continuous rectangular grid with open perimeter",
+        "zero evaluated body and existing cloth intersections",
+        "nonadjacent self-intersections",
+        "surface clearance",
+        "front/back renders"
+      ],
+      "unknown": [
+        "exact historical measurements",
+        "male use",
+        "tribal identity",
+        "fastening",
+        "original color coordinates"
+      ],
+      "visual_approved": false,
+      "historical_approved": false,
+      "publication_approved": false
     }
   ]
 }
