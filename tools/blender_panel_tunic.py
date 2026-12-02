@@ -11,9 +11,10 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import blender_human_core as core
 
-def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fraction=None,upper_reduction=0.,panel_cap=.312):
+def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fraction=None,upper_reduction=0.,panel_cap=.312,shoulder_rise=0.,neck_halfwidth=.105,neck_depth_extra=0.):
     if armhole_fraction is not None and not .45<=armhole_fraction<=.70:raise ValueError('Invalid armhole pattern')
     if not 0<=upper_reduction<=.065 or not .27<=panel_cap<=.312:raise ValueError('Invalid independent pattern dimensions')
+    if not 0<=shoulder_rise<=.12 or not .105<=neck_halfwidth<=.15 or not 0<=neck_depth_extra<=.06:raise ValueError('Invalid shoulder/neck dimensions')
     # Physical proportions commissioned from the measured 1.666m source body.
     # Panel coordinates are a reconstruction hypothesis, not an excavated pattern.
     nx,nz=(64,72) if draped else (32,36)
@@ -54,6 +55,9 @@ def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fr
                 if draped:
                     # Sloped shoulder seam, rounded upper panel and asymmetrical hanging hem.
                     top-=.032*au**2*scale
+                # Raise the independently authored shoulder seam without changing the hem.
+                # The default reproduces the previous control exactly.
+                top+=shoulder_rise*scale*(.65+.35*au)
                 z=(.51*scale)*(1-t)+top*t
                 if draped:z+=.010*scale*(1-t)**4*math.sin(u*math.pi*3.5+.4)
                 if tailored:
@@ -82,13 +86,13 @@ def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fr
                     fold+=.009*scale*math.sin(14*u+3*t+side)*math.sin(math.pi*t)**2*(1-au**4)
                 depth+=fold
                 # Leave an open central neck slit; seam other top vertices.
-                neckline=j==nz and abs(x)<.105*scale
+                neckline=j==nz and abs(x)<neck_halfwidth*scale
                 shoulder=j==nz and not neckline
                 if shoulder:depth=0.
                 elif j>=nz-round(nz*5/36):
                     blend=(j-(nz-round(nz*5/36)))/round(nz*5/36)
                     if draped:blend=blend*blend*(3-2*blend)
-                    target=(.105+ease*.25)*scale if abs(x)<.105*scale else 0.
+                    target=(.105+ease*.25+neck_depth_extra)*scale if abs(x)<neck_halfwidth*scale else 0.
                     depth=depth*(1-blend)+target*blend
                 sewn_side=i in (0,nx) and not armhole
                 key=(0 if sewn_side or shoulder else side,j,i)
@@ -100,7 +104,7 @@ def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fr
                 if shoulder:seams["shoulder"]+=1
     def index(side,j,i):
         u=2*i/nx-1;x=u*panel_width(j/nz)
-        stitched=(i in (0,nx) and j<arm_start) or (j==nz and abs(x)>=.105*scale)
+        stitched=(i in (0,nx) and j<arm_start) or (j==nz and abs(x)>=neck_halfwidth*scale)
         return lookup[(0 if stitched else side,j,i)]
     for side in (1,-1):
         for j in range(nz):
@@ -155,7 +159,7 @@ def build(body,arm,material,height,ease,draped=False,tailored=False,*,armhole_fr
                 if v not in seen:seen.add(v);unseen.discard(v);todo.append(v)
         loops.append(len(seen))
     if len(loops)!=4:raise ValueError("Expected hem, two armholes and neckline, got "+str(loops))
-    return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True,"drape_policy":"authored-gravity-inspired-v1" if draped else "rectangular-control","tailored_candidate":tailored,"weave_uv_tiles":[20,32] if draped else [4,6]}
+    return obj,{"vertices":len(verts),"faces":len(faces),"open_boundary_loops":sorted(loops),"stitched_vertices":seams,"ease_m":ease,"independent_pattern":True,"drape_policy":"authored-gravity-inspired-v1" if draped else "rectangular-control","tailored_candidate":tailored,"shoulder_rise_m":shoulder_rise*scale,"neck_halfwidth_m":neck_halfwidth*scale,"neck_depth_extra_m":neck_depth_extra*scale,"weave_uv_tiles":[20,32] if draped else [4,6]}
 
 def evaluated_surfaces(body,obj):
     deps=bpy.context.evaluated_depsgraph_get()
