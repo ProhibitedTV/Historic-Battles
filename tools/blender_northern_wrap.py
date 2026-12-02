@@ -57,7 +57,7 @@ def build(ease):
             verts.append(tuple(p))
     for j in range(nv):
         for i in range(nu):
-            a=j*(nu+1)+i;faces.append((a,a+1,a+nu+2,a+nu+1))
+            a=j*(nu+1)+i;faces.append((a,a+nu+1,a+nu+2,a+1))
     mesh=bpy.data.meshes.new("NorthernOpenWrap");mesh.from_pydata(verts,[],faces);mesh.update()
     if mesh.validate(verbose=False):raise ValueError("Invalid wrap topology")
     obj=bpy.data.objects.new("NorthernOpenWrap",mesh);scene.collection.objects.link(obj)
@@ -66,7 +66,7 @@ def build(ease):
         poly.use_smooth=True
         for i in poly.loop_indices:
             k=mesh.loops[i].vertex_index
-            uv.data[i].uv=(k%(nu+1)/nu,k//(nu+1)/nv)
+            uv.data[i].uv=(42*(k%(nu+1))/nu,13*(k//(nu+1))/nv)
     return obj
 def measure(obj):
     v,t=surface(obj);cloth=BVHTree.FromPolygons(v,t,all_triangles=True)
@@ -87,14 +87,14 @@ folder=materials/row["id"]
 mat=bpy.data.materials.new("Illustrative striped 2/2 wool");mat.use_nodes=True
 nodes=mat.node_tree.nodes;links=mat.node_tree.links;bsdf=nodes.get("Principled BSDF")
 bsdf.inputs["Sheen Weight"].default_value=.16
-uv=nodes.new("ShaderNodeTexCoord");scale=nodes.new("ShaderNodeVectorMath");scale.operation="MULTIPLY"
-# UV repetition is an audition, not a measured historic yarn density.
-scale.inputs[1].default_value=(42,13,1);links.new(uv.outputs["UV"],scale.inputs[0])
+uv=nodes.new("ShaderNodeTexCoord")
+# UV repetition is baked into authored UVs for GLB export. It is an
+# audition, not a measured historic yarn density.
 for name,target in (("albedo.png","Base Color"),("roughness.png","Roughness"),("normal.png","Normal")):
     if digest(folder/name)!=row["files"][name]:raise ValueError("Changed material map")
     tex=nodes.new("ShaderNodeTexImage");tex.image=bpy.data.images.load(str(folder/name))
     if name!="albedo.png":tex.image.colorspace_settings.name="Non-Color"
-    links.new(scale.outputs[0],tex.inputs["Vector"])
+    links.new(uv.outputs["UV"],tex.inputs["Vector"])
     if name=="normal.png":
         n=nodes.new("ShaderNodeNormalMap");links.new(tex.outputs["Color"],n.inputs["Color"]);links.new(n.outputs["Normal"],bsdf.inputs[target])
     else:links.new(tex.outputs["Color"],bsdf.inputs[target])
