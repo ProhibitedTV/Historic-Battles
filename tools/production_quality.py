@@ -28,6 +28,13 @@ def validate(report,clip,frames,width,height,*,photographic_review=False,diversi
         witness=report["external_woodland"]
         if witness["count"]!=13 or witness["triangles"]>300000 or not 0<=witness["max_support_gap_m"]<=.09:raise ValueError("Invalid sourced woodland contact or budget")
         if witness["visual_approved"] is not False or not report.get("external_woodland_sources"):raise ValueError("Missing source review evidence")
+        if witness.get("placement_policy")=="midground-rock-flanks-v2":
+            rocks=[x for x in witness["records"] if x["asset"]=="rock_moss_set_01"]
+            if len(rocks)!=6 or any(not 13<=x["along_m"]<=27 or not 4<=abs(x["lateral_m"])<=11 for x in rocks):raise ValueError("Rock composition envelope changed")
+            import math
+            for i,a in enumerate(witness["records"]):
+                for b in witness["records"][:i]:
+                    if math.dist(a["centre_xz"],b["centre_xz"])+.0001<a["radius_m"]+b["radius_m"]+.35:raise ValueError("Overlapping scanned asset envelopes")
     if report.get("canopy_light") is not None:
         if not canopy_review:raise ValueError("Experimental canopy illumination requires separate matched review")
         import canopy_light_review
