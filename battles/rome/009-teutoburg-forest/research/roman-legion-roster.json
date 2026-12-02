@@ -1,0 +1,424 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "as_of": "2026-12-02",
+  "status": "research inventory; not historical muster roll",
+  "sources": [
+    {
+      "id": "velleius",
+      "title": "Velleius Paterculus, Roman History 2.117–120, Loeb translation hosted by University of Chicago",
+      "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Velleius_Paterculus/2D%2A.html",
+      "kind": "primary-literary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "tacitus",
+      "title": "Tacitus, Annals 1.60–62, Loeb translation hosted by University of Chicago",
+      "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/1D%2A.html",
+      "kind": "primary-literary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "caelius-dai",
+      "title": "German Archaeological Institute, iDAI.objects, Caelius memorial, CIL XIII 8648",
+      "url": "https://arachne.dainst.org/catalog/69/567990",
+      "kind": "object-catalogue",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "caelius-lupa",
+      "title": "Ubi Erat Lupa, object 15513, Caelius memorial",
+      "url": "https://lupa.at/15513",
+      "kind": "object-catalogue",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "caelius-lwl",
+      "title": "LWL Museum für Archäologie und Kultur, Grabstein des Marcus Caelius",
+      "url": "https://www.lwl-landesmuseum-herne.de/de/blog/grabstein-des-marcus-caelius/",
+      "kind": "museum",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "legio17",
+      "title": "Livius, Legio XVII, with R. Wiegels bibliography",
+      "url": "https://www.livius.org/articles/legion/legio-xvii/",
+      "kind": "secondary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "legio18",
+      "title": "Livius, Legio XVIII, with R. Wiegels bibliography",
+      "url": "https://www.livius.org/articles/legion/legio-xviii/",
+      "kind": "secondary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "legio19",
+      "title": "Livius, Legio XIX, with R. Wiegels bibliography",
+      "url": "https://www.livius.org/articles/legion/legio-xix/",
+      "kind": "secondary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "metal",
+      "title": "TH Georg Agricola, Römische 19. Legion in Kalkriese identifiziert, 29 January 2026",
+      "url": "https://www.thga.de/hochschule/neuigkeiten/meldung/roemische-19-legion-in-kalkriese-identifiziert",
+      "kind": "institutional-summary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "project",
+      "title": "Research in Germany, Kalkriese research project, 30 January 2026",
+      "url": "https://www.research-in-germany.org/idw-news/en_US/2026/1/2026-01-30_Research_project__Kalkriese_as_the_site_of_the_Battle_of_the_Teutoburg_Forest____an_ongoing_controversy__.html",
+      "kind": "institutional-summary",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "aius",
+      "title": "Small Wars & Insurgencies, Insurgency in Germany, 2020, note 56",
+      "url": "https://doi.org/10.1080/09592318.2020.1764714",
+      "kind": "secondary-reading",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "standards",
+      "title": "Oxford Classical Dictionary, signa militaria",
+      "url": "https://academic.oup.com/edited-volume/61673/chapter-abstract/550498683",
+      "kind": "scholarly-reference",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "augustus-coin",
+      "title": "London Museum, Augustan denarius, object 14451",
+      "url": "https://www.londonmuseum.org.uk/collections/v/object-14451/coin-denarius/",
+      "kind": "object-catalogue",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "antony-coin",
+      "title": "University of Chicago, Encyclopaedia Romana, legionary denarius of Mark Antony",
+      "url": "https://penelope.uchicago.edu/encyclopaedia_romana/miscellanea/numismatics/antony.html",
+      "kind": "comparative-reference",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "first-cohort",
+      "title": "Journal of Roman Studies 59 (1969), The Organization of the Legion: The First Cohort and The Equites Legionis",
+      "url": "https://www.cambridge.org/core/journals/journal-of-roman-studies/article/abs/organization-of-the-legion-the-first-cohort-and-the-equites-legionis/3CF2110A87F39C3DFED609B6A6568233",
+      "kind": "scholarly-abstract",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "keppie",
+      "title": "Lawrence Keppie, The Making of the Roman Army: From Republic to Empire, early legion history",
+      "url": "https://www.academia.edu/123650107/The_Making_of_the_Roman_Army_From_Republic_to_Empire",
+      "kind": "scholarly-reference",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    },
+    {
+      "id": "textile",
+      "title": "American Journal of Archaeology 127.4, Roman Clavus Decoration on Gallic Dress (2023)",
+      "url": "https://ajaonline.org/article/4706/",
+      "kind": "regional-comparator",
+      "rights": "reference only; image/text reproduction permission not inferred"
+    }
+  ],
+  "formations": [
+    {
+      "id": "legio-XVII",
+      "designation": "Legio XVII",
+      "attestation": "strong inference from literary loss and surviving legion lists",
+      "commander": null,
+      "cognomen": null,
+      "emblem": null,
+      "standard_color": null,
+      "shield_design": null,
+      "uniform_color": null,
+      "actual_strength": null,
+      "source_ids": [
+        "velleius",
+        "legio17",
+        "keppie"
+      ]
+    },
+    {
+      "id": "legio-XVIII",
+      "designation": "Legio XVIII",
+      "attestation": "event-specific inscription CIL XIII 8648",
+      "commander": null,
+      "cognomen": null,
+      "emblem": null,
+      "standard_color": null,
+      "shield_design": null,
+      "uniform_color": null,
+      "actual_strength": null,
+      "source_ids": [
+        "caelius-dai",
+        "legio18"
+      ]
+    },
+    {
+      "id": "legio-XIX",
+      "designation": "Legio XIX",
+      "attestation": "Tacitus Annals 1.60 and 2026 archaeometallurgy",
+      "commander": null,
+      "cognomen": null,
+      "emblem": null,
+      "standard_color": null,
+      "shield_design": null,
+      "uniform_color": null,
+      "actual_strength": null,
+      "source_ids": [
+        "tacitus",
+        "metal",
+        "project",
+        "legio19"
+      ]
+    },
+    {
+      "id": "aux-cohorts",
+      "designation": "six auxiliary cohorts",
+      "count": 6,
+      "individual_names": null,
+      "commanders": null,
+      "actual_strength": null,
+      "source_ids": [
+        "velleius"
+      ]
+    },
+    {
+      "id": "aux-alae",
+      "designation": "three cavalry alae",
+      "count": 3,
+      "individual_names": null,
+      "commanders": null,
+      "actual_strength": null,
+      "source_ids": [
+        "velleius"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "varus",
+      "name": "Publius Quinctilius Varus",
+      "role": "overall Roman commander",
+      "legion": null,
+      "status": "event-attested",
+      "source_ids": [
+        "velleius"
+      ],
+      "note": "No exact personal appearance or clothing established by this record.",
+      "portrait_approved": false
+    },
+    {
+      "id": "vala",
+      "name": "Vala Numonius",
+      "role": "legatus of Varus",
+      "legion": null,
+      "status": "event-attested",
+      "source_ids": [
+        "velleius"
+      ],
+      "note": "No specific legion assigned; praenomen not supplied by cited passage.",
+      "portrait_approved": false
+    },
+    {
+      "id": "eggius",
+      "name": "Lucius Eggius",
+      "role": "praefectus castrorum",
+      "legion": null,
+      "status": "event-attested",
+      "source_ids": [
+        "velleius"
+      ],
+      "note": "Legion unknown.",
+      "portrait_approved": false
+    },
+    {
+      "id": "ceionius",
+      "name": "Ceionius",
+      "role": "praefectus castrorum",
+      "legion": null,
+      "status": "event-attested",
+      "source_ids": [
+        "velleius"
+      ],
+      "note": "Praenomen and legion unknown.",
+      "portrait_approved": false
+    },
+    {
+      "id": "caelius",
+      "name": "Marcus Caelius",
+      "role": "centurion",
+      "legion": "XVIII",
+      "status": "event-attested",
+      "source_ids": [
+        "caelius-dai",
+        "caelius-lupa",
+        "caelius-lwl"
+      ],
+      "note": "Son of Titus, Lemonia voting tribe, Bononia (Bologna), 53½ per LIII S reading. Precise senior rank disputed; do not assert primus pilus or a specific century.",
+      "portrait_approved": false
+    },
+    {
+      "id": "caldus",
+      "name": "Caldus Caelius",
+      "role": "Roman captive; rank unverified",
+      "legion": null,
+      "status": "event-attested",
+      "source_ids": [
+        "velleius"
+      ],
+      "note": "No legion or kinship with Marcus Caelius established.",
+      "portrait_approved": false
+    },
+    {
+      "id": "privatus",
+      "name": "Marcus Caelius Privatus",
+      "role": "freedman of Marcus Caelius",
+      "legion": null,
+      "status": "associated-presence-unknown",
+      "source_ids": [
+        "caelius-dai",
+        "caelius-lupa"
+      ],
+      "note": "Memorial portrait, not proof of service or presence at AD 9 event.",
+      "portrait_approved": false
+    },
+    {
+      "id": "thiaminus",
+      "name": "Marcus Caelius Thiaminus",
+      "role": "freedman of Marcus Caelius",
+      "legion": null,
+      "status": "associated-presence-unknown",
+      "source_ids": [
+        "caelius-dai",
+        "caelius-lupa"
+      ],
+      "note": "Memorial portrait, not proof of service or presence at AD 9 event.",
+      "portrait_approved": false
+    },
+    {
+      "id": "publius-caelius",
+      "name": "Publius Caelius",
+      "role": "brother and memorial dedicator",
+      "legion": null,
+      "status": "associated-presence-unknown",
+      "source_ids": [
+        "caelius-dai",
+        "caelius-lwl"
+      ],
+      "note": "Son of Titus, Lemonia tribe; no battle presence established.",
+      "portrait_approved": false
+    },
+    {
+      "id": "aius",
+      "name": "Marcus Aius",
+      "role": "equipment owner; reported cohort I",
+      "legion": null,
+      "status": "site-inscription-event-unconfirmed",
+      "source_ids": [
+        "aius",
+        "project"
+      ],
+      "note": "Secondary reading; original accession and plate required. No legion, personal fate or event participation established.",
+      "portrait_approved": false
+    },
+    {
+      "id": "fabricius",
+      "name": "Fabricius",
+      "role": "reported century identifier or centurion",
+      "legion": null,
+      "status": "site-inscription-event-unconfirmed",
+      "source_ids": [
+        "aius"
+      ],
+      "note": "Secondary reading; full name, legion and exact event association unknown.",
+      "portrait_approved": false
+    },
+    {
+      "id": "asprenas",
+      "name": "Lucius Asprenas",
+      "role": "Varus's lieutenant; separate command",
+      "legion": null,
+      "status": "outside-destroyed-army",
+      "source_ids": [
+        "velleius"
+      ],
+      "note": "Not a member of the lost formations.",
+      "portrait_approved": false
+    },
+    {
+      "id": "stertinius",
+      "name": "Lucius Stertinius",
+      "role": "Roman officer in later campaign",
+      "legion": null,
+      "status": "later-context",
+      "source_ids": [
+        "tacitus"
+      ],
+      "note": "Associated with recovery of XIX eagle in AD 15, not assigned to AD 9 cast.",
+      "portrait_approved": false
+    }
+  ],
+  "art_direction": {
+    "caelius": {
+      "reference": "CIL XIII 8648; object 15513",
+      "known": [
+        "commemorative sculpted facial features",
+        "oak civic crown",
+        "torques",
+        "armillae",
+        "relief medallions (phalerae)",
+        "centurion's vine staff"
+      ],
+      "unknown": [
+        "natural complexion",
+        "eye color",
+        "hair color",
+        "height",
+        "exact colors",
+        "exact clothing at event"
+      ],
+      "note": "Object catalogue counts five harness phalerae and two possible shoulder decorations; do not universalize to other centurions. Portrait is commemorative, not a photograph. Use no museum images without appropriate permission.",
+      "source_ids": [
+        "caelius-dai",
+        "caelius-lupa",
+        "caelius-lwl"
+      ]
+    },
+    "standards": {
+      "known": "Eagle standard is a legionary institution; Tacitus directly names the XIX eagle; Augustan coin iconography provides period comparator.",
+      "unknown": "Exact three eagles' appearance, metal finish, banners, cloth colors, inscriptions, emblems and shield motifs.",
+      "source_ids": [
+        "standards",
+        "tacitus",
+        "augustus-coin",
+        "antony-coin"
+      ],
+      "approval": false
+    },
+    "palette": {
+      "policy": "No unit-specific uniform color. Undyed or subdued textile candidate palettes only as explicitly illustrative, subject to separate evidence and visual review.",
+      "source_ids": [
+        "textile"
+      ],
+      "approval": false
+    }
+  },
+  "production_policy": {
+    "anonymous_extras": "Stable fictional production IDs, no generated historical names; no assignment of unknown legion to named person; do not conflate staff with roster count.",
+    "nominal_strength": "Read existing art/cast.json as editorial population budget, not real personnel counts.",
+    "cohort_organization": "General Roman institutional comparator only. Actual subdivisions and first cohort strength not established for AD 9; do not retroject later organization.",
+    "excluded_claims": [
+      "Classica, Libyca or Paterna as verified AD 9 legion titles",
+      "fixed unit palettes or mascots",
+      "exact muster list",
+      "unit positioning or event choreography",
+      "claim every Kalkriese inscription belongs to Varus"
+    ],
+    "publication_approved": false
+  }
+}
