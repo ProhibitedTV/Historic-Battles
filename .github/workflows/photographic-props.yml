@@ -1,0 +1,33 @@
+name: Photographic domestic prop review
+on:
+  pull_request:
+    paths:
+      - 'tools/bronze_microdetail.py'
+      - 'tools/blender_bronze_review.py'
+      - '.github/workflows/photographic-props.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bronze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-period-prop-review
+          run-id: 46942052230
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/control
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil
+      - run: /usr/bin/python3 tools/bronze_microdetail.py "$RUNNER_TEMP/maps"
+      - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_bronze_review.py -- "$RUNNER_TEMP/control/bronze-vessel-study.glb" "$RUNNER_TEMP/maps" "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photographic-domestic-prop-review
+          path: |
+            ${{ runner.temp }}/maps/
+            ${{ runner.temp }}/review/
