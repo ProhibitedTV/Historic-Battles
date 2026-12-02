@@ -114,7 +114,7 @@ def run(a):
                 out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,editorial_daytime_approved=daytime,reuse_editorial=prior))
             result=studio.read(target/"editorial-report.json")
             status_record=studio.read(target/"job-status.json")
-            if status_record.get("failed_shots") or status_record.get("audio_error"):
+            if status_record.get("failed_shots") or status_record.get("audio_error") or status_record.get("graphics_error"):
                 raise ValueError("Partial editorial review retained: "+str(target/"job-status.json"))
             return {"candidate_frames":result["candidate_frames"],"missing_frames":result["missing_frames"],
                     "report_sha256":studio.digest(target/"editorial-report.json")}
