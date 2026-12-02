@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "status": "source-candidate-only",
+  "orders": [
+    {
+      "id": "blender-human-bases",
+      "url": "https://mirror.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+      "source": "https://www.blender.org/download/demo-files/",
+      "creator": "Blender Studio and community contributors",
+      "license": "CC0-1.0",
+      "file": "human-base-meshes-bundle-v1.4.1.zip"
+    },
+    {
+      "id": "rigged-male-base",
+      "url": "https://www.innerscene.com/api/library/male-base-mesh-3d-person-rigged-a-pose-380e6d89/download",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/male-base-mesh-3d-person-rigged-a-pose-380e6d89",
+      "creator": "Innerscene, adapted from MakeHuman CC0 assets",
+      "license": "CC0-1.0",
+      "file": "male-base.glb"
+    }
+  ],
+  "component_leads": [
+    {
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+      "role": "male skin candidates; exclude modern tattoos and makeup"
+    },
+    {
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html",
+      "role": "high-resolution eyebrows"
+    },
+    {
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "role": "compatible beards, morphs, eye and hair sources; check each license and UV family"
+    }
+  ],
+  "policy": {
+    "production_approved": false,
+    "existing_vat_unchanged": true,
+    "wardrobe": "independently reviewed historical costume, not generic fantasy equipment",
+    "rig_compatibility": "verify topology, UVs, skin weights, joint names and animation retargeting before sharing components"
+  }
+}

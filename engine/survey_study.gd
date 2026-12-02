@@ -23,6 +23,7 @@ extends Node3D
 @export var historical_sky_path := ""
 @export var sourced_fern_scene: PackedScene
 @export var diversity_scenes: Array[PackedScene] = []
+@export var external_woodland_scenes: Array[PackedScene] = []
 @export var preview_pacing := false
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
@@ -172,6 +173,20 @@ func _ready() -> void:
 			if not deadwood.populate(surface,seed_value,bark_color,bark_normal,bark_roughness):
 				fail("Incomplete grounded deadwood study")
 				return
+	if not external_woodland_scenes.is_empty():
+		if not enhanced_woodland:
+			fail("External woodland requires isolated enhanced study")
+			return
+		var sourced := preload("res://external_woodland.gd").new()
+		add_child(sourced)
+		var origin := camera_path(0.5)
+		var target_uv: Vector2 = SHOT_TARGETS_START[clampi(view_preset,0,4)].lerp(SHOT_TARGETS_END[clampi(view_preset,0,4)],0.5)
+		var target := Vector2(surface.x0+target_uv.x*(surface.cols-1),surface.z0+target_uv.y*(surface.rows-1))
+		var witness: Dictionary = sourced.populate(surface,external_woodland_scenes,origin,target,standing_tree_roots,seed_value)
+		if witness.is_empty():
+			fail("External woodland native placement failed")
+			return
+		print("NATIVE_EXTERNAL_WOODLAND ",JSON.stringify(witness))
 	if study_actor_scene != null:
 		if not enhanced_woodland or study_cloth_texture == null:
 			fail("Character study needs enhanced woodland and explicit cloth")
