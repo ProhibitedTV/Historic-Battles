@@ -475,6 +475,15 @@ jobs:
           unzip -q "$RUNNER_TEMP/combined-skin.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/combined-skin"
       - if: steps.gate.outputs.accepted == 'true'
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil ffmpeg xvfb xauth mesa-vulkan-drivers libvulkan1
+      - name: Reuse exact historically informed wool maps
+        if: steps.gate.outputs.accepted == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15638822296/zip" -o "$RUNNER_TEMP/wool.zip"
+          echo 'b6a00b0a8f69c4038526685a4b8c406321040f929b73c95a64bacff9d27e11ab  '"$RUNNER_TEMP/wool.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/wool.zip" 'wool-plain/*.png' -d "$RUNNER_TEMP/wool"
       - name: Simulate new physical cloth on the verified complete gait
         if: steps.gate.outputs.accepted == 'true'
         run: |
@@ -492,7 +501,7 @@ jobs:
           GODOT=./Godot_v4.7.2-stable_linux.x86_64
           "$GODOT" --headless --path engine --script res://cloth_actor_fixture.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" 2>&1 | tee "$ROOT/native-actor.log"
           grep NATIVE_CLOTH_ACTOR "$ROOT/native-actor.log"
-          LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://panel_actor_render.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT/native-images" 2>&1 | tee "$ROOT/native-render.log"
+          LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://panel_actor_render.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT/native-images" "$RUNNER_TEMP/wool/wool-plain" 2>&1 | tee "$ROOT/native-render.log"
           grep 'NATIVE_PANEL_RENDER 145' "$ROOT/native-render.log"
           /usr/bin/python3 tools/panel_motion_review.py "$ROOT/native-images" "$ROOT/godot-cache" "$ROOT/measured-actor.glb"
           ffmpeg -v error -framerate 30 -i "$ROOT/native-images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$ROOT/native-motion.mp4"
