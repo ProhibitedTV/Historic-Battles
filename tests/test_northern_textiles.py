@@ -21,4 +21,13 @@ class NorthernTextileTests(unittest.TestCase):
             self.assertEqual(struct.unpack(">II",b[16:24]),(512,512))
         self.assertEqual(a,t.maps(c))
         self.assertNotEqual(a["albedo.png"],a["normal.png"])
+    def test_first_century_basket_candidate(self):
+        d=json.loads((ROOT/"battles/rome/009-teutoburg-forest/research/northern-material-culture.json").read_text())
+        row=next(c for c in d["candidates"] if c["id"]=="wool-basket-neutral")
+        self.assertIn("feddersen-textiles",row["source_ids"])
+        self.assertEqual(row["weave"],"basket")
+        basket=t.maps(row)
+        plain=t.maps({**row,"weave":"plain"})
+        self.assertNotEqual(basket["normal.png"],plain["normal.png"])
+        self.assertNotEqual(basket["albedo.png"],plain["albedo.png"])
 if __name__=="__main__":unittest.main()
