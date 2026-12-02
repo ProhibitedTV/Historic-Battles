@@ -232,7 +232,11 @@ for frame in range(1,last+1):
     row.update({"frame":frame,"rms_velocity_m_s":float(np.sqrt(np.mean(speeds**2))),"maximum_velocity_m_s":float(speeds.max())})
     report["samples"].append(row);previous=pos
     if frame>=first:
-        cache.append(pos);joints.append([tuple(point(p.name)) for p in bones])
+        sample=[tuple(point(p.name)) for p in bones]
+        if gait_mode:
+            error=float(np.linalg.norm(np.asarray(sample)-expected_joints[frame-first],axis=1).max())
+            if error>1e-5:raise ValueError("Baked cloth simulation changed independent measured gait")
+        cache.append(pos);joints.append(sample)
     if frame%10==0 or frame==last:write(report)
 settled=report["samples"][first-13:first-1]
 motion=report["samples"][first-1:]
