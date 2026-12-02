@@ -1,0 +1,98 @@
+name: Native external woodland and sourced cast
+on:
+  pull_request:
+    paths:
+      - 'tools/cast_source_acquisition.py'
+      - 'tools/source_archive_verify.py'
+      - 'tools/blender_source_human_probe.py'
+      - 'tools/blender_source_library_probe.py'
+      - 'battles/rome/009-teutoburg-forest/art/cast-source-orders.json'
+      - 'tools/survey_cinematic.py'
+      - 'engine/external_woodland.gd'
+      - '.github/workflows/source-cast-woodland.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  cast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse exact previously acquired anatomy archive
+        uses: actions/download-artifact@v4
+        with:
+          name: authored-human-source-candidates
+          run-id: 46820500416
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/cast
+      - name: Verify both original anatomy sources
+        run: python tools/source_archive_verify.py --cast "$RUNNER_TEMP/cast"
+      - name: Native Blender imported scale and skin inventory
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/cast/rigged-male-base/male-base.glb"
+          sudo apt-get update && sudo apt-get install -y blender python3-numpy
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_source_human_probe.py -- "$RUNNER_TEMP/cast/rigged-male-base"
+      - name: Inventory authored Blender asset library
+        if: always()
+        run: |
+          python tools/source_archive_verify.py --cast "$RUNNER_TEMP/cast" --extract-blend "$RUNNER_TEMP/human-base-library.blend"
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_source_library_probe.py -- "$RUNNER_TEMP/human-base-library.blend" "$RUNNER_TEMP/cast/blender-human-bases/native-library.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authored-human-source-candidates
+          path: ${{ runner.temp }}/cast/
+  woodland:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
+      - run: python -m pip install numpy rasterio pillow
+      - name: Reuse exact previously acquired woodland archive
+        uses: actions/download-artifact@v4
+        with:
+          name: source-review-environment
+          run-id: 46819009762
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/scans3d
+      - name: Verify pinned assets and acquire exact existing terrain
+        run: |
+          python tools/source_archive_verify.py --woodland "$RUNNER_TEMP/scans3d"
+          python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
+          python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
+          python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
+      - name: Exact engine
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Matched native 1080p source placement
+        run: |
+          mkdir -p "$RUNNER_TEMP/review"
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2)
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/review/control"
+          xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --external-woodland "$RUNNER_TEMP/scans3d" --out "$RUNNER_TEMP/review/candidate"
+          PYTHONPATH=tools python - "$RUNNER_TEMP/review" <<'PY'
+          import sys,studio,production_quality as q
+          from pathlib import Path
+          root=Path(sys.argv[1]);a,b=[studio.read(root/p/'acceptance.json') for p in ('control','candidate')]
+          q.validate(a,root/'control/survey-study.mp4',12,1920,1080)
+          q.validate(b,root/'candidate/survey-study.mp4',12,1920,1080,external_woodland_review=True)
+          for k in ('source_sha256','bounds','view_preset','composition','forest_candidate','material_candidate'):
+              if a[k]!=b[k]:raise ValueError('Unmatched source comparison: '+k)
+          if not b['external_woodland']:raise ValueError('Missing native placement')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sourced-woodland-native-comparison
+          path: ${{ runner.temp }}/review/

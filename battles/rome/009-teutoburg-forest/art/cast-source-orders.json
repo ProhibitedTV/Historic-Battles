@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "status": "source-candidate-only",
+  "orders": [
+    {
+      "id": "blender-human-bases",
+      "url": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+      "source": "https://www.blender.org/download/demo-files/",
+      "creator": "Blender Studio and community contributors",
+      "license": "CC0-1.0",
+      "file": "human-base-meshes-bundle-v1.4.1.zip",
+      "sha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515",
+      "acquired_artifact": 15575767456
+    },
+    {
+      "id": "rigged-male-base",
+      "url": "https://www.innerscene.com/api/library/male-base-mesh-3d-person-rigged-a-pose-380e6d89/download",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/male-base-mesh-3d-person-rigged-a-pose-380e6d89",
+      "creator": "Innerscene, adapted from MakeHuman CC0 assets",
+      "license": "CC0-1.0",
+      "file": "male-base.glb",
+      "sha256": "86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86",
+      "acquired_artifact": 15574253170,
+      "observed": {
+        "triangles": 109064,
+        "joints": 163,
+        "meshes": 2,
+        "images": 0,
+        "animations": 0
+      }
+    }
+  ],
+  "component_leads": [
+    {
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+      "role": "male skin candidates; exclude modern tattoos and makeup"
+    },
+    {
+      "source": "https://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html",
+      "role": "high-resolution eyebrows"
+    },
+    {
+      "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+      "role": "compatible beards, morphs, eye and hair sources; check each license and UV family"
+    }
+  ],
+  "policy": {
+    "production_approved": false,
+    "existing_vat_unchanged": true,
+    "wardrobe": "independently reviewed historical costume, not generic fantasy equipment",
+    "rig_compatibility": "verify topology, UVs, skin weights, joint names and animation retargeting before sharing components"
+  }
+}
