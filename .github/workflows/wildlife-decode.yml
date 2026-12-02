@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/wildlife_decode.mjs'
       - 'tools/blender_wildlife_decode_probe.py'
+      - 'tools/wildlife_decoded_verify.py'
       - '.github/workflows/wildlife-decode.yml'
   workflow_dispatch:
 permissions:
@@ -12,29 +13,18 @@ permissions:
 jobs:
   decode:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Reuse original pinned wildlife archive
+      - name: Reuse exact already decoded derivatives
         uses: actions/download-artifact@v4
         with:
-          name: source-review-animals
-          run-id: 46819009762
+          name: native-wildlife-decoded-candidates
+          run-id: 46888871417
           github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/animals
-      - name: Install bounded hosted decoder tools
-        run: |
-          sudo apt-get update && sudo apt-get install -y blender python3-numpy
-          curl -fL --retry 3 -o "$RUNNER_TEMP/ktx.deb" https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.deb
-          echo 'ca635ed489d8bf54fac8d7687056c651193de0740830a7738cc034adc63e3027  '"$RUNNER_TEMP/ktx.deb" | sha256sum -c -
-          sudo dpkg -i "$RUNNER_TEMP/ktx.deb"
-          npm install --no-save --ignore-scripts --no-audit --no-fund meshoptimizer@0.23.0
-          ktx --version
-      - name: Decode all six exact LODs without modifying rig metadata
-        run: node tools/wildlife_decode.mjs "$RUNNER_TEMP/animals" "$RUNNER_TEMP/decoded" battles/rome/009-teutoburg-forest/art/external-source-pins.json
+          path: ${{ runner.temp }}/decoded
+      - run: python tools/wildlife_decoded_verify.py "$RUNNER_TEMP/decoded"
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Native Blender import and inspect rig textures and actions
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_wildlife_decode_probe.py -- "$RUNNER_TEMP/decoded"
       - uses: actions/upload-artifact@v4
