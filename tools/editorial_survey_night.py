@@ -212,6 +212,57 @@ def publish_clip(clock,manifest,out,shot,entry):
     manifest["clips"]=candidate["clips"]
     return report
 
+def publish_graphics(c,clock,folder,out,prior,manifest):
+    graphics=out/"graphics"
+    if not graphics.exists():
+        # Prefer the explicitly selected completed campaign, then the
+        # known earlier recovery namespace. Never mutate either.
+        candidates=([prior/"graphics"] if prior else [])+[out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"]
+        for source in candidates:
+            if not source.is_dir() or source.resolve()==graphics.resolve():continue
+            try:
+                gm=studio.read(source/"media.json")
+                ea.schedule(clock,gm,source)
+                if set(gm["clips"])!=set(historical_graphics.PAGES):raise ValueError("Incomplete graphics source")
+                for ident,entry in gm["clips"].items():
+                    row=next(r for r in clock["shots"] if r["shot"]==ident)
+                    ea.check_clip(ea.resolve(source,entry["path"]),{"shot":ident,"frames":row["end_frame_exclusive"]-row["start_frame"]},30,c["ffprobe"],output=True)
+                with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
+                    staged=Path(td)/"graphics"
+                    survey.copy_tree_bytes(source,staged)
+                    if studio.read(staged/"media.json")!=gm:raise ValueError("Graphics manifest changed")
+                    ea.schedule(clock,gm,staged)
+                    staged.rename(graphics)
+                print("REUSED VERIFIED EDITORIAL GRAPHICS",str(source),flush=True)
+                break
+            except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
+                print("Graphics source not reusable:",str(exc),flush=True)
+        if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
+    gm=studio.read(graphics/"media.json")
+    ea.schedule(clock,gm,graphics)
+    if set(gm["clips"])!=set(historical_graphics.PAGES):raise ValueError("Incomplete graphics inventory")
+    candidate={**manifest,"clips":dict(manifest["clips"])}
+    for ident,entry in gm["clips"].items():
+        if ident in candidate["clips"]:raise ValueError("Graphics conflicts with native shot")
+        candidate["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
+    publish_manifest(clock,candidate,out)
+    manifest["clips"]=candidate["clips"]
+
+def prepare_audio(c,audio,clock,folder,out,voice_sha,manifest):
+    """A missing or failed mix never replaces sealed narration or blocks review."""
+    manifest.pop("mix",None)
+    try:
+        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
+    except Exception as exc:
+        print("Stereo failed; retaining sealed narration-only review",str(exc),flush=True)
+        return "stereo: "+str(exc)
+    try:
+        manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
+    except Exception as exc:
+        print("Ambience failed; retaining verified base stereo mix",str(exc),flush=True)
+        return "ambience: "+str(exc)
+    return None
+
 def main(a):
     daytime=getattr(a,"editorial_daytime_approved",False)
     folder=studio.episode_folder(EPISODE);clock=editorial_clock.compile_plan(folder);rows=orders(clock)
@@ -273,43 +324,13 @@ def main(a):
                 failures[row["shot"]]=str(exc)
                 print("Independent shot failed",row["shot"],str(exc),flush=True)
         # Render picture first: expensive audio/graphics work cannot block the GPU queue.
-        graphics=out/"graphics"
-        if not graphics.exists():
-            # Prefer the explicitly selected completed campaign, then the
-            # known earlier recovery namespace. Never mutate either.
-            candidates=([prior/"graphics"] if prior else [])+[out.parent.parent/("teutoburg-editorial-campaign-"+editorial_stereo.RECOVERY_REVISION[:12])/"editorial"/"graphics"]
-            for source in candidates:
-                if not source.is_dir() or source.resolve()==graphics.resolve():continue
-                try:
-                    gm=studio.read(source/"media.json")
-                    ea.schedule(clock,gm,source)
-                    if set(gm["clips"])!=set(historical_graphics.PAGES):raise ValueError("Incomplete graphics source")
-                    for ident,entry in gm["clips"].items():
-                        row=next(r for r in clock["shots"] if r["shot"]==ident)
-                        ea.check_clip(ea.resolve(source,entry["path"]),{"shot":ident,"frames":row["end_frame_exclusive"]-row["start_frame"]},30,c["ffprobe"],output=True)
-                    with tempfile.TemporaryDirectory(prefix=".graphics-reuse-",dir=out) as td:
-                        staged=Path(td)/"graphics"
-                        survey.copy_tree_bytes(source,staged)
-                        if studio.read(staged/"media.json")!=gm:raise ValueError("Graphics manifest changed")
-                        ea.schedule(clock,gm,staged)
-                        staged.rename(graphics)
-                    print("REUSED VERIFIED EDITORIAL GRAPHICS",str(source),flush=True)
-                    break
-                except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
-                    print("Graphics source not reusable:",str(exc),flush=True)
-            if not graphics.exists():historical_graphics.generate(folder,graphics,c["ffmpeg"],c["ffprobe"],historical_graphics.FONTROOT)
-        gm=studio.read(graphics/"media.json")
-        ea.schedule(clock,gm,graphics)
-        for ident,entry in gm["clips"].items():
-            if ident not in historical_graphics.PAGES:raise ValueError("Unexpected graphics")
-            manifest["clips"][ident]={**entry,"path":"graphics/"+entry["path"],"receipt_path":"graphics/"+entry["receipt_path"]}
-        report=publish()
-        manifest["mix"]=editorial_stereo.generate(c,audio,clock,out,voice_sha)
-        audio_error=None
-        try:manifest["mix"]=editorial_ambience.derive(c,clock,folder,out,manifest)
+        graphics_error=None
+        try:
+            publish_graphics(c,clock,folder,out,prior,manifest)
         except Exception as exc:
-            audio_error=str(exc)
-            print("Ambience failed; retaining verified base stereo mix",audio_error,flush=True)
+            graphics_error=str(exc)
+            print("Graphics failed; retaining verified native picture",graphics_error,flush=True)
+        audio_error=prepare_audio(c,audio,clock,folder,out,voice_sha,manifest)
         report=publish()
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
         # Reuse segment cache but keep each completed assembled review immutable.
@@ -318,11 +339,13 @@ def main(a):
             ea.assemble(report,manifest,out,review,c["ffmpeg"],c["ffprobe"],out/"segment-cache")
         else:
             existing=studio.read(review/"editorial-report.json")
-            if existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or existing.get("mix_sha256")!=manifest["mix"]["sha256"] or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
+            if existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or existing.get("mix_sha256")!=(manifest.get("mix") or {}).get("sha256") or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
                 raise ValueError("Changed assembled review")
         produce.write_json(out/"job-status.json",{"state":"complete-partial-editorial-candidate",
                            "candidate_frames":report["candidate_frames"],"missing_frames":report["missing_frames"],
-                           "failed_shots":failures,"audio_error":audio_error,"publication_approved":False})
+                           "failed_shots":failures,"graphics_error":graphics_error,"audio_error":audio_error,
+                           "audio_mode":"draft-stereo" if manifest.get("mix") else "sealed-narration-only",
+                           "publication_approved":False})
     except BaseException as exc:
         if (out/"campaign-plan.json").exists():
             produce.write_json(out/"job-status.json",{"state":"failed","error":str(exc),"publication_approved":False})

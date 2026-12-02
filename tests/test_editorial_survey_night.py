@@ -59,3 +59,21 @@ class EditorialSurveyTests(unittest.TestCase):
             result=n.publish_clip({},manifest,Path("."),"second",{"sha256":"new"})
         self.assertEqual(result["candidate_frames"],42)
         self.assertEqual(set(manifest["clips"]),{"first","second"})
+
+    def test_stereo_failure_retains_sealed_narration(self):
+        manifest={"narration":{"sha256":"sealed"},"clips":{"shot":{"sha256":"picture"}}}
+        with patch.object(n.editorial_stereo,"generate",side_effect=ValueError("bad mix")), patch.object(n.editorial_ambience,"derive") as ambience:
+            error=n.prepare_audio({},Path("."),{},Path("."),Path("."),"sealed",manifest)
+        self.assertEqual(error,"stereo: bad mix")
+        self.assertNotIn("mix",manifest)
+        self.assertEqual(manifest["narration"]["sha256"],"sealed")
+        self.assertEqual(manifest["clips"]["shot"]["sha256"],"picture")
+        ambience.assert_not_called()
+
+    def test_ambience_failure_retains_base_stereo(self):
+        manifest={"narration":{"sha256":"sealed"},"clips":{}}
+        base={"sha256":"stereo"}
+        with patch.object(n.editorial_stereo,"generate",return_value=base), patch.object(n.editorial_ambience,"derive",side_effect=ValueError("headroom")):
+            error=n.prepare_audio({},Path("."),{},Path("."),Path("."),"sealed",manifest)
+        self.assertEqual(error,"ambience: headroom")
+        self.assertEqual(manifest["mix"],base)
