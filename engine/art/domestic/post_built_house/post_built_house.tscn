@@ -44,5 +44,5 @@ material_override = SubResource("thatch")
 mesh = ExtResource("6")
 material_override = SubResource("earth")
 [node name="StorageComposition" parent="." instance=ExtResource("2")]
-position = Vector3(-2.23, 0, .55)
+position = Vector3(-2.23, 0, 0.55)
 rotation = Vector3(0, 1.570796327, 0)

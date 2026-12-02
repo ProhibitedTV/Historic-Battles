@@ -8,7 +8,12 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var view := args[0] if args.size()==1 else ""
 	if view != "wool":
-		var house := preload("res://art/domestic/post_built_house/post_built_house.tscn").instantiate()
+		var house_scene := load("res://art/domestic/post_built_house/post_built_house.tscn") as PackedScene
+		if house_scene == null:
+			push_error("Missing domestic scene")
+			get_tree().quit(1)
+			return
+		var house := house_scene.instantiate()
 		add_child(house)
 	var world := WorldEnvironment.new()
 	var env := Environment.new()

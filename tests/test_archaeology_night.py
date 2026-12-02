@@ -17,3 +17,13 @@ class ArchaeologyNightTests(unittest.TestCase):
         scene=(ROOT/"engine/art/domestic/post_built_house/post_built_house.tscn").read_text()
         self.assertEqual(scene.count("shader_parameter/base_color = Vector3("),4)
         self.assertNotIn("shader_parameter/base_color = Color(",scene)
+
+    def test_domestic_scene_numeric_literals(self):
+        import re
+        for path in (ROOT/"engine/art/domestic").rglob("*.tscn"):
+            for line in path.read_text().splitlines():
+                if "=" not in line or line.lstrip().startswith("["):continue
+                value=line.split("=",1)[1]
+                self.assertIsNone(re.search(r"(?<![\w.])[-+]?\.[0-9]",value),str(path)+": "+line)
+        self.assertTrue((ROOT/"tools/archaeology_review.gd").is_file())
+        self.assertFalse((ROOT/"engine/archaeology_review.gd").exists())

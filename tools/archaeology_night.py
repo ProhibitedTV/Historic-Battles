@@ -134,7 +134,7 @@ def main():
             with tempfile.TemporaryDirectory(prefix="archaeology-",dir=ROOT) as td:
                 project=Path(td)/"project";project.mkdir()
                 shutil.copytree(ROOT/"engine/art/domestic",project/"art/domestic")
-                shutil.copyfile(ROOT/"engine/archaeology_review.gd",project/"review.gd")
+                shutil.copyfile(ROOT/"tools/archaeology_review.gd",project/"review.gd")
                 shutil.copytree(work/"materials",project/"materials")
                 (project/"project.godot").write_text('[application]\nconfig/name="Teutoburg archaeology candidate"\n[display]\nwindow/size/viewport_width=1920\nwindow/size/viewport_height=1080\n[rendering]\nrenderer/rendering_method="forward_plus"\nanti_aliasing/quality/use_taa=true\nanti_aliasing/quality/use_debanding=true\n',encoding="utf-8")
                 (project/"review.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://review.gd" id="1"]\n[node name="Review" type="Node3D"]\nscript = ExtResource("1")\n',encoding="utf-8")
