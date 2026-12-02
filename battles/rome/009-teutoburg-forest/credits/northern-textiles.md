@@ -44,3 +44,7 @@ The rare basket-weave candidate is original illustrative material artwork, not a
 ### Independent material-map review (2026-12-02)
 
 The exact generator blob `cebad352a0ade2b3536eb9e8b238fba34ba42e1d` was reproduced in an isolated analysis environment with all six evidence-led input orders. All 18 PNGs decoded at 512 × 512. The enlarged color maps showed visible square-cell transitions at yarn crossings. The revised generator blob `236b635457ac9a53436fa1f71d6290188f76de1d` uses continuous yarn coverage and overlap-weighted color and relief. All six revised sets were generated and inspected; normal XY channels ranged 122–133, roughness 223–232 (8-bit). This is texture-map review, not native draped-cloth, garment-fit or historical approval. Existing sealed source assets unchanged. No Anubis execution. The cross-run fit-control artifact download now explicitly grants read-only Actions permission.
+
+### Independent radial fit analysis
+
+The retained engineering GLB geometry was inspected with a CPU triangle-ray survey (raw mesh coordinates, not Blender's evaluated deformation). 3,321 samples; raw adjacent radial jumps up to 241.48 mm horizontally and 213.93 mm vertically. A 35 mm outward-only conditioning envelope reduced the modeled adjacent jump to 35 mm, with mean addition 6.44 mm and maximum addition 206.48 mm. This can enlarge the silhouette near arms; actual native clearance and photographic drape remain mandatory. No claim of a solved collision, physically simulated cloth, or exact historical garment. Existing pins unchanged.
