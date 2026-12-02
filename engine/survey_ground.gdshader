@@ -46,10 +46,18 @@ void fragment() {
     ROUGHNESS=clamp(mix(texture(roughness_map,primary).r,texture(roughness_map,secondary).r,blend)-0.13*wetness*wetness,0.52,1.0);
     // Dark damp soil and broken moss mats. Scale-separated organic noise
     // changes material only; measured survey triangles and contact remain intact.
-    float clump=value_noise(ground_world*1.7)+0.35*value_noise(ground_world*5.8);
-    float mottling=value_noise(ground_world*19.0);
-    float moss=smoothstep(0.68,1.13,clump)*smoothstep(0.29,0.72,wetness)*moss_strength;
-    vec3 moss_pigment=mix(vec3(0.065,0.085,0.028),vec3(0.19,0.23,0.08),mottling);
+    // Domain-warped patches at metre, decimetre and centimetre scales.
+    vec2 warp=vec2(value_noise(ground_world*0.61),value_noise(ground_world*0.67+vec2(4.2,9.1)))-0.5;
+    vec2 organic=ground_world+warp*0.82;
+    float habitat=value_noise(organic*0.42);
+    float clump=value_noise(organic*1.7)+0.35*value_noise(organic*5.8);
+    float mottling=value_noise(organic*19.0);
+    float moss=smoothstep(0.52,1.03,clump)*smoothstep(0.18,0.67,wetness)*moss_strength*mix(0.55,1.0,habitat);
+    vec3 moss_pigment=mix(vec3(0.055,0.075,0.029),vec3(0.16,0.20,0.074),mottling);
+    // Weathered organic horizon tint, retaining the actual photographed soil
+    // normals, height and roughness. Not a synthetic claim of leaf photography.
+    float humus=smoothstep(0.28,0.78,habitat+0.20*(relief-0.5));
+    ALBEDO*=mix(vec3(1.04,1.02,0.98),vec3(0.72,0.75,0.64),humus*0.70);
     ALBEDO=mix(ALBEDO,moss_pigment*mix(0.68,1.18,relief),moss);
     ROUGHNESS=mix(ROUGHNESS,0.94,moss);
     NORMAL_MAP_DEPTH=mix(0.9,1.15,moss);
