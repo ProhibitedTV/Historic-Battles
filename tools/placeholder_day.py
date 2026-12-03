@@ -173,7 +173,9 @@ def run(args):
                     )
                     entry = editorial.bind(out, dest, receipt, "survey-study.mp4")
                 report = editorial.publish_clip(clock, manifest, out, shot, entry)
-                status(shot, "candidate-ready", candidate_frames=report["candidate_frames"])
+                shot_frames = next(row["frames"] for row in report["shots"] if row["shot"] == shot)
+                status(shot, "candidate-ready", candidate_frames=shot_frames,
+                       batch_candidate_frames=report["candidate_frames"])
             except Exception as exc:
                 status(shot, "failed", error=str(exc))
         if any(row["state"] == "failed" for row in statuses.values()):
