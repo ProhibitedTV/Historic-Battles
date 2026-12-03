@@ -29,3 +29,17 @@ class PlaceholderDayTests(unittest.TestCase):
         self.assertEqual(plan["candidate_frames_planned"], 1050)
         self.assertEqual(len(plan["other_slots"]), 25)
         self.assertEqual(len(plan["landscapes"]), 1)
+
+    def test_regional_capture_refuses_changed_forest_before_generation(self):
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            forest = root / "fresh-placeholder-2026-12-03-workday" / "source-forest"
+            forest.mkdir(parents=True)
+            (forest / "forest.json").write_text("{}")
+            with patch.object(placeholder_day.forest_candidates, "build") as build:
+                with self.assertRaisesRegex(ValueError, "cache changed"):
+                    placeholder_day.stage_forest(root / "retake", root / "bark", reuse_workday=True)
+                build.assert_not_called()

@@ -50,9 +50,16 @@ def make_plan(clock, revision, run_id, source_pins, config_sha256, landscape=Non
     }
 
 
-def stage_forest(out, bark):
+WORKDAY_FOREST_SHA = "c44c3ae758385120418228d9885ab75f1269cdbe7703709e55c43d1e6395c76c"
+
+
+def stage_forest(out, bark, reuse_workday=False):
     forest = out / "source-forest"
-    if not forest.exists():
+    if reuse_workday:
+        forest = out.parent / "fresh-placeholder-2026-12-03-workday" / "source-forest"
+        if studio.digest(forest / "forest.json") != WORKDAY_FOREST_SHA:
+            raise ValueError("Commissioned woodland cache changed")
+    elif not forest.exists():
         staging = out / ".source-forest-building"
         editorial.recover(staging, out / "recovery")
         forest_candidates.build(staging, 6, 7200, bark, geometry_policy=TREE_POLICY)
@@ -155,7 +162,7 @@ def run(args):
                     entry = closing_entry(out / "closing-picture", out, clock, config, revision)
                 else:
                     if forest is None:
-                        forest = stage_forest(out, bark)
+                        forest = stage_forest(out, bark, reuse_workday=args.landscape is not None)
                     tree_pins = editorial.source_pins(inputs, forest)
                     if any(tree_pins[key] != pins[key] for key in ("terrain", "acquisition", "soil")):
                         raise ValueError("Survey sources changed after planning")
