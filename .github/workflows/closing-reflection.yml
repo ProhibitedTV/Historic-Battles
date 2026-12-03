@@ -1,0 +1,31 @@
+name: Native 4K closing reflection
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/closing-reflection.yml'
+      - 'tools/closing_reflection.py'
+      - 'tests/test_closing_reflection.py'
+      - 'battles/rome/009-teutoburg-forest/research/film-storyboard.json'
+      - 'battles/rome/009-teutoburg-forest/research/screenplay.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  closing-reflection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: python -m pip install Pillow==11.3.0
+      - run: python -m unittest discover -s tests -p test_closing_reflection.py -v
+      - name: Render and verify the native UHD closing picture
+        run: python tools/closing_reflection.py --out "$RUNNER_TEMP/closing-reflection"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teutoburg-native-4k-closing-reflection
+          path: ${{ runner.temp }}/closing-reflection/
+          if-no-files-found: error
