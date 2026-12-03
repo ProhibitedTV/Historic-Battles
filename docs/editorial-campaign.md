@@ -37,3 +37,13 @@ python tools/recover_editorial_graphics.py --editorial /path/to/completed/editor
 The recovery command verifies the original media manifest, checks the graphics against the current film clock and copies the verified files by content. This works on NAS mounts that permit writing file contents but reject copying filesystem metadata. The new `review-4k-graphics-*` directory contains a full-clock 3840×2160 candidate and its verification report. It uses the original stereo mix and compatible encoded review segments. Missing shots keep their labeled slates. Use one writer per editorial directory.
 
 The first local 4K campaign rejected `regional-landscape` at an endpoint image check and `storm-world` at decoded frame 181. The retained storm sample shows a low-contrast woodland image at that point. Future survey rejection artifacts retain the first and last source PNGs and the exact source PNG for a decoded-frame exposure rejection. The reported luma statistics identify what crossed the existing thresholds.
+
+## Delivering draft English captions
+
+Use the reviewed assembly and the sealed audio-night directory that supplied its narration. Run on an authorized delivery machine.
+
+```bash
+python tools/editorial_caption_delivery.py 009-teutoburg-forest --review /path/to/review --audio-night /path/to/audio-night --out /path/to/captioned-review
+```
+
+The delivery includes an English subtitle track, the byte-identical draft SRT sidecar and a report. The tool verifies the full editorial clock and narration binding, compares every encoded audio and video packet with its original, and decodes embedded captions to check cue text and timing before publishing the new directory. The English captions retain their draft status.

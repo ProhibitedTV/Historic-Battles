@@ -4,8 +4,45 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import editorial_assembly as e
+import editorial_caption_delivery as captions
 
 class NativeEditorialFixture(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")
+    def test_caption_delivery_preserves_encoded_picture_and_audio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            review=root/"review"
+            review.mkdir()
+            source=review/"editorial-review.mp4"
+            e.run(["ffmpeg","-nostdin","-v","error","-f","lavfi","-i","testsrc2=s=1920x1080:r=30",
+                   "-f","lavfi","-i","sine=frequency=440:sample_rate=48000","-t","0.6",
+                   "-c:v","libx264","-threads","2","-pix_fmt","yuv420p","-c:a","aac",source])
+            clock={"frames":18,"fps":30,"source_hashes":{"audio/score.json":"a"*64}}
+            report={"editorial_sha256":e.plan_key(clock),"frames":18,"fps":30,"resolution":[1920,1080],
+                    "narration_sha256":"b"*64,"video_sha256":e.sha(source),"publication_approved":False}
+            (review/"editorial-report.json").write_text(json.dumps(report))
+            audio=root/"audio"
+            (audio/"editorial").mkdir(parents=True)
+            (audio/captions.CLOCK).write_text(json.dumps(clock))
+            srt=audio/captions.SRT
+            srt.write_text("1\n00:00:00,067 --> 00:00:00,215\nForest and evidence\n\n"
+                           "2\n00:00:00,248 --> 00:00:00,545\nKalkriese\nDraft narration\n",encoding="utf-8")
+            seal={"status":"full-draft-audio-candidates","publication_approved":False,
+                  "files":{captions.CLOCK:e.sha(audio/captions.CLOCK),captions.SRT:e.sha(srt),captions.VOICE:"b"*64}}
+            (audio/"audio-night-complete.json").write_text(json.dumps(seal))
+
+            out=root/"captioned"
+            result=captions.publish(review,audio,out,clock)
+            self.assertEqual(result["subtitle_cues"],2)
+            self.assertEqual(result["source_video_sha256"],e.sha(source))
+            self.assertEqual(e.sha(out/"draft-en.srt"),e.sha(srt))
+            self.assertEqual(len(result["packet_sha256"]),2)
+            self.assertFalse(result["publication_approved"])
+            srt.write_text("different caption bytes")
+            with self.assertRaisesRegex(ValueError,"Sealed audio-night file changed"):
+                captions.publish(review,audio,root/"tampered",clock)
+            self.assertFalse((root/"tampered").exists())
+
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),"FFmpeg required")
     def test_mux_and_targeted_segment_recovery(self):
         with tempfile.TemporaryDirectory() as d:
