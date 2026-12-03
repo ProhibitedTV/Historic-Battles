@@ -1,0 +1,289 @@
+{
+  "schema": 1,
+  "recipe_type": "modular-kit",
+  "id": "roman-legionary-a-v0",
+  "family": "roman-legionary",
+  "status": "candidate-unreviewed",
+  "reviewer": "",
+  "_comment": "EXAMPLE ONLY. Every file below is a placeholder you must author; sha256 values are zero placeholders (use --dev to validate before the files exist, then pin real hashes and set status reviewed-compatible with a named reviewer). Evidence tiers are conservative editorial starting points, not approvals. KIT-CUSTOM schema: the repo defines no kit recipe format.",
+  "units": {
+    "source_units": "metres",
+    "fit_height_m": 1.7,
+    "height_envelope_m": [
+      1.35,
+      2.15
+    ]
+  },
+  "orientation": {
+    "source_up": "Z",
+    "source_forward": "-Y",
+    "facing_probe": [
+      "foot.L",
+      "toe1-1.L"
+    ]
+  },
+  "base": {
+    "file": "parts/makehuman-default-base.glb",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "armature": "MakeHumanSkeleton",
+    "body_mesh": "MakeHumanBody",
+    "expected_bones": 163,
+    "required_bones": [
+      "head",
+      "neck01",
+      "spine03",
+      "spine05",
+      "foot.L",
+      "foot.R",
+      "wrist.L",
+      "wrist.R",
+      "lowerarm01.L"
+    ]
+  },
+  "wardrobe": [
+    {
+      "id": "tunic",
+      "file": "parts/tunic-two-panel.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "transfer",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": []
+      },
+      "material": "Woven cloth engineering study (kit roman-legionary-a-v0)",
+      "smooth_iterations": 2,
+      "vat_part": "kit",
+      "note": "docs/roman-panel-tunic.md: generic two-panel sewn tunic hypothesis; colour/weave unknown"
+    },
+    {
+      "id": "lorica-hamata",
+      "file": "parts/lorica-hamata.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "transfer",
+      "evidence": {
+        "tier": "attested",
+        "source_ids": [
+          "rost-wilbers-2010",
+          "rost-2010-mail-and-dress"
+        ]
+      },
+      "material": "Iron kit material",
+      "vat_part": "kit",
+      "note": "Mail REMAINS attested at Kalkriese (rost-2010-mail-and-dress, p.128 fig.11). Cut, length and sleeve form are NOT attested; this is a visual proxy. Alternative variant: swap for lorica-segmentata-kalkriese, do not wear both."
+    },
+    {
+      "id": "cingulum",
+      "file": "parts/cingulum.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "transfer",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": [
+          "rost-wilbers-2010"
+        ]
+      },
+      "material": "Iron kit material",
+      "vat_part": "kit",
+      "note": "Belt fittings attested (p.128 fig.11); the apron/strap layout is inferred. No later (Flavian+) plate fittings."
+    },
+    {
+      "id": "caligae",
+      "file": "parts/caligae.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "transfer",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": [
+          "harnecker-2008"
+        ]
+      },
+      "material": "Leather kit material",
+      "vat_part": "kit",
+      "note": "Footwear is catalogued in Kalkriese 4 but item-level review is pending in the repo ledger."
+    }
+  ],
+  "gear": [
+    {
+      "id": "helmet-coolus-augustan",
+      "file": "parts/helmet-coolus.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "rigid",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": [
+          "rost-wilbers-2010"
+        ]
+      },
+      "socket": "SOCKET_head",
+      "material": "Bronze kit material",
+      "vat_part": "kit",
+      "note": "Crest holders and one iron face mask are attested (p.127 fig.10; pp.130/132 fig.16) but NOT a complete infantry helmet. Coolus/Weisenau/Montefortino are period-supported types; Imperial-Gallic/Italic types are ANACHRONISTIC for 9 CE."
+    },
+    {
+      "id": "scutum",
+      "file": "parts/scutum-curved.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "rigid",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": [
+          "schroeder-petri-zerbe-2022"
+        ]
+      },
+      "socket": "SOCKET_forearm_L",
+      "offset_m": [
+        0,
+        -0.06,
+        0
+      ],
+      "material": "Painted wood kit material",
+      "vat_part": "kit",
+      "note": "Shield materials CT-studied at Kalkriese (abstract only reviewed by repo ledger). Facing colour/emblem UNKNOWN; leave unpainted/neutral. Never use the later rectangular box scutum."
+    },
+    {
+      "id": "gladius-mainz",
+      "file": "parts/gladius-mainz.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "rigid",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": [
+          "rost-wilbers-2010"
+        ]
+      },
+      "socket": "SOCKET_hip_R",
+      "material": "Iron kit material",
+      "vat_part": "kit",
+      "note": "Mainz-type is the period-supported Augustan gladius; Pompeii-type is later."
+    },
+    {
+      "id": "pilum",
+      "file": "parts/pilum.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rights": "PLACEHOLDER: replace with the licence/origin statement of your own authored mesh (CC0/own work); no scans or third-party meshes without recorded rights",
+      "mode": "rigid",
+      "evidence": {
+        "tier": "inferred",
+        "source_ids": []
+      },
+      "socket": "SOCKET_hand_R",
+      "material": "Iron kit material",
+      "vat_part": "kit",
+      "note": "Nonfunctional visual prop only; no weapon specifications."
+    }
+  ],
+  "sockets": {
+    "SOCKET_hip_R": {
+      "bone": "spine05",
+      "anchor": "bone_head",
+      "offset_m": [
+        -0.18,
+        0,
+        0
+      ]
+    }
+  },
+  "animation": {
+    "fps": 30,
+    "clips": [
+      {
+        "name": "NeutralArmStudy",
+        "action": "NeutralArmStudy"
+      },
+      {
+        "name": "Idle",
+        "action": "IdleSource"
+      },
+      {
+        "name": "March",
+        "action": "MarchSource"
+      }
+    ]
+  },
+  "vat": {
+    "clip": "March",
+    "fps": 30
+  },
+  "lods": [
+    {
+      "name": "LOD0",
+      "tier": "full",
+      "max_triangles": 80000,
+      "ratio": 1.0
+    },
+    {
+      "name": "LOD1",
+      "tier": "middle",
+      "max_triangles": 12000,
+      "ratio": 0.15
+    },
+    {
+      "name": "LOD2",
+      "tier": "far",
+      "max_triangles": 1200,
+      "ratio": 0.02
+    },
+    {
+      "name": "LOD3",
+      "tier": "distant",
+      "max_triangles": 160,
+      "ratio": 0.003
+    }
+  ],
+  "materials": {
+    "Iron kit material": {
+      "base_color_linear": [
+        0.12,
+        0.12,
+        0.13,
+        1
+      ],
+      "roughness": 0.55,
+      "metallic": 1.0
+    },
+    "Bronze kit material": {
+      "base_color_linear": [
+        0.36,
+        0.2,
+        0.07,
+        1
+      ],
+      "roughness": 0.45,
+      "metallic": 1.0
+    },
+    "Leather kit material": {
+      "base_color_linear": [
+        0.12,
+        0.07,
+        0.04,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.0
+    },
+    "Painted wood kit material": {
+      "base_color_linear": [
+        0.2,
+        0.15,
+        0.1,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.0
+    }
+  },
+  "stage_compat": {
+    "enabled": false
+  },
+  "declared": {
+    "facial_detail": false,
+    "authored_materials": false
+  }
+}
