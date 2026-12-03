@@ -32,6 +32,8 @@ def stage_config(config,revision):
 
 def run(a):
     daytime=getattr(a,"editorial_daytime_approved",False)
+    uhd=getattr(a,"uhd",False)
+    resolution=ea.UHD if uhd else ea.HD
     if daytime and (a.human or a.eyes or getattr(a,"wildlife_inbox",None)):
         raise ValueError("Daytime authorization is editorial-only; no asset-generation lanes")
     revision=fp.tracked_revision();dispatch.check_revision(revision,a.revision)
@@ -73,8 +75,11 @@ def run(a):
           "voice_sha256":voice_sha,"source_pins":pins,"config":c,"character":character,
           "original_config_sha256":studio.digest(config),
           "editorial_sha256":ea.plan_key(clock),"publication_approved":False}
+    if uhd:
+        plan["resolution"]=list(resolution)
+    required=max(survey.scratch_required(r["frames"],resolution) for r in survey.orders(clock))
     print(json.dumps({**plan,"out":str(out),"scratch":str(scratch),
-        "survey_scratch_required":max(survey.scratch_required(r["frames"]) for r in survey.orders(clock)),
+        "survey_scratch_required":required,
         "lanes":["full-duration-survey-and-assembly"]+(["tailored-character-art"] if character else [])+(["wildlife-source-intake"] if wildlife and wildlife["assets"] else [])},indent=2),flush=True)
     if not a.launch:return
     dispatch.require_start(editorial_daytime_approved=daytime)
@@ -82,7 +87,6 @@ def run(a):
     if not os.path.ismount("/mnt/z") or not prod.is_relative_to(Path("/mnt/z")):raise ValueError("NAS unavailable")
     if not scratch.is_dir() or scratch.is_relative_to(Path("/mnt/z")):raise ValueError("Existing local scratch required")
     if shutil.disk_usage(prod).free<20*GIB:raise ValueError("Require 20 GiB free NAS")
-    required=max(survey.scratch_required(r["frames"]) for r in survey.orders(clock))
     if shutil.disk_usage(scratch).free<required:raise ValueError("Insufficient full-shot local scratch: "+str(required))
     token=gpu_ownership.acquire()
     try:
@@ -118,7 +122,8 @@ def run(a):
             local=scratch/("editorial-"+revision[:12]);local.mkdir(exist_ok=True)
             target=out/"editorial"
             survey.main(argparse.Namespace(config=derived,inputs=inputs,forest=forest,audio=audio,
-                out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,editorial_daytime_approved=daytime,reuse_editorial=prior))
+                out=target,scratch=local,revision=revision,launch=True,idle_confirmed=True,
+                editorial_daytime_approved=daytime,reuse_editorial=prior,uhd=uhd))
             result=studio.read(target/"editorial-report.json")
             status_record=studio.read(target/"job-status.json")
             if status_record.get("failed_shots") or status_record.get("audio_error") or status_record.get("graphics_error"):
@@ -146,6 +151,7 @@ if __name__=="__main__":
     p.add_argument("--wildlife-inbox",type=Path)
     p.add_argument("--graphics-inbox",type=Path,help="Explicit extracted, hash-pinned hosted historical graphics artifact")
     p.add_argument("--reuse-editorial",type=Path,help="Explicit prior editorial directory; reuse only verified exact full-shot candidates")
+    p.add_argument("--uhd",action="store_true",help="Render new survey shots and the assembled review at 3840×2160")
     p.add_argument("--editorial-daytime-approved",action="store_true",help="Explicit operator authorization: editorial render only, including daytime; skip independent art lanes")
     p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     run(p.parse_args())
