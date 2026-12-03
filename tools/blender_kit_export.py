@@ -50,6 +50,8 @@ RECIPE_TYPE = "modular-kit"  # KIT-CUSTOM
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,70}\Z")  # tools/studio.py slug()
 HEX64 = re.compile(r"[a-f0-9]{64}\Z")
 EVIDENCE_TIERS = ("attested", "inferred", "speculative")
+RESEARCH_PATH = Path("battles/rome/009-teutoburg-forest/research")
+EVIDENCE_LEDGERS = ("equipment-evidence.json", "northern-material-culture.json")
 
 # Mirrors tools/character_budget.py PROFILES (initial engineering thresholds, not approval).
 TIER_PROFILES = {
@@ -137,7 +139,50 @@ def _resolve(recipe_dir, rel, dev, what, sha):
     return path
 
 
-def validate_recipe(recipe, recipe_dir, dev=False):
+def load_evidence(ledger_root):
+    sources, reviewed, pins = set(), set(), {}
+    for name in EVIDENCE_LEDGERS:
+        path = ledger_root / name
+        data = path.read_bytes()
+        ledger = json.loads(data)
+        if ledger.get("episode") != "009-teutoburg-forest":
+            raise KitError(f"{name}: expected Teutoburg evidence ledger")
+        pins[name] = hashlib.sha256(data).hexdigest()
+        sources.update(row["id"] for row in ledger["sources"]
+                       if not any(tag in row.get("tier", "") for tag in ("discovery", "-lead")))
+        reviewed.update(row["id"] for row in ledger.get("reviewed_visual_references", [])
+                        if row["state"] == "reference-reviewed")
+    return sources, reviewed, pins
+
+
+def validate_evidence(item, label, sources, reviewed, dev):
+    rights = item.get("rights")
+    if not isinstance(rights, str) or not rights.strip():
+        raise KitError(f"{label}: rights statement required")
+    placeholder = rights.strip().casefold()
+    if not dev and (placeholder.startswith("placeholder") or placeholder in {"unknown", "tbd", "todo"}):
+        raise KitError(f"{label}: record the actual asset rights and origin")
+
+    evidence = item.get("evidence")
+    if not isinstance(evidence, dict) or evidence.get("tier") not in EVIDENCE_TIERS:
+        raise KitError(f"{label}: evidence.tier must be one of {EVIDENCE_TIERS}")
+    tier = evidence["tier"]
+    refs = evidence.get("source_ids")
+    if not isinstance(refs, list) or any(not isinstance(ref, str) or not ref for ref in refs):
+        raise KitError(f"{label}: evidence.source_ids must contain source ID strings")
+    if set(refs) - (sources | reviewed):
+        raise KitError(f"{label}: source IDs must refer to evidence in the episode ledgers")
+    if (tier == "attested" or (tier == "inferred" and not dev)) and not refs:
+        raise KitError(f"{label}: {tier} evidence requires a source reference")
+    if tier == "attested" and not dev:
+        if not reviewed.intersection(refs):
+            raise KitError(f"{label}: attested evidence requires a reviewed item-level reference")
+        note = evidence.get("note")
+        if not isinstance(note, str) or not note.strip():
+            raise KitError(f"{label}: document the scope and limits of the attestation")
+
+
+def validate_recipe(recipe, recipe_dir, dev=False, *, ledger_root=None):
     """Return a normalised copy with resolved paths. Raises KitError with a precise message."""
     r = json.loads(json.dumps(recipe))
     if r.get("schema") != SCHEMA or r.get("recipe_type") != RECIPE_TYPE:
@@ -152,6 +197,14 @@ def validate_recipe(recipe, recipe_dir, dev=False):
         raise KitError("reviewed-compatible recipes need a reviewer")
     if r["status"] != "reviewed-compatible" and not dev:
         raise KitError("Reviewed recipe required (or pass --dev for an explicitly unreviewed technical run)")
+
+    if r.get("wardrobe") or r.get("gear"):
+        ledger_root = ledger_root or Path(__file__).resolve().parent.parent / RESEARCH_PATH
+        known_sources, reviewed_refs, pins = load_evidence(ledger_root)
+        r["evidence_ledger_sha256"] = pins
+    else:
+        known_sources, reviewed_refs = set(), set()
+        r["evidence_ledger_sha256"] = {}
 
     units = r.setdefault("units", {})
     units.setdefault("source_units", "metres")
@@ -195,13 +248,7 @@ def validate_recipe(recipe, recipe_dir, dev=False):
             if not isinstance(ident, str) or not SLUG.fullmatch(ident) or ident in seen:
                 raise KitError(f"{group}: invalid or duplicate id {ident!r}")
             seen.add(ident)
-            if not str(item.get("rights", "")).strip():
-                raise KitError(f"{group}/{ident}: rights statement required")
-            ev = item.get("evidence") or {}
-            if ev.get("tier") not in EVIDENCE_TIERS:
-                raise KitError(f"{group}/{ident}: evidence.tier must be one of {EVIDENCE_TIERS}")
-            if not isinstance(ev.get("source_ids"), list) or (ev["tier"] == "attested" and not ev["source_ids"]):
-                raise KitError(f"{group}/{ident}: evidence.source_ids required (non-empty when attested)")
+            validate_evidence(item, f"{group}/{ident}", known_sources, reviewed_refs, dev)
             item["path"] = _resolve(recipe_dir, item.get("file"), dev, f"{group}/{ident}", item.get("sha256"))
             item.setdefault("mode", default_mode)
             if group == "wardrobe" and item["mode"] not in ("transfer", "prebound"):
@@ -265,10 +312,18 @@ def validate_recipe(recipe, recipe_dir, dev=False):
         # start/end default to the clip's own frame range (checked again at run time).
         if not 1 <= vat["fps"] <= 60 or any(k in vat and not isinstance(vat[k], int) for k in ("start", "end")):
             raise KitError("vat.fps must be 1..60 and vat.start/vat.end (optional) integers")
-    if vat.get("atlas"):
-        for k in ("albedo", "roughness"):
-            if not (recipe_dir / vat["atlas"].get(k, "")).is_file():
-                raise KitError("vat.atlas." + k + " missing")
+    if "atlas" in vat:
+        atlas = vat["atlas"]
+        if not isinstance(atlas, dict):
+            raise KitError("vat.atlas must specify two maps and their hashes")
+        for kind in ("albedo", "roughness"):
+            sha = atlas.get(f"{kind}_sha256")
+            if not isinstance(sha, str) or not HEX64.fullmatch(sha):
+                raise KitError(f"vat.atlas.{kind}: pinned lowercase sha256 required")
+            path = _resolve(recipe_dir, atlas.get(kind), False, f"vat.atlas.{kind}", sha)
+            if not path.is_file():
+                raise KitError(f"vat.atlas.{kind}: map file required")
+            atlas[f"{kind}_path"] = path
 
     sc = r.setdefault("stage_compat", {"enabled": False})
     if sc.get("enabled"):
@@ -967,6 +1022,21 @@ def load_repo_tools(tools_dir):
     return blender_vat, studio, produce
 
 
+def validate_budget_vat(lod, receipt):
+    minimum_motion = 3 if lod["tier"] == "distant" else 5
+    parts = receipt["parts"]
+    triangles = receipt["triangles"]
+    if (type(triangles) is not int or not 1 <= triangles <= lod["max_triangles"]
+            or len(parts) != 2
+            or any(type(part["triangles"]) is not int or part["triangles"] <= 0 for part in parts)
+            or sum(part["triangles"] for part in parts) != triangles):
+        raise KitError(f"{lod['name']}: expected two nonempty VAT parts within the triangle budget")
+    for part in parts:
+        moved = part["moved_corners"]
+        if type(moved) is not int or not minimum_motion <= moved <= part["triangles"] * 3:
+            raise KitError(f"{lod['name']}: {part['object']} requires at least {minimum_motion} moving VAT corners, found {moved}")
+
+
 def bake_vat(repo, out_dir, lod, parts, arm, clip, vat_cfg, source_glb):
     blender_vat, studio, produce = repo
     start = vat_cfg.get("start", clip["frame_start"])
@@ -983,13 +1053,18 @@ def bake_vat(repo, out_dir, lod, parts, arm, clip, vat_cfg, source_glb):
     bpy.context.scene.frame_set(start)
     receipt = blender_vat.export_parts(objects, vat_dir, start, end, vat_cfg["fps"], lod["max_triangles"], False)
     clear_clip(arm)
-    if source_glb is not None:  # same follow-up the repo CLI performs
+    validate_budget_vat(lod, receipt)
+    if source_glb is not None:
         receipt["source_sha256"] = studio.digest(source_glb)
-        produce.write_json(vat_dir / "blender-sampling.json", receipt)
-    if vat_cfg.get("atlas"):
+    if "atlas" in vat_cfg:
         import vat as repo_vat
-        base = Path(vat_cfg["_dir"])
-        repo_vat.attach_maps(vat_dir, base / vat_cfg["atlas"]["albedo"], base / vat_cfg["atlas"]["roughness"])
+        atlas = vat_cfg["atlas"]
+        sealed = repo_vat.attach_maps(vat_dir, atlas["albedo_path"], atlas["roughness_path"])
+        for kind, name in repo_vat.MAP_NAMES.items():
+            if sealed["files"][name] != atlas[f"{kind}_sha256"]:
+                raise KitError(f"vat.atlas.{kind}: map changed during export")
+        receipt["vat_sha256"] = studio.digest(vat_dir / "vat.json")
+    produce.write_json(vat_dir / "blender-sampling.json", receipt)
     return vat_dir, receipt
 
 
@@ -1049,8 +1124,9 @@ def run(args):
     recipe_dir = recipe_path.parent
     global ALLOW_MISSING
     ALLOW_MISSING = bool(args.validate_only and args.dev)  # draft recipes may be schema-checked before parts exist
-    recipe = validate_recipe(json.loads(recipe_path.read_text(encoding="utf-8")), recipe_dir, dev=args.dev)
-    recipe["vat"]["_dir"] = str(recipe_dir)
+    ledger_root = args.repo_tools.resolve().parent / RESEARCH_PATH if args.repo_tools else None
+    recipe = validate_recipe(json.loads(recipe_path.read_text(encoding="utf-8")), recipe_dir,
+                             dev=args.dev, ledger_root=ledger_root)
     if args.validate_only:
         print("KIT_RECIPE_VALID", json.dumps({"id": recipe["id"], "lods": [l["name"] for l in recipe["lods"]], "dev": args.dev, "missing_files_tolerated": MISSING_FILES}))
         return
@@ -1194,10 +1270,6 @@ def run(args):
                         "vat_triangles": vrec["triangles"], "vat_unique_vertices": vrec["unique_vertices"],
                         "texture_bytes": vrec["texture_bytes"], "parts": vrec["parts"]})
             row["resident_bytes_estimate"] = vrec["texture_bytes"] + vrec["unique_vertices"] * (12 + 12 + 8 + 16 + 8)
-            need = 3 if lod["tier"] == "distant" else 5
-            for p in vrec["parts"]:
-                if p["moved_corners"] < need:
-                    warnings.append(f"{lod['name']}: part {p['object']} has {p['moved_corners']} moved corners; neutral_crowd_fixture needs >= {need}")
         if not skipped:
             entry = {"tier": lod["tier"], "triangles": row.get("vat_triangles", tris),
                      "estimated_resident_bytes": int(row["resident_bytes_estimate"]), "animation": profile["animation"]}
@@ -1215,6 +1287,7 @@ def run(args):
         "blender": bpy.app.version_string, "height_m": round(height, 4),
         "rig": {"bones": len(arm.data.bones), "signature_sha256": sig_digest},
         "base_sha256": digest(recipe["base"]["path"]),
+        "evidence_ledger_sha256": recipe["evidence_ledger_sha256"],
         "clips": [{k: v for k, v in c.items() if k != "action"} for c in clips],
         "sockets": {k: (v is not None) for k, v in sockets.items()}, "materials_used": mats, "materials_merged": merged_materials,
         "parts": evidence_rows, "evidence_part_counts": counts, "fit": fit, "lods": lod_rows,

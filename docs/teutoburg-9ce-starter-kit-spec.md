@@ -205,12 +205,12 @@ Directory contents (`LOD2/vat/`, `LOD3/vat/`):
 Hard constraints (`vat.py`, `blender_vat.py`, `neutral_crowd_fixture.py`):
 - **Exactly 2 parts**, body then garment/kit. This is why the kit builds `Body_LODn` and `Kit_LODn`. Every wardrobe or gear item is assigned `vat_part: body` or `kit` (default `kit`).
 - Triangles <= **1,200** (far). The distant tier (<= 160) is used when `count >= 38,720` or triangles <= 160. A count of 38,720 or more with more than 160 triangles is rejected.
-- Each part needs `moved_corners >= 5` (far) or `>= 3` (distant). The exporter prints a warning when a part falls short, which is the usual failure when decimation removes the deforming region.
+- Each part needs `moved_corners >= 5` (far) or `>= 3` (distant). A part below the motion minimum fails export before the kit receipt or budget fragment is written. The intermediate VAT bake is retained for diagnosis.
 - 3-8,192 unique vertices, 2-2,048 samples, integer fps 1-120 (`export_parts` limits to fps 1-60 and 2-240 frames), texture pair <= 128 MiB.
 - **The loop must close**: the last sampled frame equals the first within 1e-4 or the bake fails with "Animation loop not closed". Author idle and march clips as seamless loops, and let the exporter use the clip's own frame range. In testing, a hand-written `start`/`end` that landed mid-cycle was the cause of this error.
 - Colours come from `material.diffuse_color` (4 components in 0-1). The exporter mirrors each Principled base colour into `diffuse_color`.
 - Output must be a **new** folder. The fixture and exporter both refuse to overwrite evidence.
-- Optional PBR atlas (`atlas-albedo.png`, `atlas-roughness.png`: power-of-two, 16-4096, same size, full UVs) can be attached via `vat.attach_maps`. **The atlas is not baked by this kit.** If a recipe supplies finished images it will attach them. Otherwise it is skipped.
+- Optional PBR atlas (`atlas-albedo.png`, `atlas-roughness.png`: power-of-two, 16-4096, same size, full UVs) can be attached via `vat.attach_maps`. Supply both recipe-relative map paths (`vat.atlas.albedo` and `vat.atlas.roughness`) with their corresponding `albedo_sha256` and `roughness_sha256` pins. The exporter checks both copied digests and reseals the sampling receipt after attachment.
 - Counts accepted by the fixture: 1,024, 10,000, 38,720, 40,000. Resolutions 640x360, 1920x1080, 3840x2160. `cell_m` 2-64. It needs `--idle-confirmed` and takes `~/.historic-battles-anubis.lock`. Run the fixture only on the real checkout.
 - **Woodland palette caveat** `[REPO]`: `engine/woodland_population.gd` with `woodland_palette=true` demands exact body colour (.8, .8, .8), cloth colour (.38, .35, .30), exact triangle counts per tier (existing candidates have 1,127 and 147) and a `sole-support.json`. New kits will not pass that path without engine and data changes. Use the default vertex-colour path (`ambient_vat.gdshader`) until that is extended.
 - Spatial batching `[REPO]`: `spatial_vat_batch.gd` uses 16 m cells, MultiMesh custom data and a shared clock.
@@ -239,7 +239,7 @@ blender -b --python-exit-code 1 --python tools/blender_kit_export.py -- \
 
 Outputs under `--out` (must not exist): `LOD0/<id>-lod0.glb` and `.json` sidecar, `LOD1/<id>-lod1.glb`, `LOD2/vat/`, `LOD3/vat/`, `budget-assets.json` (a `character_budget.py` assets fragment; `facial_detail` / `authored_materials` stay false unless declared) and `kit-receipt.json` (evidence counts per tier, fit report, warnings, all approvals false, `review_required: true`).
 
-Recipe schema `[KIT-CUSTOM]` (schema 1, `recipe_type: "modular-kit"`): `id`, `family`, `status`, `reviewer`, `units`, `orientation`, `base`, `wardrobe[]`, `gear[]`, `sockets`, `lods[]`, `animation`, `vat`, `materials`, `stage_compat`, `declared`. Every wardrobe or gear item needs `id`, `file`, `sha256`, `rights`, and `evidence { tier, source_ids }` (source ids must be non-empty for Attested). See `battles/rome/009-teutoburg-forest/art/kits/roman-legionary-a/example-roman-legionary.json`.
+Recipe schema `[KIT-CUSTOM]` (schema 1, `recipe_type: "modular-kit"`): `id`, `family`, `status`, `reviewer`, `units`, `orientation`, `base`, `wardrobe[]`, `gear[]`, `sockets`, `lods[]`, `animation`, `vat`, `materials`, `stage_compat`, `declared`. Every wardrobe or gear item needs `id`, `file`, `sha256`, `rights`, and `evidence { tier, source_ids }` from the episode equipment and northern material-culture ledgers. Reviewed-compatible recipes require concrete rights and origin, a source for inferred claims, and a reviewed item-level reference plus a scope note for attestation. See `battles/rome/009-teutoburg-forest/art/kits/roman-legionary-a/example-roman-legionary.json`.
 
 ### Test status (honest)
 
@@ -248,7 +248,7 @@ Recipe schema `[KIT-CUSTOM]` (schema 1, `recipe_type: "modular-kit"`): `id`, `fa
 - Test fixtures are a synthetic box-man rig with 20 invented bones, not the MakeHuman rig and not Roman geometry. They prove plumbing only.
 - Passing: recipe validation; unit and orientation normalisation (a decimetre / +Y-facing `.blend` base gave the same height and rig signature as the metre original); weight transfer and 4-influence limits; rigid sockets; LOD0/LOD1 GLB export through the `art.py check-glb` logic; LOD2 VAT via a copy of the repo's `blender_vat` plus `vat.verify`; `character_budget.allocate` accepting the generated assets fragment; the repo's real `stage_character.split` accepting a stage-compat LOD0.
 - Not tested: real MakeHuman base, real 163-bone names, LOD3 bake, the Godot loader, `neutral_crowd_fixture.py` end to end (it needs Godot and the checkout), `.blend` sources with Y-up, animation donor reuse, atlas attach.
-- In the synthetic run the LOD2 body part had 0 moved corners (the decimator removed limb geometry). The exporter reported this as warnings, which is the intended behaviour.
+- In the synthetic run the LOD2 body part had 0 moved corners (the decimator removed limb geometry). The original exporter reported that failure as a warning. The motion gate now rejects it before budget publication.
 
 ---
 
