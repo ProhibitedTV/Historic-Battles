@@ -11,3 +11,17 @@ Plan for approximately **40,000 distinct human identities** across the film, usi
 
 ## Named historical identities
 Use the [Roman legion roster](roman-legion-roster.md) and [machine-readable evidence inventory](roman-legion-roster.json) before authoring any named Roman character or unit-specific insignia. Keep unknown affiliations null. Anonymous production IDs are illustrative and do not become historical names.
+
+## Faces and grooming
+
+The [appearance profile](../art/appearance.json) supplies the head work orders with individual age, face shape, nose, eyes, complexion, skin detail, hair and facial-hair directions. The same facial and complexion options are available across legionaries, auxiliaries, cavalry and the coalition. Groom options overlap among roles. The mix previews casting variety and gives no historical population frequencies. The existing cast IDs and roster clock still bind the orders.
+
+Augustan portraiture supplies a period comparison for short dressed hair. The Caelius memorial records an individual centurion of Legio XVIII and is useful for a named portrait study, with the limits of a carved funerary image and the head partly covered. [Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/247993) · [National Museum of Slovenia, published relief](https://www.nms.si/en/files/default/Trgovina/publikacije/KiM/KIM%2046%20celota_slab%C5%A1e%20slike.pdf#page=106)
+
+Tacitus describes a swept knot especially among Suebi in a text written long after AD 9. The Osterby and Dätgen finds give different physical placements for comparison. Review its use for each portrayal against the scene's evidence, keeping it outside the anonymous cast generator. [Tacitus, Germania 38](https://adfonteslibrary.org/work-tacitus-germania) · [Kuml photographs of the two finds](https://tidsskrift.dk/kuml/article/download/26395/145954/199256#page=12)
+
+Export the evidence-bound concept directions with the existing art-order command.
+
+```powershell
+python tools/character_orders.py 009-teutoburg-forest --out output/cast-appearance
+```
