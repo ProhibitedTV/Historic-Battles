@@ -29,7 +29,7 @@ permissions:
 jobs:
   official-survey:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,6 +53,9 @@ jobs:
       - name: Native extended labeled pilot shot
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/pilot-shot" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 24 --width 1920 --height 1080 --view 2 --enhanced
       - name: Native UHD pixel acceptance (short study)
+        env:
+          # Match the successful software-rendered UHD recovery capture budget.
+          HB_NATIVE_FRAME_TIMEOUT_SECONDS: '75'
         run: xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/official-survey/raw" --out "$RUNNER_TEMP/official-survey/uhd-shot" --godot "$PWD/godot" --soil "$RUNNER_TEMP/official-survey/scans/forest-ground" --forest "$RUNNER_TEMP/official-survey/scan-trees" --frames 12 --width 3840 --height 2160 --view 1 --enhanced
       - name: Require production quality receipts for HD and UHD
         run: |
