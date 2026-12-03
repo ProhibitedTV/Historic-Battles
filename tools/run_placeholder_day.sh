@@ -9,6 +9,16 @@ if [[ ! $run_id =~ ^[a-z0-9][a-z0-9-]{0,70}$ || ! $revision =~ ^[a-f0-9]{40}$ ]]
     exit 2
 fi
 worktree=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+if [[ -f "$worktree/.git" ]]; then
+    pointer=$(head -n 1 "$worktree/.git")
+    pointer=${pointer%$'\r'}
+    gitdir=${pointer#gitdir: }
+    if [[ $gitdir =~ ^[A-Za-z]:[/\\] ]]; then
+        # Linux Git cannot follow a drive-letter gitfile from a Windows worktree.
+        export GIT_DIR="$(wslpath -u "$gitdir")"
+        export GIT_WORK_TREE="$worktree"
+    fi
+fi
 job="$worktree/output/day-runs/$run_id"
 mkdir -p -- "$job/scratch"
 args=(--run-id "$run_id" --revision "$revision" --scratch "$job/scratch")
