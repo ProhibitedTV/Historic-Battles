@@ -484,11 +484,13 @@ func pose_enhanced(t: float) -> void:
 		average += sample
 		sum_weight += 1.0
 	var clearance: float = SHOT_HEIGHTS[index]
+	if editorial_landscape_look == "regional-depth":
+		clearance = 28.0
 	camera.fov = SHOT_LENSES[index]
 	camera.position = Vector3(point.x,maxf(h,average/sum_weight)+clearance,point.y)
 	var aim_height := th+1.0
 	if editorial_landscape_look == "regional-depth":
-		aim_height -= 2.5
+		aim_height = th+18.0
 	camera.look_at(Vector3(tx,aim_height,tz))
 	var actual := camera.position.y-h
 	if actual<clearance-0.001 or not is_finite(actual):
