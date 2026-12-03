@@ -24,18 +24,26 @@ LANDSCAPES = {
 TREE_POLICY = "irregular-architecture-v4"
 
 
-def make_plan(clock, revision, run_id, source_pins, config_sha256):
+def make_plan(clock, revision, run_id, source_pins, config_sha256, landscape=None):
     rows = [
         {**row, "editorial_look": LANDSCAPES[row["shot"]], "irregular_trees": True}
         for row in editorial.orders(clock) if row["shot"] in LANDSCAPES
     ]
-    selected = [closing_reflection.SHOT, *(row["shot"] for row in rows)]
+    if landscape is not None:
+        rows = [row for row in rows if row["shot"] == landscape]
+        if len(rows) != 1:
+            raise ValueError("Expected one commissioned landscape")
+    selected = [row["shot"] for row in rows]
+    closing_frames = 0
+    if landscape is None:
+        selected.insert(0, closing_reflection.SHOT)
+        closing_frames = closing_reflection.FRAMES
     return {
         "run_id": run_id, "revision": revision, "editorial_sha256": assembly.plan_key(clock),
         "resolution": list(assembly.UHD), "fps": clock["fps"], "inputs": source_pins,
         "original_config_sha256": config_sha256, "tree_policy": TREE_POLICY,
         "render_order": selected, "landscapes": rows, "reuse_prior_picture": False,
-        "candidate_frames_planned": closing_reflection.FRAMES + sum(row["frames"] for row in rows),
+        "candidate_frames_planned": closing_frames + sum(row["frames"] for row in rows),
         "maximum_scratch_bytes": max(editorial.scratch_required(row["frames"], assembly.UHD) for row in rows),
         "other_slots": [row["shot"] for row in clock["shots"] if row["shot"] not in selected],
         "publication_approved": False,
@@ -96,7 +104,7 @@ def run(args):
             raise ValueError("Changed bark source map")
     pins["bark"] = studio.digest(bark / "material.json")
     clock, _ = closing_reflection.order(studio.episode_folder(editorial.EPISODE))
-    plan = make_plan(clock, revision, args.run_id, pins, studio.digest(config_file))
+    plan = make_plan(clock, revision, args.run_id, pins, studio.digest(config_file), args.landscape)
     print("FRESH PLACEHOLDER PLAN", plan, flush=True)
     print("OUTPUT", out, "SCRATCH", scratch, flush=True)
     if shutil.disk_usage(scratch).free < plan["maximum_scratch_bytes"]:
@@ -173,6 +181,7 @@ if __name__ == "__main__":
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--scratch", required=True, type=Path)
     parser.add_argument("--production", type=Path, default=editorial_campaign.PROD)
+    parser.add_argument("--landscape", choices=LANDSCAPES)
     parser.add_argument("--launch", action="store_true")
     parser.add_argument("--idle-confirmed", action="store_true")
     run(parser.parse_args())

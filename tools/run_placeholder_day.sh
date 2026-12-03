@@ -22,6 +22,7 @@ fi
 job="$worktree/output/day-runs/$run_id"
 mkdir -p -- "$job/scratch"
 args=(--run-id "$run_id" --revision "$revision" --scratch "$job/scratch")
+if [[ -n ${4:-} ]]; then args+=(--landscape "$4"); fi
 case "$mode" in
     plan) ;;
     launch) args+=(--launch --idle-confirmed) ;;

@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-z0-9][a-z0-9-]{0,70}$')][string]$RunId,
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{40}$')][string]$Revision,
-    [switch]$PlanOnly
+    [switch]$PlanOnly,
+    [ValidateSet('regional-landscape', 'storm-world')][string]$Landscape
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +21,9 @@ public static extern uint SetThreadExecutionState(uint flags);
         }
         $keepAwake = $true
     }
-    & wsl.exe -d Ubuntu -u anubis --exec /bin/bash tools/run_placeholder_day.sh $RunId $Revision $mode
+    $selection = @()
+    if ($Landscape) { $selection += $Landscape }
+    & wsl.exe -d Ubuntu -u anubis --exec /bin/bash tools/run_placeholder_day.sh $RunId $Revision $mode @selection
     $result = $LASTEXITCODE
 }
 finally {

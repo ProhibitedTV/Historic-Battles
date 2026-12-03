@@ -21,3 +21,11 @@ class PlaceholderDayTests(unittest.TestCase):
         self.assertEqual([row["editorial_look"] for row in plan["landscapes"]],
                          ["regional-depth", "storm-separation"])
         self.assertTrue(all(row["irregular_trees"] for row in plan["landscapes"]))
+
+    def test_regional_retake_only_budgets_its_own_frames(self):
+        clock, _ = closing_reflection.order(studio.episode_folder("009-teutoburg-forest"))
+        plan = placeholder_day.make_plan(clock, "a" * 40, "retake", {}, "b" * 64, "regional-landscape")
+        self.assertEqual(plan["render_order"], ["regional-landscape"])
+        self.assertEqual(plan["candidate_frames_planned"], 1050)
+        self.assertEqual(len(plan["other_slots"]), 25)
+        self.assertEqual(len(plan["landscapes"]), 1)
