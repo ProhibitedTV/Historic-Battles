@@ -10,7 +10,8 @@ def pixels(path,ffmpeg):
     raw=subprocess.check_output([ffmpeg,"-v","error","-i",str(path),"-vf","scale=160:90","-f","rawvideo","-pix_fmt","gray","-"])
     if len(raw)!=160*90:raise ValueError("Unexpected image dimensions")
     avg=sum(raw)/len(raw);std=math.sqrt(sum((x-avg)**2 for x in raw)/len(raw))
-    if not 8<avg<245 or std<9:raise ValueError("Blank or low-variation rendered image")
+    if not 8<avg<245 or std<9:
+        raise ValueError(f"Blank or low-variation rendered image {path.name} (mean luma {avg:.3f}, standard deviation {std:.3f})")
     return raw,{"mean":round(avg,3),"stddev":round(std,3)}
 
 def tone(path):

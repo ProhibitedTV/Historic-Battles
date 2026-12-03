@@ -25,3 +25,15 @@ A prospective clip is scheduled and verified before replacing the accepted in-me
 
 ## Independent picture and audio recovery
 Graphics publication validates the complete expected graphics set before committing it to the existing native picture manifest. Graphics failure is recorded separately and leaves native picture available for assembly. A failed stereo generator retains the exact sealed narration-only review, never substitutes another score or claims stereo success. Failed ambience retains the verified base stereo mix. The normal assembly checks remain mandatory and the outer campaign reports a partial failure if any of these lanes fail. Existing assembled review verification supports both explicit audio modes. No source, frozen audio, editorial clock or native gate changes.
+
+## Recovering graphics in an assembled 4K review
+
+Use the completed editorial directory and an extracted, pinned hosted package after the original campaign exits.
+
+```bash
+python tools/recover_editorial_graphics.py --editorial /path/to/completed/editorial --graphics-inbox /path/to/extracted/graphics
+```
+
+The recovery command verifies the original media manifest, checks the graphics against the current film clock and copies the verified files by content. This works on NAS mounts that permit writing file contents but reject copying filesystem metadata. The new `review-4k-graphics-*` directory contains a full-clock 3840×2160 candidate and its verification report. It uses the original stereo mix and compatible encoded review segments. Missing shots keep their labeled slates. Use one writer per editorial directory.
+
+The first local 4K campaign rejected `regional-landscape` at an endpoint image check and `storm-world` at decoded frame 181. The retained storm sample shows a low-contrast woodland image at that point. Future survey rejection artifacts retain the first and last source PNGs and the exact source PNG for a decoded-frame exposure rejection. The reported luma statistics identify what crossed the existing thresholds.
