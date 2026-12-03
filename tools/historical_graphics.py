@@ -218,10 +218,18 @@ def generate(folder,out,ffmpeg,ffprobe,fontroot,reuse_roots=()):
             for ident,entry in entries.items():
                 if ident in manifest["clips"]:continue
                 original=Path(source)/ident
-                shutil.copytree(original,publish/ident)
-                for path in original.rglob("*"):
-                    if path.is_file() and studio.digest(path)!=studio.digest(publish/ident/path.relative_to(original)):
-                        raise ValueError("Graphics transfer mismatch")
+                dest=publish/ident
+                dest.mkdir()
+                # The WSL NAS mount accepts file bytes but can reject copying
+                # Windows filesystem metadata. The package is sealed by digest.
+                for path in sorted(original.rglob("*")):
+                    target=dest/path.relative_to(original)
+                    if path.is_dir():
+                        target.mkdir()
+                    elif path.is_file():
+                        shutil.copyfile(path,target)
+                        if studio.digest(path)!=studio.digest(target):
+                            raise ValueError("Graphics transfer mismatch: "+str(path))
                 manifest["clips"][ident]=entry
                 print("REUSED GRAPHIC",ident,entry["source_revision"],flush=True)
         for order in work:
