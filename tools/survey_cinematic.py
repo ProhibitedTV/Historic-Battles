@@ -474,10 +474,10 @@ far = 300.0
         for frame in (paths[0],paths[-1]):
             with Image.open(frame) as image:
                 if image.size!=(width,height):raise ValueError("Native PNG size mismatch: "+str(image.size))
-        a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
+        shutil.copyfile(paths[0],out/"first.png");shutil.copyfile(paths[-1],out/"last.png")
+        a,first=forward_fixture.pixels(out/"first.png","ffmpeg");b,last=forward_fixture.pixels(out/"last.png","ffmpeg")
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
         if change<(0.05 if character_record else 0.5):raise ValueError("Static survey footage")
-        shutil.copyfile(paths[0],out/"first.png");shutil.copyfile(paths[-1],out/"last.png")
         if warmup:
             run(render_finish.encode_args("ffmpeg",frames/"frame%08d.png",out/"survey-study.mp4",frames_count,warmup),log,timeout=max(240,frames_count*10))
         else:
@@ -486,7 +486,11 @@ far = 300.0
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         image_audit=None
         if warmup:
-            image_audit=frame_audit.decode(out/"survey-study.mp4",frames_count)
+            try:
+                image_audit=frame_audit.decode(out/"survey-study.mp4",frames_count)
+            except frame_audit.FrameExposureError as exc:
+                shutil.copyfile(paths[exc.index],out/f"rejected-frame-{exc.index:08d}.png")
+                raise
             image_audit["review_sheet"]=frame_audit.contact_sheet(paths,out/"review-sheet.png")
             frame_audit.validate(image_audit,out/"survey-study.mp4",frames_count)
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None

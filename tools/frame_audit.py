@@ -9,6 +9,11 @@ HEIGHT=90
 PIXELS=WIDTH*HEIGHT
 MAX_REPEAT=15
 
+class FrameExposureError(ValueError):
+    def __init__(self,index,mean,stddev):
+        self.index=index
+        super().__init__(f"Blank or low-variation frame {index} (mean luma {mean:.3f}, standard deviation {stddev:.3f})")
+
 def read_frame(stream):
     data=bytearray()
     while len(data)<PIXELS:
@@ -33,7 +38,7 @@ def inspect(stream,expected):
         for value in frame:hist[value]+=1
         mean=sum(i*n for i,n in enumerate(hist))/PIXELS
         std=math.sqrt(sum((i-mean)**2*n for i,n in enumerate(hist))/PIXELS)
-        if not 8<mean<245 or std<9:raise ValueError("Blank or low-variation frame "+str(count-1))
+        if not 8<mean<245 or std<9:raise FrameExposureError(count-1,mean,std)
         darkest=min(darkest,mean);brightest=max(brightest,mean);lowest_contrast=min(lowest_contrast,std)
         black_fraction=max(black_fraction,sum(hist[:5])/PIXELS)
         white_fraction=max(white_fraction,sum(hist[251:])/PIXELS)
