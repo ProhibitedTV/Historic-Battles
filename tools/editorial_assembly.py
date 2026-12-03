@@ -209,6 +209,16 @@ def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None, *, resolu
             # Safe ASCII identifier; fixed status overlay is always visible.
             margin=height//27
             overlay=f"drawtext=text='{label}':fontcolor=white:fontsize={height//30}:box=1:boxcolor=black@0.8:x={margin}:y={margin}"
+            if missing:
+                shot_title=row["shot"].replace("-"," ").capitalize()
+                overlay=(
+                    f"drawtext=text='FOOTAGE PENDING':fontcolor=0xf0ba75:fontsize={height//17}:"
+                    "x=(w-text_w)/2:y=h*0.37,"
+                    f"drawtext=text='{shot_title}':fontcolor=white:fontsize={height//23}:"
+                    "x=(w-text_w)/2:y=h*0.49,"
+                    f"drawtext=text='Editorial placeholder':fontcolor=0xd0d1d2:fontsize={height//37}:"
+                    "x=(w-text_w)/2:y=h*0.61"
+                )
             cmd=[ffmpeg,"-nostdin","-v","error","-y"]
             if missing:
                 cmd+=["-f","lavfi","-i",f"color=c=0x242424:s={width}x{height}:r={fps}"]
