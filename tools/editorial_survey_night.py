@@ -51,15 +51,17 @@ def sealed_narration(audio,clock):
             raise ValueError("Incorrect narration sample clock")
     return path,files["editorial/narration.wav"]
 
-def source_pins(inputs,forest):
+def source_pins(inputs,forest=None):
     raw=inputs/"survey/raw";soil=inputs/"sourced/forest-ground"
     tile=raw/"dgm1_32_438_5804_1_ni_2017.tif"
     if studio.digest(tile)!=survey.PIN:raise ValueError("Survey source changed")
     pins={"terrain":survey.PIN,"acquisition":studio.digest(raw/"acquisition.json"),
-          "soil":studio.digest(soil/"material.json"),"forest":studio.digest(forest/"forest.json")}
+          "soil":studio.digest(soil/"material.json")}
     record=studio.read(soil/"material.json");quality.require_scan(record,"Ground053")
     for name,digest in record["files"].items():
         if studio.digest(ea.resolve(soil,name))!=digest:raise ValueError("Changed soil map")
+    if forest is None:return pins
+    pins["forest"]=studio.digest(forest/"forest.json")
     record=studio.read(forest/"forest.json");quality.require_scan(record["spec"]["bark"],"Bark001")
     for row in record["trees"]:
         if studio.digest(ea.resolve(forest,row["file"]))!=row["sha256"]:raise ValueError("Changed tree mesh")
@@ -89,7 +91,10 @@ def verify_survey(dest,row,key,c,resolution=ea.HD):
     if studio.digest(dest/"acceptance.json")!=receipt["native_receipt_sha256"]:
         raise ValueError("Changed native receipt")
     fp.video_only(c,clip,row["frames"],*resolution)
-    quality.validate(native,clip,row["frames"],*resolution,weather_review=row["weather"] is not None)
+    quality.validate(native,clip,row["frames"],*resolution,weather_review=row["weather"] is not None,
+                     tree_review=row.get("irregular_trees",False))
+    if native.get("editorial_landscape_look")!=row.get("editorial_look"):
+        raise ValueError("Incorrect editorial landscape look")
     if native.get("view_preset")!=row["view"] or native.get("character_candidate") is not None or not native.get("preview_pacing"):
         raise ValueError("Incorrect survey camera")
     if (native.get("historical_weather") or {}).get("id")!=row["weather"]:raise ValueError("Wrong candidate lighting")
@@ -170,10 +175,12 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,
     # Camera duration is the editorial shot itself, never looped or padded.
     print("RENDER",row["shot"],row["frames"],"frames at",f"{resolution[0]}x{resolution[1]}",flush=True)
     survey.main(inputs/"survey/raw",local,c["godot"],inputs/"sourced/forest-ground",forest,
-                row["frames"],*resolution,row["view"],True,paced=True,historical_weather=row["weather"])
+                row["frames"],*resolution,row["view"],True,paced=True,historical_weather=row["weather"],
+                editorial_look=row.get("editorial_look"))
     clip=local/"survey-study.mp4"
     fp.video_only(c,clip,row["frames"],*resolution)
-    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],*resolution,weather_review=row["weather"] is not None)
+    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],*resolution,
+                     weather_review=row["weather"] is not None,tree_review=row.get("irregular_trees",False))
     with tempfile.TemporaryDirectory(prefix=".publish-",dir=cache) as td:
         stage=Path(td)/"entry";stage.mkdir()
         for path in sorted(local.iterdir()):
