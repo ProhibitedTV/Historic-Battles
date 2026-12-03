@@ -1,0 +1,3 @@
+# Expanded editorial candidate intake
+
+Existing artifact 15645921723, run 46951880694, contains five native source-attributed graphic clips, 5,400 frames at 1920×1080 and 30 fps. Exact media manifest SHA-256 `75a34e8672edef61f48e93563ac45dbd8f406b09fefa961c8a3f087ba16d0343`. Independent ZIP audit verified each media and receipt digest and counted every decoded video frame with FFprobe. The original three-clip artifact 15632540513 remains accepted under its independent manifest pin. Expanded package intake preserves existing source revisions, narration clock and candidate-only approval state. No historical, visual or final scene approval is granted by intake. Hosted validation of the updated intake is pending; no Anubis execution.
