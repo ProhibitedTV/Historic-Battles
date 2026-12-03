@@ -25,6 +25,7 @@ extends Node3D
 @export var diversity_scenes: Array[PackedScene] = []
 @export var external_woodland_scenes: Array[PackedScene] = []
 @export var preview_pacing := false
+@export var editorial_landscape_look := ""
 @export var render_warmup_frames := 0
 var warmup_remaining := 0
 var weather_controller: Node3D
@@ -221,6 +222,20 @@ func _ready() -> void:
 		if receipt.is_empty():
 			fail("Historical atmosphere setup failed")
 			return
+		if not editorial_landscape_look.is_empty():
+			var landscape_env: Environment = $Environment.environment
+			match editorial_landscape_look:
+				"regional-depth":
+					landscape_env.volumetric_fog_ambient_inject = 0.38
+				"storm-separation":
+					landscape_env.volumetric_fog_ambient_inject = 0.20
+					landscape_env.tonemap_exposure = 1.38
+				_:
+					fail("Unknown editorial landscape look")
+					return
+			receipt["fog_ambient_inject"] = landscape_env.volumetric_fog_ambient_inject
+			receipt["tonemap_exposure"] = landscape_env.tonemap_exposure
+			print("NATIVE_EDITORIAL_LANDSCAPE_LOOK ", editorial_landscape_look)
 		if historical_sky_review:
 			var sky_receipt: Dictionary=preload("res://historical_panorama.gd").install($Environment.environment,historical_sky_path,float(historical_weather.sky_energy))
 			if sky_receipt.is_empty():
@@ -471,7 +486,10 @@ func pose_enhanced(t: float) -> void:
 	var clearance: float = SHOT_HEIGHTS[index]
 	camera.fov = SHOT_LENSES[index]
 	camera.position = Vector3(point.x,maxf(h,average/sum_weight)+clearance,point.y)
-	camera.look_at(Vector3(tx,th+1.0,tz))
+	var aim_height := th+1.0
+	if editorial_landscape_look == "regional-depth":
+		aim_height -= 2.5
+	camera.look_at(Vector3(tx,aim_height,tz))
 	var actual := camera.position.y-h
 	if actual<clearance-0.001 or not is_finite(actual):
 		fail("Enhanced camera clearance violated")
