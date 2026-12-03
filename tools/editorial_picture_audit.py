@@ -59,8 +59,10 @@ def inspect(stream, report):
         })
         cursor += count
         print(f"Audited {shot['shot']} through frame {cursor}", flush=True)
-    if not findings or cursor != report["frames"] or frame_audit.read_frame(stream):
-        raise ValueError("Decoded frame count differs from the editorial schedule")
+    if not findings or cursor != report["frames"]:
+        raise ValueError("Shot intervals differ from the editorial frame total")
+    if frame_audit.read_frame(stream):
+        raise ValueError("Decoded review contains pictures beyond the editorial frame total")
     return findings, stills
 
 
@@ -94,7 +96,7 @@ def audit(review, out, ffmpeg):
         raise ValueError("Review video digest mismatch")
     cmd = [ffmpeg, "-nostdin", "-v", "error", "-xerror", "-threads", "4", "-i", str(video),
            "-map", "0:v:0", "-vf", f"scale={frame_audit.WIDTH}:{frame_audit.HEIGHT}:flags=area",
-           "-pix_fmt", "gray", "-f", "rawvideo", "-"]
+           "-fps_mode", "passthrough", "-pix_fmt", "gray", "-f", "rawvideo", "-"]
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as child:
         try:
             findings, stills = inspect(child.stdout, report)

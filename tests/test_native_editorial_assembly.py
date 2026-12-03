@@ -70,7 +70,8 @@ class NativeEditorialFixture(unittest.TestCase):
                 self.assertEqual([s["reused"] for s in first["segments"]],[False,False])
                 encoded=root/"first"/"editorial-review.mp4"
                 grayscale=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(encoded),
-                    "-map","0:v:0","-vf","scale=160:90:flags=area","-pix_fmt","gray","-f","rawvideo","-"])
+                    "-map","0:v:0","-vf","scale=160:90:flags=area","-fps_mode","passthrough",
+                    "-pix_fmt","gray","-f","rawvideo","-"])
                 audit,_=picture_audit.inspect(io.BytesIO(grayscale),report)
                 self.assertEqual(audit[0]["gray_plate_frames"],0)
                 self.assertEqual(audit[1]["gray_plate_frames"],6)
