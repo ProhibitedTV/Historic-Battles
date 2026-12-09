@@ -1,9 +1,12 @@
-"""Build an explicitly incomplete 1080p editorial assembly from the authoritative film clock.
+"""Build a 1080p or 4K editorial review from the authoritative film clock.
 No candidate is promoted, no pilot clip is silently substituted, no final-render gate is bypassed.
 """
 import argparse, hashlib, json, re, shutil, subprocess, tempfile, wave, uuid
 from pathlib import Path
 import editorial_clock, studio
+
+HD = (1920, 1080)
+UHD = (3840, 2160)
 
 def sha(path):
     return studio.digest(path)
@@ -88,31 +91,31 @@ def probe(path, ffprobe):
     v=result["streams"][0]
     return int(v["width"]),int(v["height"]),v["avg_frame_rate"],int(v["nb_read_frames"])
 
-def check_clip(path, row, fps, ffprobe, output=False):
+def check_clip(path, row, fps, ffprobe, output=False, resolution=HD):
     w,h,rate,n=probe(path,ffprobe)
-    sizes={(1920,1080)} if output else {(1920,1080),(3840,2160)}
+    sizes={resolution} if output else {HD,UHD}
     if (w,h) not in sizes or rate!=f"{fps}/1" or n!=row["frames"]:
         raise ValueError("Wrong source resolution, frame rate or duration: "+row["shot"])
 
 def tool_identity(exe):
     return hashlib.sha256(subprocess.check_output([exe,"-version"])).hexdigest()
 
-def segment_key(row, fps, encoder):
+def segment_key(row, fps, encoder, resolution=HD):
     # The exact encoding implementation, FFmpeg build, label and media bytes
     # form the key; editorial movement alone does not invalidate a segment.
     data={"schema":1,"implementation":sha(Path(__file__)),"encoder":encoder,"fps":fps,
           "shot":row["shot"],"frames":row["frames"],"status":row["status"],
-          "source_sha256":row.get("sha256"),"resolution":[1920,1080]}
+          "source_sha256":row.get("sha256"),"resolution":resolution}
     return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
-def cached_segment(cache,row,fps,encoder,ffprobe,encode):
-    key=segment_key(row,fps,encoder); folder=cache/key
+def cached_segment(cache,row,fps,encoder,ffprobe,encode,resolution=HD):
+    key=segment_key(row,fps,encoder,resolution); folder=cache/key
     def verify():
         receipt=studio.read(folder/"receipt.json")
         clip=folder/"segment.mp4"
         if receipt.get("key")!=key or receipt.get("sha256")!=sha(clip):
             raise ValueError("Segment cache receipt mismatch")
-        check_clip(clip,row,fps,ffprobe,output=True)
+        check_clip(clip,row,fps,ffprobe,output=True,resolution=resolution)
         return clip,receipt["sha256"]
     if folder.exists():
         try:
@@ -124,7 +127,7 @@ def cached_segment(cache,row,fps,encoder,ffprobe,encode):
     with tempfile.TemporaryDirectory(prefix=".segment-",dir=cache) as t:
         temp=Path(t)/"entry"; temp.mkdir();clip=temp/"segment.mp4"
         encode(clip)
-        check_clip(clip,row,fps,ffprobe,output=True)
+        check_clip(clip,row,fps,ffprobe,output=True,resolution=resolution)
         digest=sha(clip)
         (temp/"receipt.json").write_text(json.dumps({"key":key,"sha256":digest})+"\n",encoding="utf-8")
         temp.rename(folder)
@@ -146,7 +149,10 @@ def check_audio(path, ffmpeg, ffprobe, frames, expected, channels=1):
         raise ValueError("Narration duration differs from picture clock")
     run([ffmpeg,"-nostdin","-v","error","-xerror","-i",path,"-map","0:a:0","-f","null","-"])
 
-def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None):
+def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None, *, resolution=HD):
+    if resolution not in (HD,UHD):
+        raise ValueError("Expected HD or UHD review resolution")
+    width,height=resolution
     if report["fps"]!=30:
         raise ValueError("Expected 30 fps")
     if out.exists():
@@ -199,22 +205,36 @@ def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None):
             name=f"segment-{i:03d}.mp4"; segments.append(name)
             missing=row["status"]=="missing-scene"
             label=("MISSING SCENE / " if missing else "UNAPPROVED CANDIDATE / ")+row["shot"]
+            print(f"[{i+1}/{len(report['shots'])}] {label} ({row['frames']} frames)",flush=True)
             # Safe ASCII identifier; fixed status overlay is always visible.
-            overlay=f"drawtext=text='{label}':fontcolor=white:fontsize=36:box=1:boxcolor=black@0.8:x=40:y=40"
+            margin=height//27
+            overlay=f"drawtext=text='{label}':fontcolor=white:fontsize={height//30}:box=1:boxcolor=black@0.8:x={margin}:y={margin}"
+            if missing:
+                shot_title=row["shot"].replace("-"," ").capitalize()
+                overlay=(
+                    f"drawtext=text='FOOTAGE PENDING':fontcolor=0xf0ba75:fontsize={height//12}:"
+                    "x=(w-text_w)/2:y=h*0.34,"
+                    "drawbox=x=iw*0.34:y=ih*0.465:w=iw*0.32:h=ih/160:color=0xf0ba75:t=fill,"
+                    f"drawtext=text='{shot_title}':fontcolor=white:fontsize={height//23}:"
+                    "x=(w-text_w)/2:y=h*0.49,"
+                    f"drawtext=text='Editorial placeholder':fontcolor=0xd0d1d2:fontsize={height//37}:"
+                    "x=(w-text_w)/2:y=h*0.61"
+                )
             cmd=[ffmpeg,"-nostdin","-v","error","-y"]
             if missing:
-                cmd+=["-f","lavfi","-i",f"color=c=0x242424:s=1920x1080:r={fps}"]
+                cmd+=["-f","lavfi","-i",f"color=c=0x242424:s={width}x{height}:r={fps}"]
             else:
                 media=resolve(root,row["path"])
                 if sha(media)!=row["sha256"]:raise ValueError("Media changed since preflight")
                 cmd+=["-i",media]
-            cmd+=["-map","0:v:0","-an","-vf","scale=1920:1080:flags=lanczos,setsar=1,"+overlay,
+            cmd+=["-map","0:v:0","-an","-vf",f"scale={width}:{height}:flags=lanczos,setsar=1,"+overlay,
                   "-frames:v",row["frames"],"-c:v","libx264","-preset","veryfast","-crf","21",
                   "-pix_fmt","yuv420p","-threads","4","-r",fps]
-            clip,receipt=cached_segment(cache,row,fps,encoder,ffprobe,lambda dest:run(cmd+[dest]))
+            clip,receipt=cached_segment(cache,row,fps,encoder,ffprobe,lambda dest:run(cmd+[dest]),resolution)
             shutil.copyfile(clip,work/name)
             if sha(work/name)!=receipt["sha256"]:raise ValueError("Cached media changed during copy")
             segment_receipts.append({"shot":row["shot"],**receipt})
+        print("Joining picture, muxing audio and verifying every frame",flush=True)
         (work/"concat.txt").write_text("".join("file '"+s+"'\n" for s in segments),encoding="utf-8")
         final=work/"editorial-review.mp4"
         cmd=[ffmpeg,"-nostdin","-v","error","-y","-f","concat","-safe","1","-i",work/"concat.txt"]
@@ -224,14 +244,14 @@ def assemble(report, manifest, root, out, ffmpeg, ffprobe, cache=None):
             cmd+=["-i",audio,"-map","0:v:0","-map","1:a:0","-c:a","aac","-b:a","192k"]
         else:cmd+=["-map","0:v:0","-an"]
         run(cmd+["-c:v","copy","-movflags","+faststart",final])
-        check_clip(final,{"frames":report["frames"],"shot":"whole editorial"},fps,ffprobe,output=True)
+        check_clip(final,{"frames":report["frames"],"shot":"whole editorial"},fps,ffprobe,output=True,resolution=resolution)
         check_audio(final,ffmpeg,ffprobe,report["frames"],narration is not None,channels)
         run([ffmpeg,"-nostdin","-v","error","-xerror","-i",final,"-map","0:v:0","-f","null","-"])
         report={**report,"segments":segment_receipts,"ffmpeg_identity":encoder,
                 "narration_sha256":manifest["narration"]["sha256"] if narration else None,
                 "mix_sha256":mix["sha256"] if mix else None,
                 "status":"editorial-review-not-final","audio":"draft-stereo-narration-and-score" if mix else ("draft-narration-only" if narration else "no-audio"),
-                "resolution":[1920,1080],"video_sha256":sha(final)}
+                "resolution":list(resolution),"video_sha256":sha(final)}
         # Publish complete directory atomically, not a partially assembled review.
         published=work/"published";published.mkdir()
         final.replace(published/final.name)
@@ -244,13 +264,15 @@ def main():
     p.add_argument("episode");p.add_argument("--manifest",type=Path)
     p.add_argument("--out",type=Path);p.add_argument("--assemble",action="store_true")
     p.add_argument("--cache",type=Path);p.add_argument("--ffmpeg",default="ffmpeg");p.add_argument("--ffprobe",default="ffprobe")
+    p.add_argument("--uhd",action="store_true",help="Deliver the review at 3840×2160")
     a=p.parse_args();plan=editorial_clock.compile_plan(studio.episode_folder(a.episode))
     manifest=studio.read(a.manifest) if a.manifest else {"schema":1,"editorial_sha256":plan_key(plan),"clips":{}}
     root=a.manifest.resolve().parent if a.manifest else Path.cwd()
     report=schedule(plan,manifest,root)
     if a.assemble:
         if not a.out or not a.manifest:p.error("--assemble requires --out and --manifest")
-        report=assemble(report,manifest,root,a.out.resolve(),a.ffmpeg,a.ffprobe,a.cache)
+        report=assemble(report,manifest,root,a.out.resolve(),a.ffmpeg,a.ffprobe,a.cache,
+                        resolution=UHD if a.uhd else HD)
     print(json.dumps(report,indent=2))
 
 if __name__=="__main__":

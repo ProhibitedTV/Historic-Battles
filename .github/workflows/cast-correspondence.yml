@@ -1,0 +1,529 @@
+name: Native compatible cast texture and morph review
+on:
+  pull_request:
+    paths:
+      - 'tools/blender_cast_correspondence.py'
+      - 'tools/blender_relaxed_posture.py'
+      - 'tools/blender_cloth_settle.py'
+      - 'tools/blender_panel_tunic_motion.py'
+      - 'tools/blender_panel_pattern.py'
+      - 'tools/blender_grounded_walk.py'
+      - 'tools/reuse_native_gait.py'
+      - 'tools/blender_face_motion_review.py'
+      - 'tools/blender_portrait_refinement.py'
+      - 'tests/test_panel_physics_receipt.py'
+      - 'tools/panel_gait_input.py'
+      - 'tools/panel_cache_export.py'
+      - 'tools/panel_render_charts.py'
+      - 'tests/test_panel_render_charts.py'
+      - 'tools/panel_motion_review.py'
+      - 'engine/panel_actor_render.gd'
+      - 'tests/test_panel_pattern.py'
+      - 'tools/cloth_cache_export.py'
+      - 'tools/blender_cloth_actor_samples.py'
+      - 'engine/cloth_cache*.gd'
+      - 'engine/cloth_actor*.gd'
+      - 'tests/test_cloth_cache_export.py'
+      - 'tools/cloth_motion_review.py'
+      - 'tests/test_cloth_motion_review.py'
+      - 'engine/character_fidelity*.gd'
+      - '.github/workflows/cast-correspondence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: modular-surface-sources-cast
+          run-id: 46917218419
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/cast
+      - name: Reuse sealed fitted clothed control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15566413632/zip" -o "$RUNNER_TEMP/fitted.zip"
+          unzip -q "$RUNNER_TEMP/fitted.zip" 'tailored/tunic.glb' -d "$RUNNER_TEMP/fitted"
+          echo '0e10ab23b8f83d62c5c89e8f78e3ef9736233ad3e2733567d4de5f837c78c972  '"$RUNNER_TEMP/fitted/tailored/tunic.glb" | sha256sum -c -
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - run: python tools/source_human.py --out "$RUNNER_TEMP/human" --download
+      - run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cast_correspondence.py -- "$RUNNER_TEMP/human" "$RUNNER_TEMP/fitted/tailored/tunic.glb" "$RUNNER_TEMP/cast" "$RUNNER_TEMP/review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cast-correspondence-review
+          path: ${{ runner.temp }}/review/
+  relaxed-posture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Measure candidate relaxed shoulder positions and cloth clearance
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_relaxed_posture.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/posture"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-relaxed-posture-review
+          path: ${{ runner.temp }}/posture/
+  cloth-settle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse exact rejected contact-fit evidence when executable inputs are unchanged
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object tools/blender_cloth_settle.py)" != "c92a8ed820124ab28f13238b78f37ffac74b739a" ]; then echo "Executable input changed: tools/blender_cloth_settle.py; regenerate"; exit 0; fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15657799395/zip" -o "$RUNNER_TEMP/review-reuse.zip"; then
+            echo "Prior artifact unavailable; regenerate"
+            exit 0
+          fi
+          echo '50f045f9a579749126f77ad93513febf47730e3ec16a34b7b647abef65fb44da  '"$RUNNER_TEMP/review-reuse.zip" | sha256sum -c -
+          python3 - "$RUNNER_TEMP/review-reuse.zip" <<'PY'
+          import json,sys,zipfile,hashlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              r=json.loads(z.read("simulation.json"))
+              assert r["technical_pass"] is False and r["cache_exported"] is False
+              assert r["sources"]["motion"]=="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+              assert r["sources"]["wrap"]=="2836b45f631a97ebc29e2d6de129496ad4b7753bbb0c9765906c28a7ab9846df"
+              assert r["maximum_motion_contacts"]["self_intersections"]==176
+              print("Reused rejected diagnostic; NOT accepted cloth")
+          PY
+          echo "hit=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
+        with:
+          name: northern-textile-review
+          run-id: 46942046925
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/textiles
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil ffmpeg
+        if: steps.reuse.outputs.hit != 'true'
+      - name: Gravity settle and replay exact motion with native cloth physics
+        if: steps.reuse.outputs.hit != 'true'
+        run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_settle.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics"
+      - name: Convert collision-accepted cloth samples only
+        if: steps.reuse.outputs.hit != 'true'
+        run: |
+          if [ -f "$RUNNER_TEMP/cloth-physics/cloth-deformation.npz" ]; then
+            env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_cloth_actor_samples.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/cloth-physics"
+            /usr/bin/python3 tools/cloth_cache_export.py "$RUNNER_TEMP/cloth-physics" "$RUNNER_TEMP/cloth-physics/godot-cache"
+          else
+            echo "No accepted simulation cache; retain diagnostics only."
+          fi
+      - name: Install pinned Godot and verify exact cache frames if accepted
+        if: steps.reuse.outputs.hit != 'true'
+        run: |
+          if [ ! -d "$RUNNER_TEMP/cloth-physics/godot-cache" ]; then exit 0; fi
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          set -o pipefail
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_cache_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-cache.log"
+          grep NATIVE_CLOTH_CACHE "$RUNNER_TEMP/cloth-physics/native-cache.log"
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-actor.log"
+          grep NATIVE_CLOTH_ACTOR "$RUNNER_TEMP/cloth-physics/native-actor.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-actor.log"; then exit 1; fi
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
+          LP_NUM_THREADS=4 xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics/native-images" motion 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-render.log"
+          grep NATIVE_CLOTH_RENDER "$RUNNER_TEMP/cloth-physics/native-render.log"
+          /usr/bin/python3 tools/cloth_motion_review.py "$RUNNER_TEMP/cloth-physics/native-images" "$RUNNER_TEMP/cloth-physics/godot-cache"
+          ffmpeg -v error -framerate 30 -start_number 0 -i "$RUNNER_TEMP/cloth-physics/native-images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$RUNNER_TEMP/cloth-physics/native-motion.mp4"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-render.log"; then exit 1; fi
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-cache.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.reuse.outputs.hit != 'true'
+        with:
+          name: native-cloth-settle-review
+          path: ${{ runner.temp }}/cloth-physics/
+  camera-fidelity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned native Godot
+        run: |
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+      - name: Validate native camera-relative fidelity and parse cache reader
+        run: |
+          set -o pipefail
+          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          "$GODOT" --headless --path engine --script res://cloth_cache.gd --check-only
+          "$GODOT" --headless --path engine --script res://character_fidelity_fixture.gd 2>&1 | tee "$RUNNER_TEMP/fidelity.log"
+          grep NATIVE_CHARACTER_FIDELITY "$RUNNER_TEMP/fidelity.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/fidelity.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-camera-fidelity
+          path: ${{ runner.temp }}/fidelity.log
+
+  reused-cloth-skin-motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse exact native textured-motion evidence when executable inputs are unchanged
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object engine/cloth_cache.gd)" != "9081585d897f4c84b35597ce4fa01fc10b395f7d" ]; then echo "Executable input changed: engine/cloth_cache.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/cloth_actor.gd)" != "e90de38e2d28d02eaac0f1038240013d88b28d43" ]; then echo "Executable input changed: engine/cloth_actor.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/cloth_actor_fixture.gd)" != "c7f1ad0cff492ec6a08aa68a15c4d2ce913f3d56" ]; then echo "Executable input changed: engine/cloth_actor_fixture.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/cloth_actor_render.gd)" != "28ebb8af38d46114643b589fa8f772b63ad2eb56" ]; then echo "Executable input changed: engine/cloth_actor_render.gd; regenerate"; exit 0; fi
+          if [ "$(git hash-object tools/cloth_motion_review.py)" != "60fc358aea6c9ec9182740ee93698ea6dfdc0378" ]; then echo "Executable input changed: tools/cloth_motion_review.py; regenerate"; exit 0; fi
+          if [ "$(git hash-object engine/project.godot)" != "5bdf6c3fb0c5917cd9a65d7047981542c2a9698c" ]; then echo "Executable input changed: engine/project.godot; regenerate"; exit 0; fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15657783043/zip" -o "$RUNNER_TEMP/review-reuse.zip"; then
+            echo "Prior artifact unavailable; regenerate"
+            exit 0
+          fi
+          echo '522d81af51e4a327c40d765f2e69ad17ceecf6f1fe3fc3bd0c1801951dbb4bf1  '"$RUNNER_TEMP/review-reuse.zip" | sha256sum -c -
+          python3 - "$RUNNER_TEMP/review-reuse.zip" <<'PY'
+          import json,sys,zipfile,hashlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              r=json.loads(z.read("images/render.json"));m=json.loads(z.read("images/motion-review.json"))
+              assert r["reviewed_skin_applied"] is True and r["continuous_motion"] is True
+              assert r["actor_sha256"]=="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+              assert r["cache_binary_sha256"]=="2b66f4d4f7ae473f02b05b5d88b320d13244f434323495566a9302cf177fe18d"
+              assert m["frames"]==145 and m["fps"]==30 and m["visual_approved"] is False
+              assert [f["cache_index"] for f in r["frames"]]==list(range(145))
+              for f in r["frames"]:
+                  assert hashlib.sha256(z.read("images/"+f["path"])).hexdigest()==f["sha256"]
+              print("Reused all 145 exact native frames; visual acceptance remains false")
+          PY
+          echo "hit=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
+        with:
+          name: northern-textile-review
+          run-id: 46942046925
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/textiles
+      - name: Reuse exact native cache and correspondence-reviewed maps
+        if: steps.reuse.outputs.hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 15653635455 15656450357 15566413632; do
+            curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$RUNNER_TEMP/$id.zip"
+          done
+          echo '22e550b9c4e91ee37c6994601a9ed71d9abd935ec7533a66fc5a142ab49eca31  '"$RUNNER_TEMP/15653635455.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/15653635455.zip" 'godot-cache/*' -d "$RUNNER_TEMP/reused"
+          unzip -q "$RUNNER_TEMP/15656450357.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/skin"
+          unzip -q "$RUNNER_TEMP/15566413632.zip" 'tailored/tunic.glb' -d "$RUNNER_TEMP/fitted"
+          echo '2836b45f631a97ebc29e2d6de129496ad4b7753bbb0c9765906c28a7ab9846df  '"$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" | sha256sum -c -
+      - name: Install native graphics and replay existing cache with reviewed skin
+        if: steps.reuse.outputs.hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 python3-pil ffmpeg
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mkdir -p "$RUNNER_TEMP/skin-review"
+          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          "$GODOT" --headless --path engine --script res://cloth_actor_fixture.gd -- "$RUNNER_TEMP/reused/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" 2>&1 | tee "$RUNNER_TEMP/skin-review/actor.log"
+          grep NATIVE_CLOTH_ACTOR "$RUNNER_TEMP/skin-review/actor.log"
+          LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/reused/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/skin-review/images" motion "$RUNNER_TEMP/fitted/tailored/tunic.glb" "$RUNNER_TEMP/skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/skin/cast-01-normalmapTexture.png" 2>&1 | tee "$RUNNER_TEMP/skin-review/render.log"
+          grep NATIVE_CLOTH_RENDER "$RUNNER_TEMP/skin-review/render.log"
+          /usr/bin/python3 tools/cloth_motion_review.py "$RUNNER_TEMP/skin-review/images" "$RUNNER_TEMP/reused/godot-cache"
+          ffmpeg -v error -framerate 30 -i "$RUNNER_TEMP/skin-review/images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$RUNNER_TEMP/skin-review/native-motion.mp4"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/skin-review/"*.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.reuse.outputs.hit != 'true'
+        with:
+          name: native-reused-cloth-skin-motion
+          path: ${{ runner.temp }}/skin-review/
+
+  physical-panel-tunic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse physically accepted standing cloth and measured actor
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # These reviewed blobs preserve standing-mode geometry and pose keys;
+          # combined-mode changes add a physical dressing lead-in only.
+          PANEL_SCRIPT="$(git hash-object tools/blender_panel_tunic_motion.py)"
+          if { [ "$PANEL_SCRIPT" != "61250a8161ab41dcbac72c385f94597a4e9a69ff" ] && [ "$PANEL_SCRIPT" != "aeaffc5db7aab1677e1e32b1ff6fb37f33891aa6" ] && [ "$PANEL_SCRIPT" != "539fa976256034e8b76eb4f316d21dc28a542756" ]; } || [ "$(git hash-object tools/blender_panel_pattern.py)" != "a08fccfa8920f199a464b6a1dd9451652d33b23d" ]; then
+            echo "Standing physics changed; regenerate"
+            exit 0
+          fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15660211865/zip" -o "$RUNNER_TEMP/standing-reuse.zip"; then
+            echo "Prior archive unavailable; regenerate"
+            exit 0
+          fi
+          echo 'cd697955dc5ac4fe8e7eb11dae0a97024278e729d464ff6bd715390b87704748  '"$RUNNER_TEMP/standing-reuse.zip" | sha256sum -c -
+          python3 - "$RUNNER_TEMP/standing-reuse.zip" "$RUNNER_TEMP/panel-tunic" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          archive,dest=map(pathlib.Path,sys.argv[1:])
+          with zipfile.ZipFile(archive) as z:
+              r=json.loads(z.read("tunic-simulation.json"))
+              assert r["technical_pass"] is True and r["settling_pass"] is True and r["gait_mode"] is False and r["publication_approved"] is False
+              assert r["source_sha256"]=="8d4fae684c5e46034babe71bbe943b35e9dece38a8c9222ff746364f5adda19c"
+              assert hashlib.sha256(z.read("panel-deformation.npz")).hexdigest()==r["cache_sha256"]
+              assert hashlib.sha256(z.read("measured-actor.glb")).hexdigest()==r["actor_sha256"]
+              members=["tunic-simulation.json","panel-deformation.npz","measured-actor.glb","source-clock.json","pattern.json","diagnostic-motion.mp4"]
+              for name,digest in r["native_diagnostic_frames"].items():
+                  member="frames/"+name
+                  assert hashlib.sha256(z.read(member)).hexdigest()==digest
+                  members.append(member)
+              assert len(r["native_diagnostic_frames"])==49
+              dest.mkdir(exist_ok=False)
+              for name in members:
+                  p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(name))
+          PY
+          echo "hit=true" >> "$GITHUB_OUTPUT"
+          echo "Reused accepted physical samples; native Godot must still pass."
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - name: Reuse verified skin maps
+        if: steps.reuse.outputs.hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15656450357/zip" -o "$RUNNER_TEMP/panel-skin.zip"
+          unzip -q "$RUNNER_TEMP/panel-skin.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/panel-skin"
+      - run: sudo apt-get update && sudo apt-get install -y python3-numpy
+      - if: steps.reuse.outputs.hit != 'true'
+        run: sudo apt-get install -y blender ffmpeg
+      - run: /usr/bin/python3 tests/test_panel_pattern.py && /usr/bin/python3 tests/test_panel_render_charts.py
+      - name: Simulate free tunic on all-frame relaxed candidate and render diagnostic motion
+        if: steps.reuse.outputs.hit != 'true'
+        run: |
+          set -euo pipefail
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_panel_tunic_motion.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/panel-tunic" "$RUNNER_TEMP/panel-skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/panel-skin/cast-01-normalmapTexture.png"
+          ffmpeg -v error -framerate 10 -i "$RUNNER_TEMP/panel-tunic/frames/frame-%04d.png" -frames:v 49 -c:v libx264 -crf 17 -pix_fmt yuv420p "$RUNNER_TEMP/panel-tunic/diagnostic-motion.mp4"
+      - name: Verify accepted panel on the native Godot actor and cloth clock
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/panel-tunic"
+          if ! python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("technical_pass") is True else 1)' "$ROOT/tunic-simulation.json"; then
+            echo "Rejected panel is diagnostic only"; exit 0
+          fi
+          /usr/bin/python3 tools/panel_cache_export.py "$ROOT" "$ROOT/godot-cache"
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" 2>&1 | tee "$ROOT/native-actor.log"
+          grep NATIVE_CLOTH_ACTOR "$ROOT/native-actor.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$ROOT/native-actor.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-physical-panel-tunic
+          path: ${{ runner.temp }}/panel-tunic/
+
+  grounded-walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse the exact accepted gait when the implementation is unchanged
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(git hash-object tools/blender_grounded_walk.py)" != "ff8fede34b02730c7583fd0cfd1389cf1f15ec0f" ]; then
+            echo "Gait implementation changed; regenerate"
+            exit 0
+          fi
+          if ! curl -fL --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15660026748/zip" -o "$RUNNER_TEMP/gait-reuse.zip"; then
+            echo "Exact prior artifact unavailable; regenerate"
+            exit 0
+          fi
+          sudo apt-get update && sudo apt-get install -y python3-numpy
+          /usr/bin/python3 tools/reuse_native_gait.py "$RUNNER_TEMP/gait-reuse.zip" "$RUNNER_TEMP/walking"
+          echo "hit=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.hit != 'true'
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - if: steps.reuse.outputs.hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
+      - name: Measure foot contact on source rig and render candidate motion
+        if: steps.reuse.outputs.hit != 'true'
+        run: |
+          set -euo pipefail
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_grounded_walk.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/walking"
+          ffmpeg -v error -framerate 10 -i "$RUNNER_TEMP/walking/frames/frame-%04d.png" -frames:v 49 -c:v libx264 -crf 17 -pix_fmt yuv420p "$RUNNER_TEMP/walking/diagnostic-motion.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-grounded-walk
+          path: ${{ runner.temp }}/walking/
+
+  face-motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - name: Reuse exact verified photographic maps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15656450357/zip" -o "$RUNNER_TEMP/face-skin.zip"
+          unzip -q "$RUNNER_TEMP/face-skin.zip" 'cast-02-diffuseTexture.png' -d "$RUNNER_TEMP/face-skin"
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy ffmpeg
+      - name: Render native glance motion with reviewed skin and scalp-supported hairline
+        run: |
+          set -euo pipefail
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_face_motion_review.py -- "$RUNNER_TEMP/motion/AttentiveGlance.glb" "$RUNNER_TEMP/face-motion" "$RUNNER_TEMP/face-skin/cast-02-diffuseTexture.png"
+          python3 - "$RUNNER_TEMP/face-motion" <<'PY'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);r=json.loads((root/"portrait.json").read_text())
+          assert r["probe_only"] is False and r["publication_approved"] is False
+          assert r["source_sha256"]=="125c17cd76ddf4caf77de580cc7731cba7a108b7ae493d237d211fc5d5d51375"
+          assert r["original_strands"]==9000 and r["joints"]==163 and len(r["preserved_mesh_geometry_sha256"])==4
+          assert r["brow_undercoat"]["source_fibres_preserved"]==640 and r["brow_undercoat"]["new_fibres"]==1280
+          assert r["brow_undercoat"]["maximum_root_clearance_m"]<.0005
+          assert [x["source_frame"] for x in r["frames"]]==list(range(1,170,3))
+          assert len(list((root/"frames").glob("*.png")))==57
+          for i,row in enumerate(r["frames"]):
+              assert hashlib.sha256((root/"frames"/f"frame-{i:04d}.png").read_bytes()).hexdigest()==row["sha256"]
+          print("NATIVE_PORTRAIT_RECEIPT",57,"frames; source geometry preserved; no visual approval")
+          PY
+          ffmpeg -v error -framerate 10 -i "$RUNNER_TEMP/face-motion/frames/frame-%04d.png" -frames:v 57 -c:v libx264 -crf 17 -pix_fmt yuv420p "$RUNNER_TEMP/face-motion/diagnostic-motion.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-face-motion
+          path: ${{ runner.temp }}/face-motion/
+  combined-panel-walk:
+    needs: [physical-panel-tunic, grounded-walk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-physical-panel-tunic
+          path: ${{ runner.temp }}/standing-panel
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-grounded-walk
+          path: ${{ runner.temp }}/gait
+      - name: Require both independent technical passes before combined simulation
+        id: gate
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/standing-panel" "$RUNNER_TEMP/gait" <<'PY'
+          import json,pathlib,sys,os
+          panel,gait=map(pathlib.Path,sys.argv[1:])
+          p=json.loads((panel/"tunic-simulation.json").read_text())
+          g=json.loads((gait/"walking.json").read_text())
+          passed=p.get("technical_pass") is True and g.get("technical_pass") is True
+          if passed and not all(x.is_file() for x in (panel/"native-actor.log",panel/"godot-cache/cloth.json",gait/"gait-poses.npz")):
+              raise ValueError("Independent accepted witness missing")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("accepted="+str(passed).lower()+"\n")
+          print("Independent gate:",passed,"(not visual approval)")
+          PY
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.accepted == 'true'
+        with:
+          name: native-neutral-performance-review
+          run-id: 46935640220
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/motion
+      - name: Reuse exact reviewed skin maps
+        if: steps.gate.outputs.accepted == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15656450357/zip" -o "$RUNNER_TEMP/combined-skin.zip"
+          unzip -q "$RUNNER_TEMP/combined-skin.zip" 'cast-01-diffuseTexture.png' 'cast-01-normalmapTexture.png' -d "$RUNNER_TEMP/combined-skin"
+      - if: steps.gate.outputs.accepted == 'true'
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy python3-pil ffmpeg xvfb xauth mesa-vulkan-drivers libvulkan1
+      - name: Reuse exact historically informed wool maps
+        if: steps.gate.outputs.accepted == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15638822296/zip" -o "$RUNNER_TEMP/wool.zip"
+          echo 'b6a00b0a8f69c4038526685a4b8c406321040f929b73c95a64bacff9d27e11ab  '"$RUNNER_TEMP/wool.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/wool.zip" 'wool-plain/*.png' -d "$RUNNER_TEMP/wool"
+      - name: Simulate new physical cloth on the verified complete gait
+        if: steps.gate.outputs.accepted == 'true'
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/combined-panel"
+          env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --disable-autoexec --threads 4 --python-exit-code 1 --python tools/blender_panel_tunic_motion.py -- "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT" "$RUNNER_TEMP/combined-skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/combined-skin/cast-01-normalmapTexture.png" "$RUNNER_TEMP/gait" "$RUNNER_TEMP/standing-panel"
+          ffmpeg -v error -framerate 10 -i "$ROOT/frames/frame-%04d.png" -frames:v 49 -c:v libx264 -crf 17 -pix_fmt yuv420p "$ROOT/diagnostic-motion.mp4"
+          if ! python3 -c 'import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get("technical_pass") is True else 1)' "$ROOT/tunic-simulation.json"; then
+            echo "Combined simulation rejected; no Godot promotion"; exit 1
+          fi
+          /usr/bin/python3 tools/panel_cache_export.py "$ROOT" "$ROOT/godot-cache"
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          "$GODOT" --headless --path engine --script res://cloth_actor_fixture.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" 2>&1 | tee "$ROOT/native-actor.log"
+          grep NATIVE_CLOTH_ACTOR "$ROOT/native-actor.log"
+          LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://panel_actor_render.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT/native-images" "$RUNNER_TEMP/wool/wool-plain" 2>&1 | tee "$ROOT/native-render.log"
+          grep 'NATIVE_PANEL_RENDER 145' "$ROOT/native-render.log"
+          /usr/bin/python3 tools/panel_motion_review.py "$ROOT/native-images" "$ROOT/godot-cache" "$ROOT/measured-actor.glb"
+          ffmpeg -v error -framerate 30 -i "$ROOT/native-images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$ROOT/native-motion.mp4"
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$ROOT/native-actor.log" "$ROOT/native-render.log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.accepted == 'true'
+        with:
+          name: native-combined-panel-walk
+          path: ${{ runner.temp }}/combined-panel/

@@ -36,8 +36,9 @@ def orders(clock):
     if len(result)!=len(VIEWS):raise ValueError("Incomplete survey shot orders")
     return result
 
-def scratch_required(frames):
-    return 3*GIB+max(2*GIB,(frames+render_finish.WARMUP)*1920*1080*4)
+def scratch_required(frames,resolution=ea.HD):
+    width,height=resolution
+    return 3*GIB+max(2*GIB,(frames+render_finish.WARMUP)*width*height*4)
 
 def sealed_narration(audio,clock):
     _,files,_=preview.sealed_audio(audio)
@@ -80,15 +81,15 @@ def copy_verified(src,dest):
     shutil.copyfile(src,dest)
     if studio.digest(src)!=studio.digest(dest):raise ValueError("Transfer mismatch: "+str(src))
 
-def verify_survey(dest,row,key,c):
+def verify_survey(dest,row,key,c,resolution=ea.HD):
     clip=dest/"survey-study.mp4"; receipt=studio.read(dest/"receipt.json")
     if receipt.get("cache_key")!=key or receipt.get("shot")!=row["shot"] or receipt.get("video_sha256")!=studio.digest(clip):
         raise ValueError("Wrong survey cache receipt")
     native=studio.read(dest/"acceptance.json")
     if studio.digest(dest/"acceptance.json")!=receipt["native_receipt_sha256"]:
         raise ValueError("Changed native receipt")
-    fp.video_only(c,clip,row["frames"],1920,1080)
-    quality.validate(native,clip,row["frames"],1920,1080,weather_review=row["weather"] is not None)
+    fp.video_only(c,clip,row["frames"],*resolution)
+    quality.validate(native,clip,row["frames"],*resolution,weather_review=row["weather"] is not None)
     if native.get("view_preset")!=row["view"] or native.get("character_candidate") is not None or not native.get("preview_pacing"):
         raise ValueError("Incorrect survey camera")
     if (native.get("historical_weather") or {}).get("id")!=row["weather"]:raise ValueError("Wrong candidate lighting")
@@ -146,7 +147,7 @@ def reuse_picture(previous,row,clock,pins,c,out):
     print("REUSED VERIFIED PICTURE",row["shot"],row["frames"],"frames from",previous["revision"],flush=True)
     return dest,receipt
 
-def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False,previous=None):
+def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False,previous=None,resolution=ea.HD):
     if previous:
         try:
             reused=reuse_picture(previous,row,clock,pins,c,out)
@@ -154,25 +155,25 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,
         except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
             print("Prior picture not reusable:",row["shot"],str(exc),flush=True)
     key=produce.fingerprint({"revision":revision,"sources":pins,"order":row,"config":config_sha,
-                            "clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
+                            "clock":ea.plan_key(clock),"policy":quality.POLICY,"size":resolution})
     cache=out/"survey";cache.mkdir(exist_ok=True);dest=cache/key
     if dest.exists():
-        try:return dest,verify_survey(dest,row,key,c)
+        try:return dest,verify_survey(dest,row,key,c,resolution)
         except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError):
             recover(dest,out/"recovery")
     local=scratch/key
     if local.exists():recover(local,scratch/"recovery")
     dispatch.require_start(editorial_daytime_approved=editorial_daytime_approved);gpu_gate(c)
-    if shutil.disk_usage(scratch).free<scratch_required(row["frames"]):raise ValueError("Insufficient full-shot scratch")
+    if shutil.disk_usage(scratch).free<scratch_required(row["frames"],resolution):raise ValueError("Insufficient full-shot scratch")
     if shutil.disk_usage(out).free<15*GIB:raise ValueError("Insufficient archive headroom")
     # Preserve original measured source, mandatory finishing and native PNG capture.
     # Camera duration is the editorial shot itself, never looped or padded.
-    print("RENDER",row["shot"],row["frames"],"frames",flush=True)
+    print("RENDER",row["shot"],row["frames"],"frames at",f"{resolution[0]}x{resolution[1]}",flush=True)
     survey.main(inputs/"survey/raw",local,c["godot"],inputs/"sourced/forest-ground",forest,
-                row["frames"],1920,1080,row["view"],True,paced=True,historical_weather=row["weather"])
+                row["frames"],*resolution,row["view"],True,paced=True,historical_weather=row["weather"])
     clip=local/"survey-study.mp4"
-    fp.video_only(c,clip,row["frames"],1920,1080)
-    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],1920,1080,weather_review=row["weather"] is not None)
+    fp.video_only(c,clip,row["frames"],*resolution)
+    quality.validate(studio.read(local/"acceptance.json"),clip,row["frames"],*resolution,weather_review=row["weather"] is not None)
     with tempfile.TemporaryDirectory(prefix=".publish-",dir=cache) as td:
         stage=Path(td)/"entry";stage.mkdir()
         for path in sorted(local.iterdir()):
@@ -181,12 +182,12 @@ def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,
                  "video_sha256":studio.digest(clip),"frames":row["frames"],"fps":30,
                  "editorial_sha256":ea.plan_key(clock),"native_receipt_sha256":studio.digest(local/"acceptance.json"),
                  "source_pins":pins,"sources":row["sources"],"evidence_label":row["evidence_label"],
-                 "resolution":[1920,1080],"ecology_approved":False,"historical_approved":False,"visual_approved":False,
+                 "resolution":list(resolution),"ecology_approved":False,"historical_approved":False,"visual_approved":False,
                  "publication_approved":False}
         produce.write_json(stage/"receipt.json",receipt)
-        verify_survey(stage,row,key,c)
+        verify_survey(stage,row,key,c,resolution)
         stage.rename(dest)
-    verified=verify_survey(dest,row,key,c)
+    verified=verify_survey(dest,row,key,c,resolution)
     shutil.rmtree(local)
     return dest,verified
 
@@ -248,6 +249,7 @@ def prepare_audio(c,audio,clock,folder,out,voice_sha,manifest):
 
 def main(a):
     daytime=getattr(a,"editorial_daytime_approved",False)
+    resolution=ea.UHD if getattr(a,"uhd",False) else ea.HD
     folder=studio.episode_folder(EPISODE);clock=editorial_clock.compile_plan(folder);rows=orders(clock)
     revision=fp.tracked_revision();dispatch.check_revision(revision,a.revision)
     if revision==FROZEN:raise ValueError("Do not run in frozen checkout")
@@ -263,7 +265,9 @@ def main(a):
     previous=prior_plan(prior,clock,pins)
     plan={"prior_picture":previous,"revision":revision,"editorial_sha256":ea.plan_key(clock),"config_sha256":config_sha,
           "sources":pins,"voice_sha256":voice_sha,"orders":rows,"publication_approved":False}
-    print(json.dumps({**plan,"scratch_bytes":{r["shot"]:scratch_required(r["frames"]) for r in rows}},indent=2),flush=True)
+    if resolution==ea.UHD:
+        plan["resolution"]=list(resolution)
+    print(json.dumps({**plan,"scratch_bytes":{r["shot"]:scratch_required(r["frames"],resolution) for r in rows}},indent=2),flush=True)
     if not a.launch:return
     dispatch.require_start(editorial_daytime_approved=daytime)
     if not a.idle_confirmed:raise ValueError("Confirm all GPU jobs are idle")
@@ -301,7 +305,8 @@ def main(a):
             if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
             produce.write_json(out/"job-status.json",{"state":"running","shot":row["shot"],"failures":failures,"publication_approved":False})
             try:
-                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,editorial_daytime_approved=daytime,previous=previous)
+                dest,receipt=render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,
+                                        editorial_daytime_approved=daytime,previous=previous,resolution=resolution)
                 publish_clip(clock,manifest,out,row["shot"],bind(out,dest,receipt,"survey-study.mp4"))
             except Exception as exc:
                 failures[row["shot"]]=str(exc)
@@ -317,16 +322,19 @@ def main(a):
         report=publish()
         if fp.tracked_revision()!=revision:raise ValueError("Checkout changed")
         # Reuse segment cache but keep each completed assembled review immutable.
-        review=out/("review-"+produce.fingerprint(manifest)[:16])
+        prefix="review-4k-" if resolution==ea.UHD else "review-"
+        review=out/(prefix+produce.fingerprint(manifest)[:16])
+        print("ASSEMBLING",review,flush=True)
         if not review.exists():
-            ea.assemble(report,manifest,out,review,c["ffmpeg"],c["ffprobe"],out/"segment-cache")
+            ea.assemble(report,manifest,out,review,c["ffmpeg"],c["ffprobe"],out/"segment-cache",resolution=resolution)
         else:
             existing=studio.read(review/"editorial-report.json")
-            if existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or existing.get("mix_sha256")!=(manifest.get("mix") or {}).get("sha256") or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
+            if existing["resolution"]!=list(resolution) or existing["editorial_sha256"]!=report["editorial_sha256"] or existing["shots"]!=report["shots"] or existing["narration_sha256"]!=voice_sha or existing.get("mix_sha256")!=(manifest.get("mix") or {}).get("sha256") or studio.digest(review/"editorial-review.mp4")!=existing["video_sha256"]:
                 raise ValueError("Changed assembled review")
         produce.write_json(out/"job-status.json",{"state":"complete-partial-editorial-candidate",
                            "candidate_frames":report["candidate_frames"],"missing_frames":report["missing_frames"],
                            "failed_shots":failures,"graphics_error":graphics_error,"audio_error":audio_error,
+                           "review":str(review/"editorial-review.mp4"),"resolution":list(resolution),
                            "audio_mode":"draft-stereo" if manifest.get("mix") else "sealed-narration-only",
                            "publication_approved":False})
     except BaseException as exc:
@@ -339,5 +347,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("config","inputs","forest","audio","out","scratch"):p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--reuse-editorial",type=Path)
+    p.add_argument("--uhd",action="store_true",help="Render new survey shots and the assembled review at 3840×2160")
     p.add_argument("--revision",required=True);p.add_argument("--launch",action="store_true");p.add_argument("--idle-confirmed",action="store_true")
     main(p.parse_args())
