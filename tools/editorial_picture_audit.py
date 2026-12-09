@@ -29,6 +29,17 @@ def inspect(stream, report):
         minimum_contrast = math.inf
         previous = None
         changes = 0
+        run_start = 0
+        longest_repeat = 0
+        freeze_ranges = []
+
+        def finish_run(end):
+            nonlocal longest_repeat
+            transitions = end - run_start - 1
+            longest_repeat = max(longest_repeat, transitions)
+            if transitions > frame_audit.MAX_REPEAT:
+                freeze_ranges.append({"start_frame": cursor + run_start,
+                                      "end_frame_exclusive": cursor + end})
         for index in range(count):
             frame = frame_audit.read_frame(stream)
             if not frame:
@@ -47,15 +58,21 @@ def inspect(stream, report):
                     first_exposure = cursor + index
             if previous is not None and previous != frame:
                 changes += 1
+                finish_run(index)
+                run_start = index
             previous = frame
             if index == count // 2:
                 stills.append(frame)
+        finish_run(count)
         findings.append({
             "shot": shot["shot"], "status": shot["status"], "frames": count,
             "start_frame": cursor, "end_frame_exclusive": cursor + count,
             "gray_plate_frames": gray_frames, "low_variation_or_exposure_frames": exposure_frames,
             "first_exposure_flag_frame": first_exposure,
             "min_luma_stddev": round(minimum_contrast, 3), "changed_transitions": changes,
+            "longest_repeat_transitions": longest_repeat,
+            "freeze_ranges": freeze_ranges,
+            "freeze_frames": sum(r["end_frame_exclusive"] - r["start_frame"] for r in freeze_ranges),
         })
         cursor += count
         print(f"Audited {shot['shot']} through frame {cursor}", flush=True)
@@ -116,6 +133,9 @@ def audit(review, out, ffmpeg):
         "picture_shots": len(picture), "picture_frames": sum(shot["frames"] for shot in picture),
         "gray_frames_in_picture": sum(shot["gray_plate_frames"] for shot in picture),
         "exposure_flags_in_picture": sum(shot["low_variation_or_exposure_frames"] for shot in picture),
+        "freeze_threshold_repeat_transitions": frame_audit.MAX_REPEAT,
+        "freeze_shots_in_picture": sum(bool(shot["freeze_ranges"]) for shot in picture),
+        "freeze_frames_in_picture": sum(shot["freeze_frames"] for shot in picture),
         "shots": findings,
     }
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -128,14 +148,22 @@ def audit(review, out, ffmpeg):
             "# Editorial picture audit", "",
             f"{result['picture_shots']} picture slots and {result['missing_shots']} slate slots.",
             f"{result['gray_frames_in_picture']} gray-plate frames and "
-            f"{result['exposure_flags_in_picture']} exposure or low-variation flags inside picture slots.", "",
-            "| Start | End | Shot | Scheduled content | Gray-plate frames |",
-            "| --- | --- | --- | --- | ---: |",
+            f"{result['exposure_flags_in_picture']} exposure or low-variation flags inside picture slots.",
+            f"{result['freeze_frames_in_picture']} frames in repeated-picture runs across "
+            f"{result['freeze_shots_in_picture']} candidate shots (review flags, not approval).", "",
+            "| Start | End | Shot | Scheduled content | Gray-plate frames | Freeze frames |",
+            "| --- | --- | --- | --- | ---: | ---: |",
         ]
         for shot in findings:
             start, end = (timestamp(shot[key], report["fps"]) for key in ("start_frame", "end_frame_exclusive"))
             label = "Slate" if shot["status"] == "missing-scene" else "Candidate picture"
-            rows.append(f"| {start} | {end} | {shot['shot']} | {label} | {shot['gray_plate_frames']} |")
+            rows.append(f"| {start} | {end} | {shot['shot']} | {label} | {shot['gray_plate_frames']} | "
+                        f"{shot['freeze_frames'] if shot['status'] == 'unapproved-candidate' else '—'} |")
+        rows.extend(["", "## Candidate freeze ranges", "",
+                     "Zero-based editorial frame intervals; end is exclusive. Identical downscaled luma is a review flag, not a verdict."])
+        for shot in picture:
+            for interval in shot["freeze_ranges"]:
+                rows.append(f"- {shot['shot']}: [{interval['start_frame']}, {interval['end_frame_exclusive']})")
         (bundle / "timeline.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
         bundle.rename(out)
     return result
