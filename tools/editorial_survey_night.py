@@ -118,24 +118,30 @@ def prior_plan(root,clock,pins):
     if p.get("publication_approved") is not False or not re.fullmatch(r"[a-f0-9]{40}",p["revision"]):
         raise ValueError("Invalid prior candidate namespace")
     if not re.fullmatch(r"[a-f0-9]{64}",p["config_sha256"]):raise ValueError("Invalid prior config pin")
+    size=p.get("resolution",list(ea.HD))
+    if size not in (list(ea.HD),list(ea.UHD)):
+        raise ValueError("Invalid prior picture resolution")
     return {"path":str(root),"plan_sha256":studio.digest(planpath),"revision":p["revision"],
             "config_sha256":p["config_sha256"],"orders":p["orders"]}
 
-def reuse_picture(previous,row,clock,pins,c,out):
+def reuse_picture(previous,row,clock,pins,c,out,resolution=ea.HD):
     if not previous or row not in previous["orders"]:return None
     root=Path(previous["path"])
     if studio.digest(root/"campaign-plan.json")!=previous["plan_sha256"]:raise ValueError("Prior plan changed")
+    # The sealed prior plan is authoritative; legacy plans were HD-only.
+    prior_size=studio.read(root/"campaign-plan.json").get("resolution",list(ea.HD))
+    if prior_size!=list(resolution):return None
     # Reconstruct the old cache identity from its original renderer revision.
     key=produce.fingerprint({"revision":previous["revision"],"sources":pins,"order":row,
-        "config":previous["config_sha256"],"clock":ea.plan_key(clock),"policy":quality.POLICY,"size":[1920,1080]})
+        "config":previous["config_sha256"],"clock":ea.plan_key(clock),"policy":quality.POLICY,"size":resolution})
     source=root/"survey"/key
     if not source.is_dir():return None
     expected={"source_revision":previous["revision"],"source_pins":pins,"editorial_sha256":ea.plan_key(clock),
-              "frames":row["frames"],"fps":30,"resolution":[1920,1080],"sources":row["sources"],
+              "frames":row["frames"],"fps":30,"resolution":list(resolution),"sources":row["sources"],
               "evidence_label":row["evidence_label"],"ecology_approved":False,"historical_approved":False,
               "visual_approved":False,"publication_approved":False}
     def check(path):
-        receipt=verify_survey(path,row,key,c)
+        receipt=verify_survey(path,row,key,c,resolution)
         if any(receipt.get(k)!=v for k,v in expected.items()):raise ValueError("Prior picture provenance mismatch")
         return receipt
     receipt=check(source)
@@ -155,7 +161,7 @@ def reuse_picture(previous,row,clock,pins,c,out):
 def render_one(c,row,clock,pins,revision,inputs,forest,out,scratch,config_sha,*,editorial_daytime_approved=False,previous=None,resolution=ea.HD):
     if previous:
         try:
-            reused=reuse_picture(previous,row,clock,pins,c,out)
+            reused=reuse_picture(previous,row,clock,pins,c,out,resolution)
             if reused:return reused
         except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
             print("Prior picture not reusable:",row["shot"],str(exc),flush=True)

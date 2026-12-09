@@ -33,3 +33,35 @@ class PictureAuditTests(unittest.TestCase):
         for number in (3, 5):
             with self.subTest(number=number), self.assertRaises(ValueError):
                 audit.inspect(io.BytesIO(self.picture * number), self.report)
+
+    def test_freeze_ranges_include_trailing_runs_and_use_editorial_clock(self):
+        limit = frame_audit.MAX_REPEAT
+        alternate = bytes((175, 35)) * (frame_audit.PIXELS // 2)
+        length = limit + 2
+        self.report["shots"][0].update(frames=length, end_frame_exclusive=length)
+        self.report["shots"][1].update(shot="second-picture", status="unapproved-candidate",
+                                       start_frame=length, frames=2 * length + 1,
+                                       end_frame_exclusive=3 * length + 1)
+        self.report["frames"] = 3 * length + 1
+        footage = self.picture * length + self.picture * length + alternate + self.picture * length
+        shots, _ = audit.inspect(io.BytesIO(footage), self.report)
+        self.assertEqual(shots[0]["freeze_ranges"], [
+            {"start_frame": 0, "end_frame_exclusive": length}])
+        self.assertEqual(shots[1]["freeze_ranges"], [
+            {"start_frame": length, "end_frame_exclusive": 2 * length},
+            {"start_frame": 2 * length + 1, "end_frame_exclusive": 3 * length + 1}])
+        self.assertEqual(shots[1]["freeze_frames"], 2 * length)
+        self.assertEqual(shots[1]["longest_repeat_transitions"], limit + 1)
+        self.assertEqual(shots[1]["changed_transitions"], 2)
+
+    def test_threshold_and_shot_boundaries_do_not_create_false_freezes(self):
+        length = frame_audit.MAX_REPEAT + 1
+        self.report["shots"][0].update(frames=length, end_frame_exclusive=length)
+        self.report["shots"][1].update(start_frame=length, frames=length,
+                                       end_frame_exclusive=2 * length)
+        self.report["frames"] = 2 * length
+        shots, _ = audit.inspect(io.BytesIO(self.picture * (2 * length)), self.report)
+        for shot in shots:
+            self.assertEqual(shot["longest_repeat_transitions"], length - 1)
+            self.assertEqual(shot["freeze_ranges"], [])
+            self.assertEqual(shot["freeze_frames"], 0)

@@ -47,3 +47,5 @@ python tools/editorial_caption_delivery.py 009-teutoburg-forest --review /path/t
 ```
 
 The delivery includes an English subtitle track, the byte-identical draft SRT sidecar and a report. The tool verifies the full editorial clock and narration binding, compares every encoded audio and video packet with its original, and decodes embedded captions to check cue text and timing before publishing the new directory. The English captions retain their draft status.
+
+Native survey reuse requires the prior sealed campaign resolution to match the requested resolution. Legacy plans without a resolution field are HD-only. UHD campaigns reconstruct the original UHD cache identity and verify its native dimensions and provenance; they never silently reuse an HD survey candidate as native 4K. The editorial assembly may still contain separately labeled, explicitly supplied lower-resolution candidates.
