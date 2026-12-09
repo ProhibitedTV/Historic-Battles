@@ -1,10 +1,11 @@
 """Native FFmpeg fixture; synthetic media is never a historical scene."""
-import json, shutil, sys, tempfile, unittest, wave
+import io, json, shutil, subprocess, sys, tempfile, unittest, wave
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import editorial_assembly as e
 import editorial_caption_delivery as captions
+import editorial_picture_audit as picture_audit
 
 class NativeEditorialFixture(unittest.TestCase):
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")
@@ -67,6 +68,14 @@ class NativeEditorialFixture(unittest.TestCase):
             with patch.object(e.shutil,"disk_usage",return_value=shutil._ntuple_diskusage(30*1024**3,0,30*1024**3)):
                 first=e.assemble(report,m,root,root/"first","ffmpeg","ffprobe",cache)
                 self.assertEqual([s["reused"] for s in first["segments"]],[False,False])
+                encoded=root/"first"/"editorial-review.mp4"
+                grayscale=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(encoded),
+                    "-map","0:v:0","-vf","scale=160:90:flags=area","-fps_mode","passthrough",
+                    "-pix_fmt","gray","-f","rawvideo","-"])
+                audit,_=picture_audit.inspect(io.BytesIO(grayscale),report)
+                self.assertEqual(audit[0]["gray_plate_frames"],0)
+                self.assertEqual(audit[1]["gray_plate_frames"],6)
+                self.assertGreater(audit[1]["min_luma_stddev"],9)
                 second=e.assemble(report,m,root,root/"second","ffmpeg","ffprobe",cache)
                 self.assertEqual([s["reused"] for s in second["segments"]],[True,True])
                 self.assertEqual(first["video_sha256"],second["video_sha256"])

@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "episode": "009-teutoburg-forest",
+  "sources": {
+    "augustan-portrait": {
+      "url": "https://www.metmuseum.org/art/collection/search/247993",
+      "scope": "Augustan-period portrait convention for short dressed hair. Official, idealized imperial imagery gives no military regulation, rank-and-file frequency, or pigmentation."
+    },
+    "caelius-memorial": {
+      "url": "https://www.nms.si/en/files/default/Trgovina/publikacije/KiM/KIM%2046%20celota_slab%C5%A1e%20slike.pdf#page=106",
+      "scope": "Published Xanten relief of Marcus Caelius, Legio XVIII centurion killed in the Varian War. The carved memorial provides individual context, with a crown obscuring part of the groom. It establishes no general military appearance."
+    },
+    "tacitus-germania-38": {
+      "url": "https://adfonteslibrary.org/work-tacitus-germania",
+      "scope": "Later Roman ethnography associates the swept and knotted style especially with Suebi and mentions use outside that grouping. No AD 9 roster, incidence, or named combatant appearance follows."
+    },
+    "osterby-daetgen": {
+      "url": "https://tidsskrift.dk/kuml/article/download/26395/145954/199256#page=12",
+      "scope": "Published photographs show different knot placements in two northern bog finds. They are comparative grooming references from separate finds, with no secure link to Kalkriese or the battle."
+    }
+  },
+  "face_axes": {
+    "age": ["younger adult", "middle adult", "older adult"],
+    "face_shape": ["long face with a softly tapered jaw", "broad face with rounded jaw angles", "oval face with high cheekbones", "square jaw with a low cheek contour"],
+    "nose": ["narrow straight bridge", "wider bridge with rounded tip", "convex bridge with a low tip", "short bridge with a slightly upturned tip"],
+    "eyes": ["deep-set eyes and heavier upper lids", "open upper lids with subtly uneven brow height", "slightly hooded lids and a soft brow line"],
+    "iris": ["dark brown irises", "hazel irises", "gray-green irises", "muted blue irises"],
+    "complexion": ["light with warm undertones", "light with cool undertones", "medium with golden undertones", "medium with olive undertones", "deep with warm undertones"],
+    "skin_detail": ["fine freckles across nose and cheeks", "visible pores and uneven cheek tone", "faint sun mottling at the temples", "subtle asymmetry and natural under-eye texture"],
+    "hair_texture": ["straight with irregular strands", "loosely wavy", "tightly curled"],
+    "hair_color": ["dark brown", "medium brown", "light brown", "muted auburn", "dark blond"]
+  },
+  "grooms": {
+    "short-irregular-crop": {
+      "direction": "Short hand-cut hair with a soft temple outline and uneven fringe",
+      "basis": "period-informed inference",
+      "sources": ["augustan-portrait"]
+    },
+    "short-forward-sweep": {
+      "direction": "Short hair brushed loosely toward the forehead with an asymmetric break and no copied imperial lock pattern",
+      "basis": "period-informed inference",
+      "sources": ["augustan-portrait"]
+    },
+    "short-side-sweep": {
+      "direction": "Short hair with a finger-combed side sweep and an irregular part, with no shaved transition",
+      "basis": "illustrative inference",
+      "sources": []
+    },
+    "ear-length-loose": {
+      "direction": "Loose ear-length hair with an uneven natural part and simple ends",
+      "basis": "illustrative inference",
+      "sources": []
+    },
+    "nape-length-loose": {
+      "direction": "Simple loose hair reaching the nape, with no braids, shaved panels or ornament",
+      "basis": "illustrative inference",
+      "sources": []
+    }
+  },
+  "role_grooms": {
+    "roman-legionary": ["short-irregular-crop", "short-forward-sweep", "short-side-sweep", "ear-length-loose"],
+    "roman-auxiliary": ["short-irregular-crop", "short-forward-sweep", "short-side-sweep", "ear-length-loose"],
+    "roman-cavalry": ["short-irregular-crop", "short-forward-sweep", "short-side-sweep", "ear-length-loose"],
+    "germanic": ["short-irregular-crop", "short-side-sweep", "ear-length-loose", "nape-length-loose"]
+  },
+  "facial_hair": ["clean-shaven", "uneven short stubble", "light mustache and short beard growth"],
+  "restricted_references": {
+    "suebian-knot": {
+      "sources": ["tacitus-germania-38", "osterby-daetgen"],
+      "use": "Manual research reference. Consider only for an individually justified, explicitly reviewed portrayal. No assignment by coalition or tribe name, including Cherusci, Marsi and Bructeri."
+    },
+    "marcus-caelius": {
+      "sources": ["caelius-memorial"],
+      "use": "Named portrait research only. Keep the memorial, visible features and inferred living appearance separately documented."
+    }
+  },
+  "scope": "Anonymous concept directions. All complexion and morphology options are shared across roles. Selection counts are design coverage, with no claim of historical frequencies, ancestry or individual likeness."
+}

@@ -1,0 +1,6 @@
+# Teutoburg closing reflection
+The authored closing typography occupies the existing 15:10–15:45 reflection slot. It keeps the existing narrator, draft subtitles and score timing. The picture moves from the loss of Varus’s army and Velleius’s account of Tiberius strengthening the garrisons to the documentary’s reflection on incomplete evidence. The shapes and movement are original typography and rules. They carry no archaeological measurements or reconstructed event details.
+
+The first beat paraphrases Velleius, who was writing from a Roman perspective and presents Tiberius favorably. Its source is [Velleius Paterculus, Roman History 2.117.1, 2.119.1–2 and 2.120.1 in Frederick W. Shipley’s Loeb translation](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Velleius_Paterculus/2D%2A.html). The later beats reflect the existing screenplay’s discussion of written evidence, material survival and landscape change. Font provenance follows the documentary’s existing DejaVu use.
+
+The hosted candidate is a 1050-frame picture file at 3840×2160, with native lossless PNG overscan plates, decoded review frames and a SHA-256-bound editorial manifest. No visual, historical or publication approval is granted by generating this package.

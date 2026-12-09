@@ -4,6 +4,10 @@ The 26-shot film clock (29,550 frames at 30 fps, 985 seconds) is distinct from t
 
     python tools/editorial_assembly.py 009-teutoburg-forest
 
+Use `python tools/editorial_picture_audit.py --review /path/to/sealed-review --out /path/to/new-audit` to audit every decoded frame of an existing review. The report and contact sheet identify missing-scene slates separately from unexpected gray-plate, exposure or low-variation frames inside candidate footage. New editorial slates show the missing shot name and a centered **FOOTAGE PENDING** title.
+
+The picture audit also reports identical downscaled grayscale runs per shot. A run is flagged when its repeated transitions exceed the native frame auditor's MAX_REPEAT (currently 15); the first frame is included in the zero-based, end-exclusive range. Expected slate runs are retained in JSON but excluded from candidate totals and the freeze column of the timeline. Shot boundaries reset the detector. Static compositions and downscaled luma collisions can trigger flags; inspect source-resolution footage before deciding on retakes. This is a diagnostic, not an automatic rejection or historical approval.
+
 This prints the exact editorial SHA and ordered missing slots without media encoding. Supply a JSON manifest with schema 1, editorial_sha256 from that report, and clips keyed by exact storyboard shot ID. Each entry has shot, status "unapproved-candidate", path relative to the manifest and sha256. Optional narration has path and sha256 of the exact full-length mono 48 kHz signed 16-bit PCM draft narration. Media must be exact-length native 1080p or 4K at 30 fps; no looping, stretching, pilot substitution or automatic promotion.
 
     python tools/editorial_assembly.py 009-teutoburg-forest --manifest /path/to/media.json --out /path/to/new-review --assemble
