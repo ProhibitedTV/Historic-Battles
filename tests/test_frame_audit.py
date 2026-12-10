@@ -15,3 +15,11 @@ class FrameAuditTests(unittest.TestCase):
         for raw,count in ((bytes(a.PIXELS),1),(good+b"bad",2),(good*17,17),(good,2),(good*2,1)):
             with self.subTest(count=count,length=len(raw)):
                 with self.assertRaises(ValueError):a.inspect(io.BytesIO(raw),count)
+
+    def test_exposure_failure_identifies_rejected_picture(self):
+        good=bytes([40,180])*(a.PIXELS//2)
+        flat=bytes([74])*a.PIXELS
+        with self.assertRaises(a.FrameExposureError) as failure:
+            a.inspect(io.BytesIO(good+flat),2)
+        self.assertEqual(failure.exception.index,1)
+        self.assertIn("mean luma 74.000, standard deviation 0.000",str(failure.exception))

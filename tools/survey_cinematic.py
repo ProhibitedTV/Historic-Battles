@@ -84,7 +84,18 @@ def validate_character_framing(composition,focus,physical,full_body):
         if composition.get("framing")!="full-body" or composition.get("coverage_samples",0)<2 or not .05<=composition.get("minimum_frame_margin",-1)<=.5 or not .45<=composition.get("projected_height_fraction",0)<=.8:raise ValueError("Full-body framing fails continuous scale-reference coverage")
         if not all(.05<=v<=.95 for v in composition["head_uv"]+composition["foot_uv"]):raise ValueError("Clipped full-body reference")
 
-def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None,photographic=None,diversity=None,natural_groves=False,historical_weather=None,historical_bounce=None,sky_review=False,panorama=None,full_body=False,directed_continuity=False,population_config=None,editorial_start_frame=-1,canopy_light=False,external_woodland=None):
+EDITORIAL_LANDSCAPE_LOOKS = {
+    "regional-depth": (1, "overcast", 0.38, 1.0),
+    "storm-separation": (2, "storm", 0.20, 1.38),
+}
+
+def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height=270,view=0,enhanced=False,character=None,title=False,paced=False,cinematic47=False,botanical=None,photographic=None,diversity=None,natural_groves=False,historical_weather=None,historical_bounce=None,sky_review=False,panorama=None,full_body=False,directed_continuity=False,population_config=None,editorial_start_frame=-1,canopy_light=False,external_woodland=None,editorial_look=None):
+    if editorial_look is not None:
+        settings = EDITORIAL_LANDSCAPE_LOOKS.get(editorial_look)
+        if (settings is None or settings[:2] != (view, historical_weather)
+                or (width,height) != (3840,2160) or not (enhanced and paced)
+                or any((character, cinematic47, historical_bounce, sky_review, canopy_light))):
+            raise ValueError("Invalid native editorial landscape look commission")
     if external_woodland is not None and (not enhanced or width<1920 or character):raise ValueError('External woodland requires isolated 1080p landscape review')
     if canopy_light and (not enhanced or width<1920 or character or historical_weather or historical_bounce or sky_review or cinematic47):raise ValueError("Canopy lighting requires an isolated enhanced native landscape comparison")
     if editorial_start_frame!=-1 and (not enhanced or frames_count!=60 or editorial_start_frame not in (0,60,120) or bool(character)!=(editorial_start_frame!=0) or (character and not directed_continuity) or population_config):raise ValueError("Invalid three-shot editorial frame window")
@@ -109,6 +120,7 @@ def main(source,out,godot,soil=None,forest=None,frames_count=12,width=480,height
         if not enhanced or cinematic47:raise ValueError('Historical weather requires enhanced woodland and separate lighting comparison')
         weather_profile=hw.load(historical_weather)
     if not 12<=frames_count<=3600 or (width,height) not in {(480,270),(1280,720),(1920,1080),(3840,2160)} or not 0<=view<=4:raise ValueError('Invalid study render settings')
+    camera_clearance = 28 if editorial_look == "regional-depth" else [8,14,3,6,18][view]
     if natural_groves and (not enhanced or forest is None):raise ValueError("Organic groves require enhanced forest candidate")
     warmup=render_finish.WARMUP if enhanced and width>=1920 else 0
     if cinematic47:
@@ -347,6 +359,8 @@ far = 300.0
             scene=re.sub(r"load_steps=(\d+)",lambda m:"load_steps="+str(int(m[1])+8),scene,count=1)
         if weather_profile:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nhistorical_weather = '+json.dumps(weather_profile["render"],separators=(",",":")))
+        if editorial_look:
+            scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\neditorial_landscape_look = '+json.dumps(editorial_look))
             scene=scene.replace('MODERN SURVEY / ILLUSTRATIVE LANDSCAPE STUDY','MODERN SURVEY / ILLUSTRATIVE HISTORICAL WEATHER')
         if sky_review:
             scene=scene.replace('script = ExtResource("1")','script = ExtResource("1")\nhistorical_sky_review = true')
@@ -404,7 +418,7 @@ far = 300.0
             actor_witness=re.search(r"WOODLAND_ACTOR_GROUND_OFFSET ([0-9.]+)",stdout)
             if not actor_witness or abs(float(actor_witness[1])-0.015)>0.001 or any(x not in stdout for x in ("CHARACTER_CLOTH_BOUND 1","CHARACTER_WEAVE_NORMAL_BOUND","CHARACTER_SKIN_SCATTER_BOUND")):raise ValueError("Missing integrated actor witnesses")
             if character_record.get("skin_microdetail") and "CHARACTER_SKIN_MICRODETAIL_BOUND" not in stdout:raise ValueError("Missing native skin microdetail binding")
-        elif not witness or abs(float(witness[1])-[8,14,3,6,18][view])>0.001:raise ValueError("Camera clearance witness mismatch")
+        elif not witness or abs(float(witness[1])-camera_clearance)>0.001:raise ValueError("Camera clearance witness mismatch")
         tree_instances=0
         if forest_record:
             if all(bark_modes) and stdout.count("EXPLICIT_BARK_BOUND")!=len(forest_record["trees"]):raise ValueError("Photographic bark binding witness mismatch")
@@ -445,7 +459,7 @@ far = 300.0
                 composed=re.findall(r"NATIVE_CAMERA_COMPOSITION (\{[^\n]+\})",stdout)
                 if not composed:raise ValueError("Missing native camera composition witness")
                 composition=json.loads(composed[-1])
-                if composition["view"]!=view or composition["samples"]<frames_count-2 or composition["minimum_clearance_m"]<[8,14,3,6,18][view]-.001 or composition["travel_m"]<4:raise ValueError("Incomplete camera composition")
+                if composition["view"]!=view or composition["samples"]<frames_count-2 or composition["minimum_clearance_m"]<camera_clearance-.001 or composition["travel_m"]<4:raise ValueError("Incomplete camera composition")
             if character_record:
                 focus_witness=re.search(r"NATIVE_PORTRAIT_FOCUS (\{[^\n]+\})",stdout)
                 if not focus_witness:raise ValueError("Missing portrait focus witness")
@@ -474,10 +488,10 @@ far = 300.0
         for frame in (paths[0],paths[-1]):
             with Image.open(frame) as image:
                 if image.size!=(width,height):raise ValueError("Native PNG size mismatch: "+str(image.size))
-        a,first=forward_fixture.pixels(paths[0],"ffmpeg");b,last=forward_fixture.pixels(paths[-1],"ffmpeg")
+        shutil.copyfile(paths[0],out/"first.png");shutil.copyfile(paths[-1],out/"last.png")
+        a,first=forward_fixture.pixels(out/"first.png","ffmpeg");b,last=forward_fixture.pixels(out/"last.png","ffmpeg")
         change=sum(abs(x-y) for x,y in zip(a,b))/len(a)
         if change<(0.05 if character_record else 0.5):raise ValueError("Static survey footage")
-        shutil.copyfile(paths[0],out/"first.png");shutil.copyfile(paths[-1],out/"last.png")
         if warmup:
             run(render_finish.encode_args("ffmpeg",frames/"frame%08d.png",out/"survey-study.mp4",frames_count,warmup),log,timeout=max(240,frames_count*10))
         else:
@@ -486,7 +500,11 @@ far = 300.0
         if (stream["width"],stream["height"],int(stream["nb_frames"]))!=(width,height,frames_count):raise ValueError("Encoded native resolution or frame count mismatch")
         image_audit=None
         if warmup:
-            image_audit=frame_audit.decode(out/"survey-study.mp4",frames_count)
+            try:
+                image_audit=frame_audit.decode(out/"survey-study.mp4",frames_count)
+            except frame_audit.FrameExposureError as exc:
+                shutil.copyfile(paths[exc.index],out/f"rejected-frame-{exc.index:08d}.png")
+                raise
             image_audit["review_sheet"]=frame_audit.contact_sheet(paths,out/"review-sheet.png")
             frame_audit.validate(image_audit,out/"survey-study.mp4",frames_count)
         finishing={"runtime":runtime,"warmup_discarded":warmup,"crf":render_finish.CRF,"color":render_finish.verify_color(stream)} if warmup else None
@@ -517,6 +535,12 @@ far = 300.0
         grove_native=native_record("NATIVE_GROVE_DISTRIBUTION") if natural_groves else None
         if grove_native and (grove_native["instances"]!=177 or grove_native["nearest_min_m"]<2.65 or grove_native["nearest_p90_m"]-grove_native["nearest_p10_m"]<1):raise ValueError("Invalid native grove distribution")
         weather_native=native_record("NATIVE_HISTORICAL_WEATHER") if weather_profile else None
+        if editorial_look:
+            _,_,fog,exposure=EDITORIAL_LANDSCAPE_LOOKS[editorial_look]
+            if (stdout.count("NATIVE_EDITORIAL_LANDSCAPE_LOOK "+editorial_look)!=1
+                    or abs(weather_native["fog_ambient_inject"]-fog)>.001
+                    or abs(weather_native["tonemap_exposure"]-exposure)>.001):
+                raise ValueError("Editorial landscape look differs from the native witness")
         if weather_profile:
             hw.validate_native(weather_profile,weather_native,panorama=sky_source is not None)
             if character_record:
@@ -537,7 +561,9 @@ far = 300.0
             import canopy_light_review
             canopy_light_review.validate_native(canopy_native)
         external_native=native_record("NATIVE_EXTERNAL_WOODLAND") if external_records else None
-        report={"external_woodland":external_native,"external_woodland_sources":external_records,"canopy_light":canopy_native,"edit_clock":edit_clock,"population":population_receipt,"directed_anchor":directed_anchor,"historical_sky":sky_native,"historical_sky_source":sky_source,"historical_bounce":bounce_native,"historical_weather":weather_profile,"historical_weather_native":weather_native,"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else [8,14,3,6,18][view],"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
+        report={"external_woodland":external_native,"external_woodland_sources":external_records,"canopy_light":canopy_native,"edit_clock":edit_clock,"population":population_receipt,"directed_anchor":directed_anchor,"historical_sky":sky_native,"historical_sky_source":sky_source,"historical_bounce":bounce_native,"historical_weather":weather_profile,"historical_weather_native":weather_native,"status":"survey-render-candidate","source_sha256":PIN,"bounds":record["bounds"],"mesh_stride_m":1,"frames":frames_count,"resolution":[width,height],"view_preset":view,"camera_clearance_m":None if character_record else camera_clearance,"character_candidate":character_record,"first":first,"last":last,"mean_pixel_delta":change,"video_sha256":studio.digest(out/"survey-study.mp4"),"historical_approved":False,"quality_profile":"cinema" if width>=1920 else "technical","explicit_bark_bound":stdout.count("EXPLICIT_BARK_BOUND"),"material_candidate":material_record,"forest_candidate":forest_record,"tree_instances":tree_instances,"enhanced_woodland":enhanced,"ground_detail_counts":detail_counts,"ground_contact":ground_contact,"atmosphere":atmosphere,"portrait_focus":portrait_focus,"render_finishing":finishing,"composition":composition,"frame_audit":image_audit,"layered_ground":layered_ground,"foliage_bindings":foliage_bindings,"deadwood":deadwood,"tree_batches":tree_batches,"understory":understory,"bark_variation":bark_variation,"woodland_light":woodland_light,"distant_forest":distant_forest,"context_terrain":context,"seam_normals":"shared-context-grid" if context else None,"preview_pacing":paced,"cinematic47":cinematic_receipt,"botanical_source":botanical_record,"botanical_native":botanical_native,"botanical_diversity":diversity_records,"botanical_diversity_native":diversity_native,"grove_distribution":grove_native,"photographic_comparison":photographic_records,"photographic_native":photographic_native,"alternate_bark_bindings":stdout.count("NATIVE_ALTERNATE_BARK_BOUND ")}
+    if editorial_look:
+        report["editorial_landscape_look"]=editorial_look
     (out/"acceptance.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
 if __name__=="__main__":
