@@ -17,3 +17,13 @@ The latest cut has 18 slate slots. This queue can produce 1:55 of new picture ac
 Run `tools/run-placeholder-day.ps1` with a fresh `-RunId` and the committed 40-character `-Revision`. Add `-PlanOnly` to check the exact source hashes and space without invoking Godot or FFmpeg. A normal invocation is the deliberate start after other GPU work has ended. The launcher keeps Windows awake for the invocation, streams the log, and releases the sleep request when it exits. The job uses the shared render lock and checks GPU availability before capture.
 
 Plan on roughly four to five hours based on the previous Anubis capture and finishing times. Actual time depends on scene complexity and scratch throughput. Keep the kickoff terminal open. Progress is in `output/day-runs/<run-id>/launch.log`. The NAS job writes `plan.json`, `job-status.json`, `media.json` and `editorial-report.json` under `Z:\Historic-Battles\Production\fresh-placeholder-<run-id>`. Rejected landscape witness images and logs are retained in local scratch. Independent shots continue after a shot fails. The process exits with an error if any commissioned shot fails.
+
+## Refresh the picture inventory
+
+After capture, run the read-only ledger against explicit completed package manifests. For a delivery-machine verification, use:
+
+```bash
+python tools/picture_ledger.py 009-teutoburg-forest /path/to/earlier/media.json /path/to/new/media.json --verify-media
+```
+
+The optional media check uses FFprobe to count encoded frames and validate dimensions and frame rate, with source bytes rechecked after probing. It counts each editorial slot once even if several candidate versions exist, and distinguishes UHD-encoded availability from HD-only availability. This may be expensive for full-length 4K assets; the default hash-and-receipt inventory is faster but explicitly unprobed. Neither mode certifies native rendering, visual quality, historical accuracy or publication approval. A bad manifest or mismatched media fails the strict inventory instead of inflating coverage.
