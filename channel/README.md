@@ -1,3 +1,7 @@
 # Historic Battles channel
 
-A documentary anthology organized by era, not a single Roman series. Each episode ships independently: narrated MP4, source ledger, captions, YouTube description, thumbnail (planned), music and effects credits (planned), review checklist and synthetic reconstruction disclosure. Keep episode identity stable; publication order and playlists may change. Editorial standard: evidence-based reconstruction, clearly labeled uncertainty, no invented quotes presented as facts, no sensationalized imagery. Target 8–15 minutes for mature episodes; pilot tests pipeline only.
+Produce historically grounded, ultra-photorealistic YouTube documentaries across eras. Historical evidence, narrative clarity and editorial review determine runtime. Teutoburg currently has a 16 minute 25 second draft.
+
+Each release requires a native 4K documentary master, YouTube MP4, English captions, chapter timestamps, title, description, thumbnail candidates, bibliography, asset and audio credits, synthetic reconstruction disclosure, historical uncertainty notes and final audiovisual QC. A human editor approves publication after watching the complete master and checking these materials.
+
+Tie reconstructed scenes to their evidence and identify inference on screen where needed. Review human performance, historical dress, physical contact, lighting, narration intelligibility and synchronized sound in sequence.

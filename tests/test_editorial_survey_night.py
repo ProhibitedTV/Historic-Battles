@@ -77,3 +77,47 @@ class EditorialSurveyTests(unittest.TestCase):
             error=n.prepare_audio({},Path("."),{},Path("."),Path("."),"sealed",manifest)
         self.assertEqual(error,"ambience: headroom")
         self.assertEqual(manifest["mix"],base)
+
+    def test_prior_uhd_picture_reuses_exact_native_cache_only(self):
+        clock=editorial_clock.compile_plan(studio.episode_folder(n.EPISODE))
+        row=n.orders(clock)[0]
+        pins={"terrain":"a"*64}
+        revision="b"*40
+        config_sha="c"*64
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)/"prior";root.mkdir()
+            out=Path(td)/"new";out.mkdir()
+            plan={"editorial_sha256":n.ea.plan_key(clock),"sources":pins,"revision":revision,
+                  "config_sha256":config_sha,"orders":[row],"publication_approved":False,
+                  "resolution":list(n.ea.UHD)}
+            (root/"campaign-plan.json").write_text(json.dumps(plan))
+            previous=n.prior_plan(root,clock,pins)
+            key=n.produce.fingerprint({"revision":revision,"sources":pins,"order":row,
+                    "config":config_sha,"clock":n.ea.plan_key(clock),"policy":n.quality.POLICY,"size":n.ea.UHD})
+            source=root/"survey"/key;source.mkdir(parents=True)
+            (source/"survey-study.mp4").write_bytes(b"candidate")
+            receipt={"source_revision":revision,"source_pins":pins,"editorial_sha256":n.ea.plan_key(clock),
+                     "frames":row["frames"],"fps":30,"resolution":list(n.ea.UHD),"sources":row["sources"],
+                     "evidence_label":row["evidence_label"],"ecology_approved":False,"historical_approved":False,
+                     "visual_approved":False,"publication_approved":False}
+            with patch.object(n,"verify_survey",return_value=receipt) as verify:
+                self.assertIsNone(n.reuse_picture(previous,row,clock,pins,{},out,n.ea.HD))
+                verify.assert_not_called()
+                dest,actual=n.reuse_picture(previous,row,clock,pins,{},out,n.ea.UHD)
+                self.assertEqual(actual,receipt)
+                self.assertEqual(dest,out/"survey"/key)
+                self.assertEqual((dest/"survey-study.mp4").read_bytes(),b"candidate")
+                self.assertTrue(all(call.args[-1]==n.ea.UHD for call in verify.call_args_list))
+                verify.return_value={**receipt,"resolution":list(n.ea.HD)}
+                with self.assertRaisesRegex(ValueError,"provenance mismatch"):
+                    n.reuse_picture(previous,row,clock,pins,{},out,n.ea.UHD)
+            del plan["resolution"]
+            (root/"campaign-plan.json").write_text(json.dumps(plan))
+            legacy=n.prior_plan(root,clock,pins)
+            with patch.object(n,"verify_survey") as verify:
+                self.assertIsNone(n.reuse_picture(legacy,row,clock,pins,{},out,n.ea.UHD))
+                verify.assert_not_called()
+            plan["resolution"]=[2560,1440]
+            (root/"campaign-plan.json").write_text(json.dumps(plan))
+            with self.assertRaisesRegex(ValueError,"Invalid prior picture resolution"):
+                n.prior_plan(root,clock,pins)

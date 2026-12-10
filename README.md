@@ -1,6 +1,6 @@
 # Historic Battles
 
-Local-first historical reconstruction films, rendered on Anubis. **Evidence determines runtime; no arbitrary episode length cap.** Current production milestone: narrated landscape pilot and verified individual scene/rig components, not a completed historical battle film. See [unattended production contract](docs/unattended-production.md) and [single-launch pilot](docs/single-launch-film.md).
+We produce historically accurate, ultra-photorealistic battle documentaries for YouTube on Anubis. The finished audiovisual episode is the product. See the [channel delivery contract](channel/README.md). **Evidence determines runtime; no arbitrary episode length cap.** Current production milestone: narrated landscape pilot and verified individual scene/rig components, not a completed historical battle film. See [unattended production contract](docs/unattended-production.md) and [single-launch pilot](docs/single-launch-film.md).
 
 ## Film credits and attribution
 
