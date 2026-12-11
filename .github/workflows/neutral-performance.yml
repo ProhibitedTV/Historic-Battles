@@ -29,8 +29,8 @@ jobs:
         run: python tools/performance_glb.py "$RUNNER_TEMP/performance"
       - name: Pin native Godot engine
         run: |
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
       - name: Verify real imported playback and loop closure
         run: |
@@ -38,9 +38,9 @@ jobs:
           mkdir "$RUNNER_TEMP/native"
           cp "$RUNNER_TEMP/performance/"*.glb tests/native_performance_library.gd "$RUNNER_TEMP/native/"
           printf 'config_version=5\n[rendering]\nrenderer/rendering_method="forward_plus"\n' > "$RUNNER_TEMP/native/project.godot"
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --editor --import --path "$RUNNER_TEMP/native" 2>&1 | tee "$RUNNER_TEMP/performance/native-import.log"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --editor --import --path "$RUNNER_TEMP/native" 2>&1 | tee "$RUNNER_TEMP/performance/native-import.log"
           if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/native-import.log"; then exit 1; fi
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/native" --script res://native_performance_library.gd 2>&1 | tee "$RUNNER_TEMP/performance/native-playback.log"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/native" --script res://native_performance_library.gd 2>&1 | tee "$RUNNER_TEMP/performance/native-playback.log"
           test "$(grep -c NATIVE_PERFORMANCE_PASS "$RUNNER_TEMP/performance/native-playback.log")" = 3
           if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/native-playback.log"; then exit 1; fi
       - name: Native moving-picture visual review (not production approval)
@@ -52,7 +52,7 @@ jobs:
           for order in QuietBreathing:48 AttentiveGlance:56 QuietListening:64; do
             clip="${order%:*}"; frames="${order#*:}"
             dir="$RUNNER_TEMP/native-frames/$clip"; mkdir -p "$dir"
-            xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --audio-driver Dummy --rendering-method forward_plus --path "$RUNNER_TEMP/native" --resolution 640x360 --write-movie "$dir/frame.png" --fixed-fps 10 --quit-after "$frames" res://performance_review.tscn -- "$clip" 2>&1 | tee "$RUNNER_TEMP/performance/$clip-render.log"
+            xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --audio-driver Dummy --rendering-method forward_plus --path "$RUNNER_TEMP/native" --resolution 640x360 --write-movie "$dir/frame.png" --fixed-fps 10 --quit-after "$frames" res://performance_review.tscn -- "$clip" 2>&1 | tee "$RUNNER_TEMP/performance/$clip-render.log"
             grep "PERFORMANCE_REVIEW_READY $clip" "$RUNNER_TEMP/performance/$clip-render.log"
             if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/performance/$clip-render.log"; then exit 1; fi
             test "$(find "$dir" -maxdepth 1 -name '*.png' | wc -l)" = "$frames"

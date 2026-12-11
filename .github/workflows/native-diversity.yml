@@ -18,11 +18,11 @@ jobs:
       - run: |
           python tools/botanical_diversity_fixture.py "$RUNNER_TEMP/diversity"
           cp engine/woodland_detail.gd engine/botanical_diversity.gd tests/botanical_diversity_fixture.gd "$RUNNER_TEMP/diversity/"
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/diversity" --editor --import 2>&1 | tee "$RUNNER_TEMP/import.log"
-          xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path "$RUNNER_TEMP/diversity" --rendering-method forward_plus --audio-driver Dummy --quit-after 10 2>&1 | tee "$RUNNER_TEMP/native.log"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path "$RUNNER_TEMP/diversity" --editor --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path "$RUNNER_TEMP/diversity" --rendering-method forward_plus --audio-driver Dummy --quit-after 10 2>&1 | tee "$RUNNER_TEMP/native.log"
           grep DIVERSITY_FIXTURE_COMPLETE "$RUNNER_TEMP/native.log"
           grep NATIVE_BOTANICAL_DIVERSITY "$RUNNER_TEMP/native.log"
           python -c 'import json,sys;rows=[json.loads(l.split("NATIVE_BOTANICAL_DIVERSITY ",1)[1]) for l in open(sys.argv[1]) if "NATIVE_BOTANICAL_DIVERSITY " in l];assert len(rows)==1 and [x["camera_corridor_allocated"] for x in rows[0]]==[20,80,240]' "$RUNNER_TEMP/native.log"

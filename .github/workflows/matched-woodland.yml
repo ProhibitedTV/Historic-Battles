@@ -45,12 +45,12 @@ jobs:
           done
       - name: Exact production engine
         run: |
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
       - name: Render matched native 1080p material and diversity comparisons
         run: |
-          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2)
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2)
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/review/baseline"
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --photographic "$RUNNER_TEMP/photos" --out "$RUNNER_TEMP/review/photographic"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import photographic_review as p;p.compare(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/photographic" "$RUNNER_TEMP/photos"
@@ -58,16 +58,16 @@ jobs:
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import diversity_review as d,source_botanical as s;d.compare(Path(sys.argv[1]),Path(sys.argv[2]),{n:s.verify(Path(sys.argv[3])/n) for n in d.EXPECTED},12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/diversity" "$RUNNER_TEMP/plants"
       - name: Render surveyed organic grove candidate
         run: |
-          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --out "$RUNNER_TEMP/review/groves"
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --out "$RUNNER_TEMP/review/groves"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import grove_review as g;g.compare(Path(sys.argv[1]),Path(sys.argv[2]),12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/groves"
       - name: Combined photographic botanical and organic woodland
         run: |
-          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --out "$RUNNER_TEMP/review/combined"
+          xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --out "$RUNNER_TEMP/review/combined"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import combined_woodland_review as c,source_photo_scans as s,source_botanical as b;bdir,cd,p,d=map(Path,sys.argv[1:]);c.compare(bdir,cd,{n:s.verify(p/n,n) for n in sorted(s.ASSETS)},{n:b.verify(d/n) for n in ("shrub_04","shrub_03","grass_medium_02")},12,1920,1080)' "$RUNNER_TEMP/review/baseline" "$RUNNER_TEMP/review/combined" "$RUNNER_TEMP/photos" "$RUNNER_TEMP/plants"
       - name: Matched historically attributed weather candidates
         run: |
           for weather in overcast storm; do
-            xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather "$weather" --out "$RUNNER_TEMP/review/$weather"
+            xvfb-run -a python tools/survey_cinematic.py --source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --natural-groves --photographic "$RUNNER_TEMP/photos" --diversity "$RUNNER_TEMP/plants" --historical-weather "$weather" --out "$RUNNER_TEMP/review/$weather"
             python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import historical_weather as h;h.compare(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3],12,1920,1080)' "$RUNNER_TEMP/review/combined" "$RUNNER_TEMP/review/$weather" "$weather"
           done
       - uses: actions/upload-artifact@v4

@@ -9,7 +9,7 @@ def run(out,scratch,godot,view,frames):
     if view not in ("exterior","interior") or not 48<=frames<=1200:raise ValueError("Invalid motion order")
     if not scratch.is_dir() or out.resolve()==scratch.resolve() or scratch.resolve() in out.resolve().parents or out.resolve() in scratch.resolve().parents:raise ValueError("Separate scratch and output required")
     if shutil.disk_usage(scratch).free<3*1024**3+(frames+16)*1920*1080*4:raise ValueError("Insufficient scratch")
-    if not subprocess.check_output([godot,"--version"],text=True).strip().startswith("4.7.2.stable"):raise ValueError("Exact native engine required")
+    if not subprocess.check_output([godot,"--version"],text=True).strip().startswith("4.8.stable"):raise ValueError("Exact native engine required")
     render_finish.preflight("ffmpeg")
     out.mkdir(parents=True);log=out/"native.log"
     source=studio.ROOT/"engine/art/domestic"
