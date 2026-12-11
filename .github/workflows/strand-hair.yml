@@ -36,32 +36,32 @@ jobs:
       - name: Build full-detail scalp-rooted strand geometry
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/hair.glb" --animated --clothed --relaxed-cloth --expressive-neutral --strand-hair --eyes "$RUNNER_TEMP/human-eyes"
       - run: python tools/stage_character.py --source "$RUNNER_TEMP/human-core/hair.glb" --out "$RUNNER_TEMP/hair-stage"
-      - name: Exact production engine
+      - name: Godot 4.7.2 for matched physical portrait comparisons
         run: |
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
-          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-      - run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/hair-render" --godot "$PWD/Godot_v4.8-stable_linux.x86_64"
+      - run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/hair-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64"
       - name: Native facial close-up inspection
-        run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/face-render" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --closeup
+        run: xvfb-run -a python tools/character_fixture.py --source "$RUNNER_TEMP/hair-stage" --out "$RUNNER_TEMP/face-render" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --closeup
       - name: Full-quality integrated woodland baseline portrait
         id: baseline
         run: |
           python tools/official_survey_fixture.py --out "$RUNNER_TEMP/survey"
           python tools/source_materials.py --out "$RUNNER_TEMP/scans" --download
           python tools/forest_candidates.py --out "$RUNNER_TEMP/trees" --count 6 --leaf-count 7200 --bark "$RUNNER_TEMP/scans/tree-bark"
-          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --out "$RUNNER_TEMP/portrait"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import production_quality as q;q.verify(Path(sys.argv[1])/"survey-study.mp4",12,1920,1080)' "$RUNNER_TEMP/portrait"
       - name: Matched physical illumination
         run: |
-          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --cinematic47 --out "$RUNNER_TEMP/portrait-physical"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import cinematic47_review as c,production_quality as q;b,p=map(Path,sys.argv[1:]);q.verify(b/"survey-study.mp4",12,1920,1080);c.verify(p,12,1920,1080,True);c.compare(b,p)' "$RUNNER_TEMP/portrait" "$RUNNER_TEMP/portrait-physical"
       - name: Matched wet full-detail portrait
         if: always() && steps.baseline.outcome == 'success'
         run: |
-          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.8-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
+          args=(--source "$RUNNER_TEMP/survey/raw" --soil "$RUNNER_TEMP/scans/forest-ground" --forest "$RUNNER_TEMP/trees" --godot "$PWD/Godot_v4.7.2-stable_linux.x86_64" --enhanced --frames 12 --width 1920 --height 1080 --view 2 --character "$RUNNER_TEMP/hair-stage")
           xvfb-run -a python tools/survey_cinematic.py "${args[@]}" --historical-weather storm --out "$RUNNER_TEMP/portrait-storm"
           python -c 'import sys;from pathlib import Path;sys.path.insert(0,"tools");import historical_weather as h;h.compare(Path(sys.argv[1]),Path(sys.argv[2]),"storm",12,1920,1080)' "$RUNNER_TEMP/portrait" "$RUNNER_TEMP/portrait-storm"
       - uses: actions/upload-artifact@v4
