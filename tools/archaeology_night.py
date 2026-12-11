@@ -142,7 +142,7 @@ def main(a=None):
         if not shutil.which(config["godot"]):raise ValueError("Configured Godot missing")
         godot=[config["godot"]]
     ver=subprocess.check_output([*godot,"--version"],text=True).strip()
-    if not ver.startswith("4.7.2.stable"):raise ValueError("Exact Godot 4.7.2 required: "+ver)
+    if not ver.startswith("4.8.stable"):raise ValueError("Exact Godot 4.8 required: "+ver)
     import gpu_ownership
     token=gpu_ownership.acquire()
     try:

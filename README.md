@@ -66,7 +66,7 @@ New episodes get independent assets, scenes, research, audio and art directories
 
 ## Layout
 - battles/rome/<episode>/episode.json: sources, narration, performance direction, shot IDs.
-- engine/: Godot scene renderer; no interactive game systems.
+- engine/: Godot scene renderer; no interactive game systems. Default native validation uses [Godot 4.8 stable](https://godotengine.org/download/archive/4.8-stable/). Keep the previous editor for frozen runs and the engine-specific experimental raw-capture and [calibrated lighting tests](docs/godot-48-migration.md).
 - tools/produce.py: validation, isolated TTS subprocess, fixed-FPS shot render, audio-duration synchronization, subtitles, concat and provenance.
 - tools/draft.py: optional local Ollama research-to-draft helper; never used as an authority or auto-published.
 - docs/production.md: acceptance gates and roadmap.

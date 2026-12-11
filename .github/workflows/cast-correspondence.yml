@@ -138,18 +138,18 @@ jobs:
         if: steps.reuse.outputs.hit != 'true'
         run: |
           if [ ! -d "$RUNNER_TEMP/cloth-physics/godot-cache" ]; then exit 0; fi
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
           set -o pipefail
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_cache_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-cache.log"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path engine --script res://cloth_cache_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-cache.log"
           grep NATIVE_CLOTH_CACHE "$RUNNER_TEMP/cloth-physics/native-cache.log"
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-actor.log"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-actor.log"
           grep NATIVE_CLOTH_ACTOR "$RUNNER_TEMP/cloth-physics/native-actor.log"
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/cloth-physics/native-actor.log"; then exit 1; fi
           sudo apt-get update
           sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1
-          LP_NUM_THREADS=4 xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics/native-images" motion 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-render.log"
+          LP_NUM_THREADS=4 xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/cloth-physics/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/cloth-physics/native-images" motion 2>&1 | tee "$RUNNER_TEMP/cloth-physics/native-render.log"
           grep NATIVE_CLOTH_RENDER "$RUNNER_TEMP/cloth-physics/native-render.log"
           /usr/bin/python3 tools/cloth_motion_review.py "$RUNNER_TEMP/cloth-physics/native-images" "$RUNNER_TEMP/cloth-physics/godot-cache"
           ffmpeg -v error -framerate 30 -start_number 0 -i "$RUNNER_TEMP/cloth-physics/native-images/frame-%04d.png" -frames:v 145 -c:v libx264 -crf 16 -pix_fmt yuv420p "$RUNNER_TEMP/cloth-physics/native-motion.mp4"
@@ -167,13 +167,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned native Godot
         run: |
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
       - name: Validate native camera-relative fidelity and parse cache reader
         run: |
           set -o pipefail
-          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          GODOT=./Godot_v4.8-stable_linux.x86_64
           "$GODOT" --headless --path engine --script res://cloth_cache.gd --check-only
           "$GODOT" --headless --path engine --script res://character_fidelity_fixture.gd 2>&1 | tee "$RUNNER_TEMP/fidelity.log"
           grep NATIVE_CHARACTER_FIDELITY "$RUNNER_TEMP/fidelity.log"
@@ -254,11 +254,11 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libvulkan1 python3-pil ffmpeg
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
           mkdir -p "$RUNNER_TEMP/skin-review"
-          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          GODOT=./Godot_v4.8-stable_linux.x86_64
           "$GODOT" --headless --path engine --script res://cloth_actor_fixture.gd -- "$RUNNER_TEMP/reused/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" 2>&1 | tee "$RUNNER_TEMP/skin-review/actor.log"
           grep NATIVE_CLOTH_ACTOR "$RUNNER_TEMP/skin-review/actor.log"
           LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://cloth_actor_render.gd -- "$RUNNER_TEMP/reused/godot-cache" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$RUNNER_TEMP/textiles/wrap/northern-wrap.glb" "$RUNNER_TEMP/skin-review/images" motion "$RUNNER_TEMP/fitted/tailored/tunic.glb" "$RUNNER_TEMP/skin/cast-01-diffuseTexture.png" "$RUNNER_TEMP/skin/cast-01-normalmapTexture.png" 2>&1 | tee "$RUNNER_TEMP/skin-review/render.log"
@@ -349,10 +349,10 @@ jobs:
             echo "Rejected panel is diagnostic only"; exit 0
           fi
           /usr/bin/python3 tools/panel_cache_export.py "$ROOT" "$ROOT/godot-cache"
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-          ./Godot_v4.7.2-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" 2>&1 | tee "$ROOT/native-actor.log"
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path engine --script res://cloth_actor_fixture.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" 2>&1 | tee "$ROOT/native-actor.log"
           grep NATIVE_CLOTH_ACTOR "$ROOT/native-actor.log"
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$ROOT/native-actor.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
@@ -511,10 +511,10 @@ jobs:
             echo "Combined simulation rejected; no Godot promotion"; exit 1
           fi
           /usr/bin/python3 tools/panel_cache_export.py "$ROOT" "$ROOT/godot-cache"
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-          GODOT=./Godot_v4.7.2-stable_linux.x86_64
+          GODOT=./Godot_v4.8-stable_linux.x86_64
           "$GODOT" --headless --path engine --script res://cloth_actor_fixture.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" 2>&1 | tee "$ROOT/native-actor.log"
           grep NATIVE_CLOTH_ACTOR "$ROOT/native-actor.log"
           LP_NUM_THREADS=4 xvfb-run -a "$GODOT" --path engine --audio-driver Dummy --rendering-method forward_plus --resolution 1280x720 --script res://panel_actor_render.gd -- "$ROOT/godot-cache" "$ROOT/measured-actor.glb" "$RUNNER_TEMP/motion/QuietBreathing.glb" "$ROOT/native-images" "$RUNNER_TEMP/wool/wool-plain" 2>&1 | tee "$ROOT/native-render.log"

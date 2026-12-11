@@ -77,7 +77,7 @@ def run(a):
         env["HISTORIC_BATTLES_WINDOWS_GODOT"]=str(exe)
         godot=str(ROOT/"tools/godot_wsl_bridge.py")
     if not shutil.which(godot):raise ValueError("Godot executable unavailable")
-    if not subprocess.check_output([godot,"--version"],env=env,text=True,timeout=30).strip().startswith("4.7.2.stable"):raise ValueError("Wrong native engine")
+    if not subprocess.check_output([godot,"--version"],env=env,text=True,timeout=30).strip().startswith("4.8.stable"):raise ValueError("Wrong native engine")
     for name in ("ffmpeg","ffprobe"):
         if not shutil.which(name) or Path(shutil.which(name)).resolve()!=Path(c[name]).resolve():raise ValueError("Configured/PATH dependency mismatch: "+name)
     receipt=a.campaign/"preview/complete.json"

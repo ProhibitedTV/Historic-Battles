@@ -36,7 +36,7 @@ jobs:
       - name: Build full-detail scalp-rooted strand geometry
         run: env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/blender --background --python-exit-code 1 --python tools/blender_human_core.py -- --source "$RUNNER_TEMP/human-core" --out "$RUNNER_TEMP/human-core/hair.glb" --animated --clothed --relaxed-cloth --expressive-neutral --strand-hair --eyes "$RUNNER_TEMP/human-eyes"
       - run: python tools/stage_character.py --source "$RUNNER_TEMP/human-core/hair.glb" --out "$RUNNER_TEMP/hair-stage"
-      - name: Exact production engine
+      - name: Godot 4.7.2 for matched physical portrait comparisons
         run: |
           curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -

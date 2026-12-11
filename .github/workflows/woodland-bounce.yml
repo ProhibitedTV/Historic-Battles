@@ -31,7 +31,7 @@ jobs:
           for asset in shrub_04 shrub_03 grass_medium_02; do
             python tools/source_botanical.py --asset "$asset" --out "$RUNNER_TEMP/plants/$asset" --download
           done
-      - name: Pinned engine
+      - name: Godot 4.7.2 with calibrated woodland bounce
         run: |
           curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -

@@ -30,14 +30,14 @@ jobs:
       - name: Native sky and reflection evidence
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          curl -fL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo 'df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip' | sha256sum -c -
           unzip -q godot.zip
           p="$RUNNER_TEMP/skies"
           cp tests/sky_panorama_fixture.gd "$p/"
           printf '[application]\nconfig/name="HDR sky fixture"\nrun/main_scene="res://fixture.tscn"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\n[rendering]\nrenderer/rendering_method="forward_plus"\n' > "$p/project.godot"
           printf '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://sky_panorama_fixture.gd" id="1"]\n[node name="Fixture" type="Node3D"]\nscript=ExtResource("1")\n' > "$p/fixture.tscn"
-          xvfb-run -a ./Godot_v4.7.2-stable_linux.x86_64 --path "$p" --rendering-method forward_plus --audio-driver Dummy --fixed-fps 30 --quit-after 140 2>&1 | tee "$p/native.log"
+          xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path "$p" --rendering-method forward_plus --audio-driver Dummy --fixed-fps 30 --quit-after 140 2>&1 | tee "$p/native.log"
           ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Shader compilation failed' "$p/native.log"
           test "$(grep -c '^NATIVE_SKY_PANORAMA ' "$p/native.log")" = 2
           python -c 'import sys;from pathlib import Path;import numpy as n;from PIL import Image;p=Path(sys.argv[1]);a,b=[n.asarray(Image.open(p/(x+".png")).convert("RGB"),dtype=float) for x in ("overcast_soil_puresky","kloofendal_overcast_puresky")];assert a.shape==b.shape==(540,960,3);d=float(n.mean(abs(a-b)));assert d>1;print("SKY_NATIVE_PIXEL_DELTA",d)' "$p"
